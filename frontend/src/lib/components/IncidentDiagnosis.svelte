@@ -86,5 +86,5 @@
     {:else}
         <EmptyDescription class="mt-2 text-sm leading-6 text-wg-text-muted">No diagnosis is available for this incident yet.</EmptyDescription>
     {/if}
-    {#if error}<Alert variant="destructive" class="mt-3 text-sm font-bold">{error}</Alert>{/if}
+    {#if error}<Alert variant="destructive" class="mt-3 text-sm font-bold" role="alert">{error}</Alert>{/if}
 </Surface>

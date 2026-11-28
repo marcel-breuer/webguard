@@ -77,6 +77,7 @@
             variant={Object.keys(errors).length > 0 ? "destructive" : "default"}
             class={Object.keys(errors).length > 0 ? "font-medium" : "font-medium text-wg-status-up-foreground"}
             role={Object.keys(errors).length > 0 ? "alert" : "status"}
+            aria-live={Object.keys(errors).length > 0 ? "assertive" : "polite"}
         >
             {message}
         </Alert>
