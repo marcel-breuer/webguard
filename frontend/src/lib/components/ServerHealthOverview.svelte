@@ -118,14 +118,14 @@
     async function renderChart(): Promise<void> {
         if (!canvas || !hasChartData) return;
 
-        const { default: Chart } = await import("chart.js/auto");
+        const { createLineChart } = await import("#lib/line-chart.ts");
         chart?.destroy();
 
         const muted = chartColor("--wg-text-muted", "#64748b");
         const border = chartColor("--wg-border", "#d9e0ea");
         const fontFamily = chartFontFamily();
         const pointRadius = chartPointRadius();
-        chart = new Chart(canvas, {
+        chart = createLineChart(canvas, {
             type: "line",
             data: {
                 labels: historyTelemetry.data.map((point) => axisLabel(point.checked_at)),
@@ -311,7 +311,7 @@
     {/if}
 
     <div class="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><div><p class="text-sm font-medium text-wg-text-muted">Telemetry trend</p><h3 class="mt-0.5 text-xl font-semibold">Utilization history</h3></div><Select width="compact" density="compact" value={String(historyPeriod)} onchange={changeHistoryPeriod} disabled={historyLoading} class="font-medium text-wg-text-muted" aria-label="Server health history period"><option value="1">Last 24 hours</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option></Select></div>
-    <Surface role="article" class="mt-3 overflow-hidden">
+    <Surface role="article" class="mt-3 overflow-hidden" aria-busy={historyLoading}>
         <div class="flex items-center justify-between gap-3 bg-wg-surface-muted/50 px-5 py-3 text-xs font-bold text-wg-text-muted"><span>CPU · RAM · Storage · Load</span><span class="flex items-center gap-2"><span class="size-2 rounded-full bg-emerald-500"></span>{historyLoading ? "Updating" : "Reported values"}</span></div>
         <Separator class="bg-wg-border" />
         {#if hasChartData}<div class="h-64 p-4 sm:h-96 sm:p-6" role="img" aria-label="Server CPU RAM storage and load utilization history"><canvas bind:this={canvas}></canvas></div>

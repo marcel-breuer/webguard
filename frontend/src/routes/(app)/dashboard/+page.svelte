@@ -8,7 +8,7 @@
     import { FirstPartyApiError, requestFirstPartyApi } from "#lib/api/client.ts";
     import { appRoutes } from "#lib/routes.ts";
     import { formatDateTime, formatNumber } from "#lib/i18n/format.ts";
-    import { translate } from "#lib/i18n/localize.ts";
+    import { translate, type TranslationMessages } from "#lib/i18n/localize.ts";
     import Button from "#lib/components/Button.svelte";
     import Card from "#lib/components/Card.svelte";
     import Dialog from "#lib/components/Dialog.svelte";
@@ -23,6 +23,8 @@
 
     interface Props {
         data: {
+            locale: string;
+            messages: TranslationMessages;
             streamed: { dashboard: Promise<DashboardResponse | null> };
             session: FirstPartySession;
         };
@@ -117,6 +119,8 @@
     function statusDotClass(status: string): string {
         if (status === "up") return "bg-emerald-500";
         if (status === "down") return "bg-red-500";
+        if (status === "unknown") return "bg-amber-500";
+        if (status === "maintenance") return "bg-wg-status-maintenance-foreground";
 
         return "bg-slate-400";
     }
@@ -197,7 +201,7 @@
     {#if createError}<Alert variant="destructive" class="mb-6 text-sm font-bold">{createError}</Alert>{/if}
 
     {#if dashboard === null}
-        <Surface as="section" class="p-6 text-sm text-wg-text-muted">
+        <Surface as="section" class="p-6 text-sm text-wg-text-muted" aria-busy={!dashboardLoadFailed}>
             <Alert variant="inline" role={dashboardLoadFailed ? "alert" : "status"} aria-live="polite">
                 {dashboardLoadFailed ? "Dashboard data could not be loaded. Refresh to try again." : "Loading your website health and recent activity…"}
             </Alert>
@@ -222,7 +226,7 @@
         <Card title="Website health" titleId="health-heading" description={healthMessage()}>
             {#snippet actions()}<StatusBadge tone={healthTone()} label={healthBadgeLabel()} />{/snippet}
             <p class="mb-4 mt-0 text-sm font-semibold text-wg-text-muted"><span class="font-bold tabular-nums text-wg-text">{formatNumber(dashboard.summary.total)}</span> <span>websites</span></p>
-            <dl class="grid grid-cols-2 gap-3 sm:grid-cols-5">
+            <dl class="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
                 {#each [["healthy", "Working"], ["down", "Down"], ["unknown", "Needs a check"], ["paused", "Paused"], ["maintenance", "Maintenance"]] as [key, label]}
                     <Surface variant="inset" class={`rounded-xl border-0 bg-wg-surface-muted p-3 shadow-none ${key === "down" && dashboard.summary.down > 0 ? "ring-1 ring-wg-status-down-foreground/30" : key === "unknown" && dashboard.summary.unknown > 0 ? "ring-1 ring-wg-status-degraded-foreground/30" : ""}`}>
                         <dt class="text-xs font-bold text-wg-text-muted">{label}</dt>
@@ -271,9 +275,9 @@
                     <FieldLabel for="dashboard-website-search" class="sr-only">Search websites</FieldLabel>
                     <Input id="dashboard-website-search" bind:value={serviceQuery} type="search" placeholder="Search by name or address" />
                 </Field>
-                <div class="flex flex-wrap gap-2" aria-label="Website filters">
+                <div class="flex flex-wrap gap-2" role="group" aria-label="Website filters">
                     {#each [["all", "All"], ["attention", "Needs attention"], ["maintenance", "Maintenance"], ["paused", "Paused"]] as [filter, label]}
-                        <Button class={`min-h-9 rounded-full px-3 py-1.5 text-xs ${activeFilter === filter ? "" : "border-wg-border bg-wg-surface text-wg-text hover:bg-wg-surface-muted"}`} variant={activeFilter === filter ? "primary" : "secondary"} type="button" onclick={() => (activeFilter = filter as typeof activeFilter)}>{label}</Button>
+                        <Button class={`min-h-9 rounded-full px-3 py-1.5 text-xs ${activeFilter === filter ? "" : "border-wg-border bg-wg-surface text-wg-text hover:bg-wg-surface-muted"}`} variant={activeFilter === filter ? "primary" : "secondary"} aria-pressed={activeFilter === filter} type="button" onclick={() => (activeFilter = filter as typeof activeFilter)}>{label}</Button>
                     {/each}
                 </div>
                 {#if services.length === 0}

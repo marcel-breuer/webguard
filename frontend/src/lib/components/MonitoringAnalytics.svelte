@@ -254,7 +254,7 @@
         const canvas = responseTimeCanvas;
         if (!canvas || points.length === 0) return;
 
-        const { default: Chart } = await import("chart.js/auto");
+        const { createLineChart } = await import("#lib/line-chart.ts");
         responseTimeChart?.destroy();
 
         const accent = chartColor("--wg-accent", "#7e22ce");
@@ -263,7 +263,7 @@
         const range = chartColor("--wg-text-muted", "#64748b");
         const fontFamily = chartFontFamily();
 
-        responseTimeChart = new Chart(canvas, {
+        responseTimeChart = createLineChart(canvas, {
             type: "line",
             data: {
                 labels: points.map((point) => responseTimeAxisLabel(point.date)),
