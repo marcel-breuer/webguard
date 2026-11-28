@@ -27,8 +27,6 @@
             messages: TranslationMessages;
             streamed: { dashboard: Promise<DashboardResponse | null> };
             session: FirstPartySession;
-            locale: string;
-            messages: TranslationMessages;
         };
     }
 
