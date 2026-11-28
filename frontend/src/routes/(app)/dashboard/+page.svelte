@@ -8,7 +8,7 @@
     import { FirstPartyApiError, requestFirstPartyApi } from "#lib/api/client.ts";
     import { appRoutes } from "#lib/routes.ts";
     import { formatDateTime, formatNumber } from "#lib/i18n/format.ts";
-    import { translate } from "#lib/i18n/localize.ts";
+    import { translate, type TranslationMessages } from "#lib/i18n/localize.ts";
     import Button from "#lib/components/Button.svelte";
     import Card from "#lib/components/Card.svelte";
     import Dialog from "#lib/components/Dialog.svelte";
@@ -25,6 +25,8 @@
         data: {
             streamed: { dashboard: Promise<DashboardResponse | null> };
             session: FirstPartySession;
+            locale: string;
+            messages: TranslationMessages;
         };
     }
 
@@ -328,7 +330,7 @@
                 {:else}
                     <ul class="m-0 grid list-none gap-3 p-0">
                         {#each dashboard.recent_incidents as incident}
-                            <li><Surface variant="inset" class="rounded-xl border-wg-border bg-transparent p-3 shadow-none"><p class="font-bold">{incident.monitoring_name ?? "Monitoring"}</p><p class="mt-1 text-sm text-wg-text-muted">Started {dateTime(incident.down_at)} · {incident.resolved ? "Resolved incident" : "Open incident"}</p></Surface></li>
+                            <li><Surface variant="inset" class="rounded-xl border-wg-border bg-transparent p-3 shadow-none"><p class="font-bold">{incident.monitoring_name ?? "Monitoring"}</p><p class="mt-1 text-sm text-wg-text-muted">Started {dateTime(incident.down_at)} · {incident.resolved ? "Resolved incident" : "Open incident"}</p>{#if incident.monitoring_id}<a class="mt-2 inline-flex text-sm font-semibold text-wg-accent underline-offset-4 hover:underline" href={`/incidents/${encodeURIComponent(incident.id)}`}>{translate("Incident details", data.locale, data.messages)}</a>{/if}</Surface></li>
                         {/each}
                     </ul>
                 {/if}

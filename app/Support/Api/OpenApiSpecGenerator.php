@@ -151,6 +151,10 @@ final class OpenApiSpecGenerator
             return 'First-party UI session and preference route; not part of the token API.';
         }
 
+        if (str_starts_with($name, 'app.incidents.workspace.')) {
+            return 'First-party incident detail workspace; not part of the token API.';
+        }
+
         return $this->reasonFor($relative);
     }
 

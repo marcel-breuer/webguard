@@ -56,3 +56,46 @@ export interface IncidentAnalyticsItem {
     up_at: string | null;
     duration_minutes: number | null;
 }
+
+export interface IncidentWorkspace {
+    id: string;
+    monitoring: { id: string; name: string; target: string };
+    lifecycle: { state: "open" | "resolved"; opened_at: string | null; resolved_at: string | null };
+    metadata: {
+        incident_type: string | null;
+        severity: string | null;
+        affected_service: string | null;
+        customer_impact: string | null;
+        contributing_category: string | null;
+        problem_description: string | null;
+        resolution_description: string | null;
+    };
+    updates: Array<{
+        id: string;
+        status: string;
+        message: string;
+        is_automatic: boolean;
+        published_at: string | null;
+    }>;
+    follow_ups: Array<{
+        id: string;
+        title: string;
+        description: string | null;
+        status: string;
+        assigned_user: { id: string; name: string } | null;
+        due_at: string | null;
+        completed_at: string | null;
+        external_url: string | null;
+        updated_at: string | null;
+    }>;
+    timeline: Array<{
+        id: string | null;
+        title: string;
+        description: string | null;
+        occurred_at: string;
+        source_type: string;
+        can_edit: boolean;
+    }>;
+}
+
+export interface IncidentWorkspaceResponse { data: IncidentWorkspace; }

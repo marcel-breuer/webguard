@@ -1,0 +1,33 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Api\Internal\Ui;
+
+use App\Http\Controllers\Controller;
+use App\Http\Resources\External\MobileIncidentWorkspaceResource;
+use App\Models\User;
+use App\Services\IncidentDiagnosisAccessService;
+use App\Services\IncidentTimelineService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+
+final class IncidentWorkspaceController extends Controller
+{
+    public function __construct(
+        private readonly IncidentDiagnosisAccessService $incidentDiagnosisAccessService,
+        private readonly IncidentTimelineService $incidentTimelineService,
+    ) {}
+
+    public function show(Request $request, string $incident): JsonResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+        $model = $this->incidentDiagnosisAccessService->findVisible($user, $incident);
+        $model->load(['updates', 'followUps.assignedUser', 'timelineEvents']);
+
+        return response()->json([
+            'data' => (new MobileIncidentWorkspaceResource($model, $this->incidentTimelineService))->resolve($request),
+        ]);
+    }
+}

@@ -5,8 +5,11 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Enums\IncidentDiagnosisTrigger;
+use App\Enums\IncidentFollowUpStatus;
 use App\Enums\MonitoringStatus;
 use App\Models\Incident;
+use App\Models\IncidentFollowUp;
+use App\Models\IncidentTimelineEvent;
 use App\Models\Monitoring;
 use App\Models\MonitoringResponse;
 use App\Models\MonitoringSslResult;
@@ -236,6 +239,39 @@ class IncidentDiagnosisTest extends TestCase
             ->assertJsonPath('data.incidents.0.id', $incident->id)
             ->assertJsonPath('data.incidents.0.diagnosis.primary.category', 'server_error')
             ->assertJsonMissingPath('data.incidents.0.diagnosis.signals');
+    }
+
+    public function test_incident_workspace_returns_timeline_follow_ups_and_documentation_only_to_visible_users(): void
+    {
+        Date::setTestNow('2026-11-08 12:00:00');
+        $owner = User::factory()->create();
+        $monitoring = $this->httpMonitoring($owner);
+        $this->fail503($monitoring);
+        $incident = Incident::query()->where('monitoring_id', $monitoring->id)->sole();
+        $incident->update(['problem_description' => 'The upstream API returned errors.']);
+        IncidentFollowUp::query()->create([
+            'incident_id' => $incident->id,
+            'title' => 'Add a provider fallback',
+            'status' => IncidentFollowUpStatus::OPEN,
+        ]);
+        IncidentTimelineEvent::query()->create([
+            'incident_id' => $incident->id,
+            'title' => 'Fallback activated',
+            'occurred_at' => Date::now()->subMinute(),
+            'source_type' => 'custom',
+        ]);
+
+        $this->actingAs($owner)
+            ->getJson(route('app.incidents.workspace.show', $incident))
+            ->assertOk()
+            ->assertJsonPath('data.monitoring.id', $monitoring->id)
+            ->assertJsonPath('data.metadata.problem_description', 'The upstream API returned errors.')
+            ->assertJsonPath('data.follow_ups.0.title', 'Add a provider fallback')
+            ->assertJsonPath('data.timeline.0.title', 'Fallback activated');
+
+        $this->actingAs(User::factory()->create())
+            ->getJson(route('app.incidents.workspace.show', $incident))
+            ->assertNotFound();
     }
 
     public function test_mobile_namespace_exposes_the_same_diagnosis(): void
