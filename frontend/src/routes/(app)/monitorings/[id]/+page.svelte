@@ -171,7 +171,7 @@
             <NavIcon name="arrow-left" size={16} />Back to monitorings
         </a>
         <div class="mt-4 flex flex-wrap items-center gap-2">
-            <Badge variant="neutral" class="rounded-lg px-2.5 py-1 text-xs font-medium">{data.monitoring.type ?? "Monitoring"}</Badge>
+            <Badge variant="neutral" class="rounded-lg px-2.5 py-1 text-xs font-medium">{translate(data.monitoring.type === "http" ? "HTTP" : data.monitoring.type === "server_health" ? "Server health" : data.monitoring.type ?? "Monitoring", data.locale, data.messages)}</Badge>
             <Badge variant="outline" class={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium ${statusTone() === "healthy" ? "bg-wg-status-up text-wg-status-up-foreground" : statusTone() === "danger" ? "bg-wg-status-down text-wg-status-down-foreground" : "bg-wg-surface-muted text-wg-text-muted"}`}><Badge variant="dot" class="size-1.5" aria-hidden="true" />{statusLabel()}</Badge>
         </div>
         <h1 class="mt-3 break-words text-3xl leading-none font-extrabold tracking-tight sm:text-[2.15rem]">{data.monitoring.name}</h1>

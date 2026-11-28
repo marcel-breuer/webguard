@@ -78,6 +78,34 @@ final class InternalUiNotificationWorkspaceApiTest extends TestCase
         Http::assertSentCount(1);
     }
 
+    public function test_demo_user_can_read_but_cannot_change_notification_settings(): void
+    {
+        $user = User::factory()->create([
+            'role' => 'demo',
+            'monitoring_digest_enabled' => true,
+            'monitoring_digest_frequency' => 'weekly',
+        ]);
+
+        $this->actingAs($user)->getJson(route('app.profile.notification-settings.show'))
+            ->assertOk()
+            ->assertJsonPath('data.monitoring_digest_enabled', true)
+            ->assertJsonPath('data.monitoring_digest_frequency', 'weekly');
+
+        $this->actingAs($user)->patchJson(route('app.profile.notification-settings.update'), [
+            'monitoring_digest_enabled' => false,
+            'monitoring_digest_frequency' => 'daily',
+        ])->assertForbidden();
+
+        $this->actingAs($user)->postJson(route('app.profile.notification-settings.test', ['channel' => 'email']))
+            ->assertForbidden();
+
+        $this->assertDatabaseHas('users', [
+            'id' => $user->id,
+            'monitoring_digest_enabled' => true,
+            'monitoring_digest_frequency' => 'weekly',
+        ]);
+    }
+
     public function test_notification_settings_require_authenticated_publicly_routable_channel_configuration(): void
     {
         $this->patchJson(route('app.profile.notification-settings.update'), [])
