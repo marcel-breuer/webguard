@@ -176,7 +176,7 @@
     {#if createError}<Alert variant="destructive" class="mb-5 text-sm font-bold">{createError}</Alert>{/if}
 
     {#if monitorings === null}
-        <Card.Root class="p-6 text-sm text-wg-text-muted" role={monitoringsLoadFailed ? "alert" : "status"} aria-live="polite">
+        <Card.Root class="p-6 text-sm text-wg-text-muted" role={monitoringsLoadFailed ? "alert" : "status"} aria-live="polite" aria-busy={!monitoringsLoadFailed}>
             {monitoringsLoadFailed ? "Monitorings could not be loaded. Refresh to try again." : "Loading your monitorings…"}
         </Card.Root>
     {:else}
@@ -217,7 +217,7 @@
         {/if}
     {:else}
         <div class="grid gap-5 xl:grid-cols-[minmax(0,1fr)_18rem] xl:items-start">
-                <Card.Root as="section" aria-labelledby="active-monitorings-heading">
+                <Card.Root as="section" class="order-2 min-w-0 xl:order-1" aria-labelledby="active-monitorings-heading">
                 <Card.Header class="gap-3 px-5 py-5 sm:items-end"><div><Card.Title id="active-monitorings-heading" class="text-xl">Monitorings</Card.Title><Card.Description class="mt-1">Status, recent availability, response time, and last check.</Card.Description></div><p class="text-sm font-medium text-wg-text-muted">Total monitorings: {formatNumber(monitorings.meta.total)}</p></Card.Header>
                 {#if visibleMonitorings.length === 0}
                     <Empty.Root class="items-start gap-0 rounded-none border-0 p-6 text-left text-sm text-wg-text-muted md:p-6">No monitorings match the selected quick view and filters.</Empty.Root>
@@ -236,13 +236,13 @@
                 <Separator class="bg-wg-border" /><div class="px-5 py-4 sm:px-6"><Pagination page={monitorings.meta.current_page} pages={monitorings.meta.last_page} href={paginationHref} /></div>
             </Card.Root>
             {#if dashboard}
-            <aside class="grid gap-4" aria-label="Operational summary">
-                <Card.Root as="section" class="p-5"><p class="text-sm font-medium text-wg-text-muted">All systems</p><h2 class="mt-3 text-lg font-semibold">{allSystemsOperational ? "All systems operational" : "Service attention required"}</h2><dl class="mt-5 grid grid-cols-2 gap-3 border-t border-wg-border pt-4"><div><dt class="text-2xl font-semibold tabular-nums text-wg-status-up-foreground">{formatNumber(dashboard.summary.healthy)}</dt><dd class="mt-1 text-xs text-wg-text-muted">Healthy</dd></div><div><dt class="text-2xl font-semibold tabular-nums text-wg-status-down-foreground">{formatNumber(dashboard.summary.down + dashboard.summary.unknown)}</dt><dd class="mt-1 text-xs text-wg-text-muted">Needs attention</dd></div></dl></Card.Root>
+            <aside class="order-1 grid gap-4 xl:order-2" aria-label="Operational summary">
+                <Card.Root as="section" class="border-l-4 border-l-wg-accent p-5"><p class="text-sm font-medium text-wg-text-muted">All systems</p><h2 class="mt-3 text-lg font-semibold">{allSystemsOperational ? "All systems operational" : "Service attention required"}</h2><dl class="mt-5 grid grid-cols-2 gap-3 border-t border-wg-border pt-4"><div><dt class="text-2xl font-semibold tabular-nums text-wg-status-up-foreground">{formatNumber(dashboard.summary.healthy)}</dt><dd class="mt-1 text-xs text-wg-text-muted">Healthy</dd></div><div><dt class="text-2xl font-semibold tabular-nums text-wg-status-down-foreground">{formatNumber(dashboard.summary.down + dashboard.summary.unknown)}</dt><dd class="mt-1 text-xs text-wg-text-muted">Needs attention</dd></div></dl></Card.Root>
                 <Card.Root as="section" class="p-5"><div class="flex items-start justify-between gap-3"><h2 class="text-base font-bold">Open incidents</h2><Badge variant="danger" class="rounded-full bg-red-50 px-2 py-1 font-bold text-red-600 dark:bg-red-950">{formatNumber(openIncidents.length)}</Badge></div><p class="mt-3 text-sm leading-5 text-wg-text-muted">Review current service disruptions and recent incident activity.</p><a class="mt-4 inline-flex text-sm font-bold text-wg-accent no-underline hover:text-wg-accent-strong" href={appRoutes.incidents}>Open incidents →</a></Card.Root>
                 <Card.Root as="section" class="p-5"><h2 class="text-base font-bold">Status pages</h2><p class="mt-3 text-sm leading-5 text-wg-text-muted">Publish service availability for your customers and teams.</p><a class="mt-4 inline-flex text-sm font-bold text-wg-accent no-underline hover:text-wg-accent-strong" href={appRoutes.statusPages}>Manage →</a></Card.Root>
             </aside>
             {:else}
-            <Card.Root role="complementary" class="p-5 text-sm text-wg-text-muted" aria-label="Operational summary" aria-live="polite">
+            <Card.Root role="complementary" class="order-1 p-5 text-sm text-wg-text-muted xl:order-2" aria-label="Operational summary" aria-live="polite" aria-busy={!dashboardLoadFailed}>
                 {dashboardLoadFailed ? "Operational summary could not be loaded." : "Loading operational summary…"}
             </Card.Root>
             {/if}

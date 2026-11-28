@@ -191,7 +191,7 @@
     <FieldLabel class="flex-row text-sm font-bold"><Checkbox name="notification_on_failure" checked={monitoring?.notification_on_failure ?? true} /> Notify on failure</FieldLabel>
 {/snippet}
 
-<form class={presentation === "edit-modal" ? "grid gap-0" : "grid gap-6"} onsubmit={submit} novalidate>
+<form class={presentation === "edit-modal" ? "grid gap-0" : "grid gap-6"} onsubmit={submit} aria-busy={submitting} novalidate>
     {#if presentation === "first-website"}
         <section class="grid gap-4 pb-6">
             {#if generatedTarget}
