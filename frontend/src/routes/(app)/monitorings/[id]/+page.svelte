@@ -171,14 +171,14 @@
             <NavIcon name="arrow-left" size={16} />Back to monitorings
         </a>
         <div class="mt-4 flex flex-wrap items-center gap-2">
-            <Badge variant="neutral" class="rounded-lg px-2.5 py-1 text-xs font-medium">{data.monitoring.type ?? "Monitoring"}</Badge>
+            <Badge variant="neutral" class="rounded-lg px-2.5 py-1 text-xs font-medium">{translate(data.monitoring.type === "http" ? "HTTP" : data.monitoring.type === "server_health" ? "Server health" : data.monitoring.type ?? "Monitoring", data.locale, data.messages)}</Badge>
             <Badge variant="outline" class={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium ${statusTone() === "healthy" ? "bg-wg-status-up text-wg-status-up-foreground" : statusTone() === "danger" ? "bg-wg-status-down text-wg-status-down-foreground" : "bg-wg-surface-muted text-wg-text-muted"}`}><Badge variant="dot" class="size-1.5" aria-hidden="true" />{statusLabel()}</Badge>
         </div>
         <h1 class="mt-3 break-words text-3xl leading-none font-extrabold tracking-tight sm:text-[2.15rem]">{data.monitoring.name}</h1>
         <div class="mt-4 flex flex-wrap items-center gap-3 text-sm text-wg-text-muted">
             <span class="break-all">{data.monitoring.target}</span>
             {#if linkedTarget}
-                <Button variant="ghost" size="icon" class="min-h-0 border-transparent p-0 text-wg-accent enabled:hover:bg-violet-50 dark:enabled:hover:bg-violet-950/50" href={linkedTarget} target="_blank" rel="noreferrer" aria-label="Open target" title="Open target"><NavIcon name="external" size={16} /></Button>
+                <Button variant="ghost" size="icon" class="min-h-0 border-transparent p-0 text-wg-accent enabled:hover:bg-wg-surface-muted" href={linkedTarget} target="_blank" rel="noreferrer" aria-label="Open target" title="Open target"><NavIcon name="external" size={16} /></Button>
             {/if}
             {#if data.monitoring.can_manage}
                 <DropdownMenu.Root>
@@ -215,7 +215,7 @@
         {/if}
 
         <section class="grid gap-4 md:grid-cols-3" aria-label="Monitoring summary">
-            <Card.Root role="article" class={`md:col-span-3 p-5 sm:p-6`}>
+            <Card.Root role="article" class="md:col-span-3 border-l-4 border-l-wg-accent p-5 sm:p-6">
                 <div class="flex flex-wrap items-start justify-between gap-4">
                     <div><p class="text-sm font-medium text-wg-text-muted">Current status</p><div class="mt-2 flex flex-wrap items-center gap-3"><StatusBadge tone={statusTone()} label={statusLabel()} />{#if data.detail.current_check.status_code !== null}<span class="text-sm tabular-nums text-wg-text-muted">HTTP {data.detail.current_check.status_code}</span>{/if}</div><p class="mt-2 text-sm text-wg-text-muted">Since {timestamp(data.detail.current_check.checked_at)}</p></div>
                     {#if data.detail.maintenance.active}<div class="rounded-lg bg-wg-status-maintenance px-3 py-2 text-sm font-semibold text-wg-status-maintenance-foreground">{text("Maintenance in progress")}</div>{/if}

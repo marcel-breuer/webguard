@@ -289,11 +289,11 @@ export interface MonitoringDetailMeta {
 
 export interface RegionalConsensusSnapshot {
     status: "healthy" | "localized" | "regional" | "global" | "unknown";
-    total_locations: number;
-    reporting_locations: number;
-    required_failures: number;
-    affected_locations: string[];
-    locations: Array<{
+    total_locations?: number;
+    reporting_locations?: number;
+    required_failures?: number;
+    affected_locations?: string[];
+    locations?: Array<{
         code: string;
         status: "up" | "down" | "unknown";
         checked_at: string | null;

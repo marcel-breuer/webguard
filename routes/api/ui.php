@@ -72,7 +72,7 @@ Route::middleware(MeasureInternalUiRequest::class)->group(function (): void {
         ->middleware('role:member,admin')
         ->name('profile.destroy');
     Route::get('/profile/notification-settings', [NotificationSettingsController::class, 'show'])
-        ->middleware('role:member,admin')
+        ->middleware('role:member,admin,demo')
         ->name('profile.notification-settings.show');
     Route::patch('/profile/notification-settings', [NotificationSettingsController::class, 'update'])
         ->middleware('role:member,admin')
