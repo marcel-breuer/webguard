@@ -453,6 +453,7 @@
                     <Surface class="p-4">
                         <p class="font-bold">{incident.up_at ? "Resolved incident" : "Open incident"}</p>
                         <p class="mt-1 text-sm text-wg-text-muted">{timestamp(incident.down_at)} · {duration(incident)}</p>
+                        <a class="mt-2 inline-flex text-sm font-semibold text-wg-accent underline-offset-4 hover:underline" href={`/incidents/${encodeURIComponent(incident.id)}`}>{localized("Incident details")}</a>
                         {#if incident.diagnosis || !incident.up_at}
                             <IncidentDiagnosisPanel incidentId={incident.id} diagnosis={incident.diagnosis} />
                         {/if}

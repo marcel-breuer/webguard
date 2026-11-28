@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\Internal\Ui\AppearanceController;
 use App\Http\Controllers\Api\Internal\Ui\DashboardController;
 use App\Http\Controllers\Api\Internal\Ui\IncidentAnalyticsController;
 use App\Http\Controllers\Api\Internal\Ui\IncidentDiagnosisController;
+use App\Http\Controllers\Api\Internal\Ui\IncidentWorkspaceController;
 use App\Http\Controllers\Api\Internal\Ui\LocaleController;
 use App\Http\Controllers\Api\Internal\Ui\MonitoringCardsController;
 use App\Http\Controllers\Api\Internal\Ui\MonitoringDetailDataController;
@@ -156,6 +157,7 @@ Route::middleware(MeasureInternalUiRequest::class)->group(function (): void {
         Route::get('/incidents/open/diagnoses', [IncidentDiagnosisController::class, 'open'])->name('incidents.diagnoses.open');
         Route::get('/incidents/{incident}/diagnosis', [IncidentDiagnosisController::class, 'show'])->name('incidents.diagnosis.show');
         Route::post('/incidents/{incident}/diagnosis', [IncidentDiagnosisController::class, 'recompute'])->name('incidents.diagnosis.recompute');
+        Route::get('/incidents/{incident}/workspace', [IncidentWorkspaceController::class, 'show'])->name('incidents.workspace.show');
         Route::get('/monitorings', MonitoringIndexController::class)->name('monitorings.index');
         Route::get('/monitorings/search', MonitoringSearchController::class)->name('monitorings.search');
         Route::get('/monitorings/form-options', [MonitoringFormOptionsController::class, 'create'])->name('monitorings.form-options');
