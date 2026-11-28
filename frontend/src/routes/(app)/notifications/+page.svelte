@@ -4,6 +4,8 @@
     import { Alert } from "#lib/components/ui/alert/index.ts";
     import { FirstPartyApiError, requestFirstPartyApi } from "#lib/api/client.ts";
     import { formatDateTime, formatNumber } from "#lib/i18n/format.ts";
+    import { page } from "$app/state";
+    import { translate } from "#lib/i18n/localize.ts";
     import Button from "#lib/components/Button.svelte";
     import Card from "#lib/components/Card.svelte";
     import EmptyState from "#lib/components/EmptyState.svelte";
@@ -60,6 +62,15 @@
 
     function formatDate(value: string | null): string {
         return formatDateTime(value, "Unknown time");
+    }
+
+    function notificationSubtitle(): string {
+        const template = meta.unread_count === 1
+            ? ":count unread notification across your accessible monitorings."
+            : ":count unread notifications across your accessible monitorings.";
+
+        return translate(template, page.data.locale, page.data.messages)
+            .replace(":count", formatNumber(meta.unread_count));
     }
 
     function eventLabel(entry: NotificationEntry): string {
@@ -151,7 +162,7 @@
 
 <main class="mx-auto w-[min(70rem,calc(100%_-_2rem))] py-6 sm:py-12">
     <header class="mb-8 flex flex-col items-start justify-between gap-4 lg:flex-row lg:items-end">
-        <div><p class="m-0 text-sm font-medium text-wg-text-muted">Inbox</p><h1 class="mt-2 text-[clamp(2rem,6vw,3rem)] leading-[1.1] font-semibold">Notifications</h1><p class="mt-3 max-w-2xl leading-6 text-wg-text-muted">{formatNumber(meta.unread_count)} unread {meta.unread_count === 1 ? "notification" : "notifications"} across your accessible monitorings.</p></div>
+        <div><p class="m-0 text-sm font-medium text-wg-text-muted">Inbox</p><h1 class="mt-2 text-[clamp(2rem,6vw,3rem)] leading-[1.1] font-semibold">Notifications</h1><p class="mt-3 max-w-2xl leading-6 text-wg-text-muted">{notificationSubtitle()}</p></div>
         <Button variant="secondary" loading={markingAllRead} disabled={meta.unread_count === 0} onclick={markAllRead}>Mark all as read</Button>
     </header>
 

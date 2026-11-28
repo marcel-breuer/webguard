@@ -16,7 +16,7 @@
 
     type Incident = MonitoringDetailData["incidents"][number];
     type RecentCheck = MonitoringDetailData["recent_checks"][number];
-    type ConsensusLocation = RegionalConsensusSnapshot["locations"][number];
+    type ConsensusLocation = NonNullable<RegionalConsensusSnapshot["locations"]>[number];
     type ResponseTimePeriod = 1 | 7 | 30;
 
     interface Props {
@@ -121,13 +121,32 @@
     }
 
     function consensusExplanation(snapshot: RegionalConsensusSnapshot): string {
+        const evidence = consensusEvidence(snapshot);
+
         return localized("Consensus is :classification: :failed_count of :reporting reporting locations failed; :required failures were required from :total selected locations.", {
             classification: consensusStatusLabel(snapshot.status),
-            failed_count: snapshot.affected_locations.length,
-            reporting: snapshot.reporting_locations,
-            required: snapshot.required_failures,
-            total: snapshot.total_locations,
+            failed_count: evidence.affectedLocations.length,
+            reporting: evidence.reportingLocations,
+            required: evidence.requiredFailures,
+            total: evidence.totalLocations,
         });
+    }
+
+    function consensusEvidence(snapshot: RegionalConsensusSnapshot) {
+        const locations = snapshot.locations ?? [];
+        const totalLocations = snapshot.total_locations ?? (locations.length > 0 ? locations.length : null);
+
+        return {
+            affectedLocations: snapshot.affected_locations ?? [],
+            locations,
+            reportingLocations: snapshot.reporting_locations ?? (locations.length > 0
+                ? locations.filter((location) => location.status !== "unknown").length
+                : "—"),
+            requiredFailures: snapshot.required_failures ?? (totalLocations === null
+                ? "—"
+                : Math.floor(totalLocations / 2) + 1),
+            totalLocations: totalLocations ?? "—",
+        };
     }
 
     function statusTone(status: RecentCheck["status"]): string {
@@ -439,21 +458,22 @@
                         {/if}
                         {#if incident.consensus_snapshot}
                             {@const consensus = incident.consensus_snapshot}
+                            {@const evidence = consensusEvidence(consensus)}
                             <Surface variant="inset" class="mt-4 rounded-xl border border-wg-border bg-wg-surface-muted/40 shadow-none p-4">
                                 <h3 class="font-bold">Decision evidence</h3>
                                 <p class="mt-2 text-sm leading-6 text-wg-text-muted">
                                     {localized("Incident opened as :classification because :failed_count of :reporting fresh results failed; :required failures were required from :total selected locations.", {
                                         classification: localized(consensus.status === "global" ? "Global outage" : "Regional outage"),
-                                        failed_count: consensus.affected_locations.length,
-                                        reporting: consensus.reporting_locations,
-                                        required: consensus.required_failures,
-                                        total: consensus.total_locations,
+                                        failed_count: evidence.affectedLocations.length,
+                                        reporting: evidence.reportingLocations,
+                                        required: evidence.requiredFailures,
+                                        total: evidence.totalLocations,
                                     })}
                                 </p>
-                                <p class="mt-3 text-sm"><span class="font-semibold">Failed locations:</span> {consensus.affected_locations.join(", ") || "—"}</p>
+                                <p class="mt-3 text-sm"><span class="font-semibold">Failed locations:</span> {evidence.affectedLocations.join(", ") || "—"}</p>
                                 <p class="mt-3 text-sm font-semibold">Location evidence</p>
                                 <ul class="mt-1 grid gap-1 pl-5 text-sm text-wg-text-muted">
-                                    {#each consensus.locations as location (location.code)}
+                                    {#each evidence.locations as location (location.code)}
                                         <li>{locationEvidence(location)}</li>
                                     {/each}
                                 </ul>
@@ -472,13 +492,14 @@
 
 {#if detail.current_check.regional_consensus}
     {@const consensus = detail.current_check.regional_consensus}
+    {@const evidence = consensusEvidence(consensus)}
     <Surface as="section" class="mt-7 p-4 sm:p-6" aria-labelledby="regional-consensus-heading">
         <h2 id="regional-consensus-heading" class="text-2xl font-extrabold">Current regional consensus</h2>
         <p class="mt-2 text-sm leading-6 text-wg-text-muted">{consensusExplanation(consensus)}</p>
-        <p class="mt-3 text-sm"><span class="font-semibold">Failed locations:</span> {consensus.affected_locations.join(", ") || "None"}</p>
+        <p class="mt-3 text-sm"><span class="font-semibold">Failed locations:</span> {evidence.affectedLocations.join(", ") || "None"}</p>
         <p class="mt-3 text-sm font-semibold">Location evidence</p>
         <ul class="mt-1 grid gap-1 pl-5 text-sm text-wg-text-muted">
-            {#each consensus.locations as location (location.code)}
+            {#each evidence.locations as location (location.code)}
                 <li>{locationEvidence(location)}</li>
             {/each}
         </ul>

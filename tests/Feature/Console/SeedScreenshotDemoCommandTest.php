@@ -71,6 +71,22 @@ it('seeds every monitoring type with a 90 day history and a fresh check', functi
         ->toBeTrue();
 });
 
+it('seeds complete regional consensus evidence for demo incidents', function (): void {
+    app(DemoScreenshotSeeder::class)->run();
+
+    $snapshot = DB::table('incidents')
+        ->where('monitoring_id', DB::table('monitorings')->where('name', 'Campaign Hub')->value('id'))
+        ->value('consensus_snapshot');
+    $snapshot = json_decode($snapshot, true, flags: JSON_THROW_ON_ERROR);
+
+    expect($snapshot['status'])->toBe('regional')
+        ->and($snapshot['total_locations'])->toBe(4)
+        ->and($snapshot['reporting_locations'])->toBe(4)
+        ->and($snapshot['required_failures'])->toBe(3)
+        ->and($snapshot['affected_locations'])->toHaveCount(3)
+        ->and($snapshot['locations'])->toHaveCount(4);
+});
+
 /** @return array<string, mixed> */
 function screenshotDemoSnapshot(): array
 {
