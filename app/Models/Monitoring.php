@@ -37,6 +37,7 @@ use Spatie\Activitylog\Support\LogOptions;
     'user_id',
     'team_id',
     'created_by_user_id',
+    'config_key',
     'name',
     'type',
     'target',

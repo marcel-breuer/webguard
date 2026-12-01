@@ -28,7 +28,7 @@ keep full CSRF protection.
 
 | Ability | Grants |
 | --- | --- |
-| `management:read` | `GET` on monitorings, monitoring groups, status pages, incidents, maintenance, teams, notifications, notification settings, and the dashboard. |
+| `management:read` | `GET` on monitorings, monitoring groups, status pages, incidents, maintenance, teams, notifications, notification settings, and the dashboard; also `POST /api/config/plan`. |
 | `management:write` | `POST`, `PUT`, `PATCH`, and `DELETE` on the same resources. Does not include read access: grant both for full automation. |
 | `analytics:read` | Only the read-only monitoring analytics routes (`/api/monitorings/{monitoring}/analytics`, `status`, `uptime-downtime`, `response-times`, `checks`, `incidents`, `heatmap`, `ssl`, `uptime-calendar`) and the MCP analytics tools. |
 | `server-health:write` | Only the bearer server health ingestion endpoint. |
@@ -128,6 +128,11 @@ A validation error:
 {"message": "The name field is required.", "errors": {"name": ["The name field is required."]}}
 ```
 
+## Monitoring as code
+
+The config endpoints validate, plan, apply, and export versioned monitoring files. See
+[Monitoring as code](../monitoring-as-code.md) for the document format and CLI workflow.
+
 ## Endpoint reference
 
 Each operation below is part of `openapi.json`, which also lists path and query parameters, request
@@ -165,6 +170,14 @@ scoped key ability that is required; `unscoped` routes need a browser session or
 | `GET` | `/api/monitorings/{monitoring}/uptime-calendar` | `analytics:read|management:read` | `app.monitorings.analytics.uptime-calendar` |
 | `GET` | `/api/monitorings/{monitoring}/uptime-downtime` | `analytics:read|management:read` | `app.monitorings.analytics.uptime-downtime` |
 | `GET` | `/api/monitorings/{monitoring}/uptime-downtime-summary` | `analytics:read|management:read` | `app.monitorings.analytics.uptime-downtime-summary` |
+
+#### `monitoring-config`
+
+| Method | Path | Ability | Operation |
+| --- | --- | --- | --- |
+| `POST` | `/api/config/plan` | `management:read` | `app.config.plan` |
+| `POST` | `/api/config/apply` | `management:write` | `app.config.apply` |
+| `GET` | `/api/config/export` | `management:read` | `app.config.export` |
 
 #### `monitoring-groups`
 

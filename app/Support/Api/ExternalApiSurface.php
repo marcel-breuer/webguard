@@ -22,6 +22,7 @@ final class ExternalApiSurface
      */
     private const MANAGEMENT_PREFIXES = [
         'dashboard',
+        'config.',
         'incidents.',
         'maintenance.',
         'monitoring-groups.',

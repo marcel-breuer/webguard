@@ -25,6 +25,7 @@ WebGuard helps teams observe public websites, operational tasks, certificates, d
 - **Guided first-run setup:** help new users create their first active website check, understand when its first result is expected, and verify a notification channel with a successful test.
 - **Real-time dashboard:** visualize monitoring data with statistics and charts.
 - **Monitoring management:** create and edit monitorings through structured forms, assign them to monitoring groups, and manage ownership with team-admin controls.
+- **Monitoring as code:** validate, plan, apply, and export monitoring configuration from versioned files. See [Monitoring as code](monitoring-as-code.md).
 - **Team collaboration:** create teams, invite registered or new users by email, assign admin/member roles, and share team-owned monitorings with read-only members.
 - **SLA reporting:** set a monthly uptime target for a monitoring group, download its previous calendar month's CSV report, and optionally email the report to the verified group owner on the first of each month. Unknown monitoring time is excluded from the measured uptime denominator; planned maintenance is excluded from reported totals.
 - **Admin panel:** manage users, subscription packages, and API usage logs.

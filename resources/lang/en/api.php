@@ -3,6 +3,13 @@
 declare(strict_types=1);
 
 return [
+    'config' => [
+        'team_not_manageable' => 'The selected team is invalid.',
+        'team_groups_unsupported' => 'Team monitorings cannot be assigned to monitoring groups.',
+        'unknown_group_key' => 'Unknown group key: :key',
+        'invalid_group' => 'The selected monitoring group is invalid.',
+        'invalid_monitoring' => 'The selected monitoring is invalid.',
+    ],
     'title' => 'API',
     'text' => 'Manage your API keys and access tokens for secure API interactions.',
     'configuration' => [

@@ -40,6 +40,7 @@ Run tests with `php artisan test`.
 - [SvelteKit production cutover](docs/operations/sveltekit-cutover.md)
 - [REST API guide](docs/api/rest-api.md) and [OpenAPI contract](docs/api/openapi.json)
 - [MCP server for AI agents](docs/mcp.md)
+- [Monitoring as code](docs/monitoring-as-code.md)
 - [Test concept](docs/test-concept.md)
 - [Contributing](docs/contributing.md)
 - [Releases and changelog](docs/releases.md)
