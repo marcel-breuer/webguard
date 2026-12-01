@@ -28,10 +28,14 @@ class RequireExternalApiAbility
             abort_unless($route instanceof Route, 403);
 
             $allowed = $request->isMethodSafe() && $token->can(ApiKeyAbility::ANALYTICS_READ->value) && ExternalApiSurface::isAnalyticsRoute($route);
+            // POST plan only computes a diff, so a read key is enough.
+            $readOnlyManagementRoute = $route->getName() === 'app.config.plan';
 
             if (! $allowed && ExternalApiSurface::allowsManagementKey($route)) {
                 $allowed = $token->can(
-                    ($request->isMethodSafe() ? ApiKeyAbility::MANAGEMENT_READ : ApiKeyAbility::MANAGEMENT_WRITE)->value
+                    ($request->isMethodSafe() || $readOnlyManagementRoute
+                        ? ApiKeyAbility::MANAGEMENT_READ
+                        : ApiKeyAbility::MANAGEMENT_WRITE)->value
                 );
             }
 

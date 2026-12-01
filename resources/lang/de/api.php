@@ -3,6 +3,13 @@
 declare(strict_types=1);
 
 return [
+    'config' => [
+        'team_not_manageable' => 'Das ausgewählte Team ist ungültig.',
+        'team_groups_unsupported' => 'Team-Monitorings können keiner Monitoring-Gruppe zugewiesen werden.',
+        'unknown_group_key' => 'Unbekannter Gruppenschlüssel: :key',
+        'invalid_group' => 'Die ausgewählte Monitoring-Gruppe ist ungültig.',
+        'invalid_monitoring' => 'Das ausgewählte Monitoring ist ungültig.',
+    ],
     'title' => 'API',
     'text' => 'Verwalten Sie Ihre API-Schlüssel und Zugriffstoken für sichere API-Interaktionen.',
     'configuration' => [

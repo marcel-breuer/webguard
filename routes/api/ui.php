@@ -34,6 +34,7 @@ use App\Http\Controllers\Api\Mobile\MobileMaintenanceController;
 use App\Http\Controllers\Api\Mobile\MobileMonitoringGroupController;
 use App\Http\Controllers\Api\Mobile\MobileMonitoringNotificationPreferenceController;
 use App\Http\Controllers\Api\Mobile\MobileStatusPageWorkspaceController;
+use App\Http\Controllers\Api\MonitoringConfigController;
 use App\Http\Middleware\MeasureInternalUiRequest;
 use Illuminate\Support\Facades\Route;
 
@@ -162,6 +163,9 @@ Route::middleware(MeasureInternalUiRequest::class)->group(function (): void {
         Route::get('/monitorings/search', MonitoringSearchController::class)->name('monitorings.search');
         Route::get('/monitorings/form-options', [MonitoringFormOptionsController::class, 'create'])->name('monitorings.form-options');
         Route::post('/monitorings', [MonitoringManagementController::class, 'store'])->name('monitorings.store');
+        Route::post('/config/plan', [MonitoringConfigController::class, 'plan'])->middleware('role:member,admin,demo')->name('config.plan');
+        Route::post('/config/apply', [MonitoringConfigController::class, 'apply'])->middleware('role:member,admin')->name('config.apply');
+        Route::get('/config/export', [MonitoringConfigController::class, 'export'])->middleware('role:member,admin')->name('config.export');
         Route::get('/monitorings/cards', MonitoringCardsController::class)->name('monitorings.cards');
         Route::get('/monitorings/{monitoring}/form-options', [MonitoringFormOptionsController::class, 'edit'])->name('monitorings.form-options.edit');
         Route::get('/monitorings/{monitoring}/detail-data', MonitoringDetailDataController::class)->name('monitorings.detail-data');

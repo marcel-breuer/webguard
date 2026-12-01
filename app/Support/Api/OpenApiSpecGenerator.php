@@ -244,7 +244,9 @@ final class OpenApiSpecGenerator
             return 'analytics:read|' . self::READ_ABILITY;
         }
 
-        return in_array($method, ['GET', 'HEAD'], true) ? self::READ_ABILITY : self::WRITE_ABILITY;
+        return in_array($method, ['GET', 'HEAD'], true) || (string) $route->getName() === 'app.config.plan'
+            ? self::READ_ABILITY
+            : self::WRITE_ABILITY;
     }
 
     private function tagSegments(string $name): string
