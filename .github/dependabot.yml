@@ -19,6 +19,10 @@ updates:
     assignees:
       - marcel-breuer
     groups:
+      all-updates:
+        applies-to: version-updates
+        patterns:
+          - "*"
       security-updates:
         applies-to: security-updates
         patterns:
@@ -34,6 +38,10 @@ updates:
     assignees:
       - marcel-breuer
     groups:
+      all-updates:
+        applies-to: version-updates
+        patterns:
+          - "*"
       security-updates:
         applies-to: security-updates
         patterns:
@@ -47,6 +55,10 @@ updates:
     assignees:
       - marcel-breuer
     groups:
+      all-updates:
+        applies-to: version-updates
+        patterns:
+          - "*"
       security-updates:
         applies-to: security-updates
         patterns:
@@ -62,6 +74,10 @@ updates:
     assignees:
       - marcel-breuer
     groups:
+      all-updates:
+        applies-to: version-updates
+        patterns:
+          - "*"
       security-updates:
         applies-to: security-updates
         patterns:
@@ -75,6 +91,10 @@ updates:
     assignees:
       - marcel-breuer
     groups:
+      all-updates:
+        applies-to: version-updates
+        patterns:
+          - "*"
       security-updates:
         applies-to: security-updates
         patterns:
