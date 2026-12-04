@@ -29,11 +29,10 @@ class RegionalConsensusService
         $reportingByLocation = $latestByLocation
             ->filter(static fn (MonitoringResponse $monitoringResponse): bool => $monitoringResponse->created_at->gte($freshAfter));
 
-        $affectedLocations = $reportingByLocation
+        $affectedLocations = array_values($reportingByLocation
             ->filter(fn (MonitoringResponse $monitoringResponse): bool => $this->monitoringHealthEvaluator->availabilityFor($monitoring, $monitoringResponse) === MonitoringStatus::DOWN)
             ->keys()
-            ->values()
-            ->all();
+            ->all());
 
         $regionalConsensusStatus = $this->classify(count($locations), count($affectedLocations), $reportingByLocation->count(), $requiredFailures);
 
@@ -43,7 +42,7 @@ class RegionalConsensusService
             'reporting_locations' => $reportingByLocation->count(),
             'required_failures' => $requiredFailures,
             'affected_locations' => $affectedLocations,
-            'locations' => collect($locations)->map(function (string $location) use ($freshAfter, $includeUnavailableEvidence, $latestByLocation, $reportingByLocation, $monitoring): array {
+            'locations' => array_values(collect($locations)->map(function (string $location) use ($freshAfter, $includeUnavailableEvidence, $latestByLocation, $reportingByLocation, $monitoring): array {
                 $response = $includeUnavailableEvidence
                     ? $latestByLocation->get($location)
                     : $reportingByLocation->get($location);
@@ -60,7 +59,7 @@ class RegionalConsensusService
                 }
 
                 return $locationSnapshot;
-            })->all(),
+            })->all()),
         ];
     }
 

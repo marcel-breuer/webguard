@@ -769,6 +769,12 @@ parameters:
 			path: app/Mail/TeamInvitationMail.php
 
 		-
+			message: '#^Right side of && is always true\.$#'
+			identifier: booleanAnd.rightAlwaysTrue
+			count: 1
+			path: app/Models/Concerns/HasMonitoringMaintenance.php
+
+		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$user_id\.$#'
 			identifier: property.notFound
 			count: 1
@@ -823,8 +829,8 @@ parameters:
 			path: app/Models/Monitoring.php
 
 		-
-			message: '#^Right side of && is always true\.$#'
-			identifier: booleanAnd.rightAlwaysTrue
+			message: '#^Parameter \#1 \$expression of method Illuminate\\Database\\Eloquent\\Builder\<static\(App\\Models\\Monitoring\)\>\:\:selectRaw\(\) expects literal\-string, non\-falsy\-string given\.$#'
+			identifier: argument.type
 			count: 1
 			path: app/Models/Monitoring.php
 
@@ -929,6 +935,18 @@ parameters:
 			identifier: argument.type
 			count: 1
 			path: app/Queries/MonitoringCheckHistoryQuery.php
+
+		-
+			message: '#^Cannot call method toDateString\(\) on string\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: app/Services/Availability/RollingRangeAvailabilityCalculator.php
+
+		-
+			message: '#^Method App\\Services\\Availability\\RollingRangeAvailabilityCalculator\:\:calculate\(\) should return array\<string, App\\Data\\MonitoringAvailabilityPayload\> but returns array\<int, App\\Data\\MonitoringAvailabilityPayload\>\.$#'
+			identifier: return.type
+			count: 2
+			path: app/Services/Availability/RollingRangeAvailabilityCalculator.php
 
 		-
 			message: '#^Cannot call method isoFormat\(\) on Illuminate\\Support\\Carbon\|string\.$#'
@@ -1369,12 +1387,6 @@ parameters:
 			path: app/Services/NotificationBoardService.php
 
 		-
-			message: '#^Method Redis\:\:pipeline\(\) invoked with 1 parameter, 0 required\.$#'
-			identifier: arguments.count
-			count: 1
-			path: app/Services/OperationalMetricsService.php
-
-		-
 			message: '#^Parameter \#3 \$callback of method Illuminate\\Cache\\Repository\:\:remember\(\) expects Closure\(\)\: mixed, callable\(\)\: T given\.$#'
 			identifier: argument.type
 			count: 1
@@ -1457,12 +1469,6 @@ parameters:
 			identifier: nullsafe.neverNull
 			count: 1
 			path: app/Services/PublicStatusPayloadService.php
-
-		-
-			message: '#^Method App\\Services\\RegionalConsensusService\:\:snapshot\(\) should return array\{status\: App\\Enums\\RegionalConsensusStatus, total_locations\: int, reporting_locations\: int, required_failures\: int, affected_locations\: list\<string\>, locations\: list\<array\{code\: string, status\: string, checked_at\: string\|null, availability\?\: string\}\>\} but returns array\{status\: App\\Enums\\RegionalConsensusStatus, total_locations\: int\<0, max\>, reporting_locations\: int\<0, max\>, required_failures\: int, affected_locations\: array\<int, string\>, locations\: array\<int, array\{code\: string, status\: string, checked_at\: string\|null, availability\?\: string\}\>\}\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Services/RegionalConsensusService.php
 
 		-
 			message: '#^Offset ''monitoring_group_id'' might not exist on array\{name\: string, description\?\: string\|null, source_type\: string, monitoring_group_id\?\: string\|null, monitoring_ids\?\: list\<string\>\}\.$#'
@@ -1583,15 +1589,3 @@ parameters:
 			identifier: argument.type
 			count: 1
 			path: routes/web.php
-
-		-
-			message: '#^Cannot call method toDateString\(\) on string\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: app/Services/Availability/RollingRangeAvailabilityCalculator.php
-
-		-
-			message: '#^Method App\\Services\\Availability\\RollingRangeAvailabilityCalculator\:\:calculate\(\) should return array\<string, App\\Data\\MonitoringAvailabilityPayload\> but returns array\<int, App\\Data\\MonitoringAvailabilityPayload\>\.$#'
-			identifier: return.type
-			count: 2
-			path: app/Services/Availability/RollingRangeAvailabilityCalculator.php
