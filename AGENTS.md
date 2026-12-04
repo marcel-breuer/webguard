@@ -301,7 +301,7 @@ A task is complete only when:
 
 ## CI/CD Pipeline
 
-Status: 2026-11-15. The pipeline is intentionally minimal and covers only tests, releases and tags.
+Status: 2026-12-04. CI runs tests, PHPStan, the applicable topology smoke test, browser tests, releases and tags.
 
 Kept workflows:
 
@@ -309,6 +309,7 @@ Kept workflows:
 | --- | --- |
 | `ci.yml` / `changes` | Decides whether the topology smoke test is needed for a pull request (`.github/scripts/should-run-topology-smoke.sh`). Feeds `topology`. |
 | `ci.yml` / `tests` | Full Pest unit and feature suite (`composer test`) in the CI Docker image. |
+| `ci.yml` / `phpstan` | PHPStan analysis using the committed baseline in the CI Docker image. Pull requests cannot change `phpstan-baseline.neon`; existing baseline entries are tolerated and new analysis errors fail CI. |
 | `ci.yml` / `topology` | SvelteKit container topology smoke test, only when runtime or infrastructure files change. |
 | `ci.yml` / `browser` | Browser tests (`composer test:browser`) with Chromium against the built frontend and nginx gateway. |
 | `tag.yml` | After a successful `CI` run on `main`, creates the next tag and publishes the GitHub release notes. Also supports manual backfill. |
@@ -317,7 +318,7 @@ Removed workflows and jobs:
 
 | Removed | Reason |
 | --- | --- |
-| `ci.yml` / `quality` job | Only lint, format and static checks: Rector and Pint dry-runs, PHPStan, frontend check and bundle budget, and the OpenAPI (Scribe) freshness check. Not test or release work. |
+| `ci.yml` / `quality` job | The previous combined quality job was removed. PHPStan was restored as a required CI check; Rector and Pint dry-runs, frontend check and bundle budget, and the OpenAPI (Scribe) freshness check remain local checks. |
 | `coverage.yml` | Coverage report (Pest coverage, patch-coverage gate) and a nightly scheduled run. Report-only. |
 | `dependabot-auto-merge.yml` | Automatic merge of Dependabot pull requests. Dependency automation, not a test or release step. |
 
