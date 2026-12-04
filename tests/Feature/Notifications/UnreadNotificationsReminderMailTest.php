@@ -21,14 +21,15 @@ class UnreadNotificationsReminderMailTest extends TestCase
 
         $html = (new UnreadNotificationsReminderMail(7, $user))->render();
 
-        $this->assertMatchesRegularExpression('/font-family:\\s+Sen,/', $html);
-        $this->assertStringContainsString('background-color: #f1f5f9', $html);
+        $this->assertStringContainsString('font-family: Sen, Arial, sans-serif', $html);
+        $this->assertStringContainsString('background-color: #f5f3fa', $html);
+        $this->assertStringContainsString('background-color: #1d2036', $html);
         $this->assertStringContainsString('class="mail-logo-mark"', $html);
         $this->assertStringContainsString(e(__('mail.general.brand_subtitle')), $html);
-        $this->assertStringContainsString('class="mail-panel"', $html);
+        $this->assertStringContainsString('class="mail-content-cell"', $html);
         $this->assertStringContainsString('class="mail-eyebrow"', $html);
         $this->assertStringContainsString('background-color: #7e22ce', $html);
-        $this->assertStringContainsString('background-color: #f3e8ff', $html);
+        $this->assertStringContainsString('color: #c5c3d6', $html);
         $this->assertStringContainsString('You have 7 unread notifications on the WebGuard platform.', $html);
         $this->assertStringNotContainsString('class="mail-card"', $html);
         $this->assertStringNotContainsString('class="mail-card-value">7</p>', $html);

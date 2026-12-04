@@ -7,7 +7,7 @@
     <p>{{ __('team.mail.invitation.intro', ['team' => $invitation->team->name]) }}</p>
 
     <p>
-        <a href="{{ $acceptUrl }}" class="button">
+        <a href="{{ $acceptUrl }}" class="mail-button">
             {{ __('team.mail.invitation.action') }}
         </a>
     </p>

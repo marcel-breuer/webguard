@@ -3,14 +3,13 @@
 body,
 body *:not(html):not(style):not(br):not(tr):not(code) {
     box-sizing: border-box;
-    font-family: Sen, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-    position: relative;
+    font-family: Sen, Arial, Helvetica, sans-serif;
 }
 
 body {
     -webkit-text-size-adjust: none;
-    background-color: #f1f5f9;
-    color: #334155;
+    background-color: #f5f3fa;
+    color: #393d56;
     height: 100%;
     line-height: 1.6;
     margin: 0;
@@ -37,7 +36,7 @@ a img {
 /* Typography */
 
 h1 {
-    color: #0f172a;
+    color: #1d2036;
     font-size: 28px;
     font-weight: 800;
     line-height: 1.2;
@@ -46,7 +45,7 @@ h1 {
 }
 
 h2 {
-    color: #0f172a;
+    color: #1d2036;
     font-size: 20px;
     font-weight: 700;
     margin-top: 0;
@@ -54,7 +53,7 @@ h2 {
 }
 
 h3 {
-    color: #0f172a;
+    color: #1d2036;
     font-size: 16px;
     font-weight: 700;
     margin-top: 0;
@@ -62,7 +61,7 @@ h3 {
 }
 
 p {
-    color: #475569;
+    color: #393d56;
     font-size: 16px;
     line-height: 1.6em;
     margin-top: 0;
@@ -83,7 +82,7 @@ img {
     -premailer-cellpadding: 0;
     -premailer-cellspacing: 0;
     -premailer-width: 100%;
-    background-color: #f1f5f9;
+    background-color: #f5f3fa;
     margin: 0;
     padding: 0;
     width: 100%;
@@ -101,12 +100,13 @@ img {
 /* Header */
 
 .header {
+    background-color: #1d2036;
     padding: 32px 0 18px;
     text-align: center;
 }
 
 .header a {
-    color: #0f172a;
+    color: #fbfaff;
     text-decoration: none;
 }
 
@@ -116,7 +116,7 @@ img {
 
 .mail-logo-mark {
     background-color: #7e22ce;
-    border-radius: 12px;
+    border-radius: 10px;
     color: #ffffff;
     display: inline-block;
     font-size: 17px;
@@ -136,7 +136,7 @@ img {
 }
 
 .mail-brand-name {
-    color: #0f172a;
+    color: #fbfaff;
     display: block;
     font-size: 20px;
     font-weight: 800;
@@ -144,7 +144,7 @@ img {
 }
 
 .mail-brand-subtitle {
-    color: #64748b;
+    color: #dcd9e8;
     display: block;
     font-size: 13px;
     font-weight: 600;
@@ -157,7 +157,7 @@ img {
     -premailer-cellpadding: 0;
     -premailer-cellspacing: 0;
     -premailer-width: 100%;
-    background-color: #f1f5f9;
+    background-color: #f5f3fa;
     border: hidden !important;
     margin: 0;
     padding: 0 16px;
@@ -169,9 +169,9 @@ img {
     -premailer-cellspacing: 0;
     -premailer-width: 640px;
     background-color: #ffffff;
-    border: 1px solid #e2e8f0;
-    border-radius: 16px;
-    box-shadow: 0 18px 45px rgba(15, 23, 42, 0.08);
+    border: 1px solid #dcd9e8;
+    border-radius: 0 0 14px 14px;
+    box-shadow: 0 8px 24px rgba(29, 32, 54, 0.08);
     margin: 0 auto;
     padding: 0;
     width: 640px;
@@ -189,13 +189,13 @@ img {
 /* Subcopy */
 
 .subcopy {
-    border-top: 1px solid #e2e8f0;
+    border-top: 1px solid #dcd9e8;
     margin-top: 25px;
     padding-top: 25px;
 }
 
 .subcopy p {
-    color: #64748b;
+    color: #686b86;
     font-size: 13px;
 }
 
@@ -212,14 +212,14 @@ img {
 }
 
 .footer p {
-    color: #64748b;
+    color: #686b86;
     font-size: 13px;
     line-height: 1.6;
     text-align: center;
 }
 
 .footer a {
-    color: #475569;
+    color: #393d56;
     display: inline-block;
     font-weight: 600;
     margin: 0 6px;
@@ -237,13 +237,13 @@ img {
 }
 
 .table th {
-    border-bottom: 1px solid #e2e8f0;
+    border-bottom: 1px solid #dcd9e8;
     margin: 0;
     padding-bottom: 8px;
 }
 
 .table td {
-    color: #475569;
+    color: #393d56;
     font-size: 15px;
     line-height: 18px;
     margin: 0;
@@ -264,7 +264,7 @@ img {
 
 .button {
     -webkit-text-size-adjust: none;
-    border-radius: 8px;
+    border-radius: 24px;
     color: #ffffff;
     display: inline-block;
     overflow: hidden;
@@ -274,28 +274,22 @@ img {
 .button-blue,
 .button-primary {
     background-color: #7e22ce;
-    border-bottom: 10px solid #7e22ce;
-    border-left: 18px solid #7e22ce;
-    border-right: 18px solid #7e22ce;
-    border-top: 10px solid #7e22ce;
+    border: 1px solid #7e22ce;
+    padding: 12px 20px;
 }
 
 .button-green,
 .button-success {
-    background-color: #7e22ce;
-    border-bottom: 10px solid #7e22ce;
-    border-left: 18px solid #7e22ce;
-    border-right: 18px solid #7e22ce;
-    border-top: 10px solid #7e22ce;
+    background-color: #155b36;
+    border: 1px solid #155b36;
+    padding: 12px 20px;
 }
 
 .button-red,
 .button-error {
-    background-color: #dc2626;
-    border-bottom: 10px solid #dc2626;
-    border-left: 18px solid #dc2626;
-    border-right: 18px solid #dc2626;
-    border-top: 10px solid #dc2626;
+    background-color: #9c2925;
+    border: 1px solid #9c2925;
+    padding: 12px 20px;
 }
 
 /* Panels */
@@ -306,13 +300,13 @@ img {
 }
 
 .panel-content {
-    background-color: #f8fafc;
-    color: #475569;
+    background-color: #f5f3fa;
+    color: #393d56;
     padding: 16px;
 }
 
 .panel-content p {
-    color: #475569;
+    color: #393d56;
 }
 
 .panel-item {
