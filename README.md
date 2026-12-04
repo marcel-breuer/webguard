@@ -30,7 +30,7 @@ bun run frontend:build
 
 For the supported local environment, start the Docker stack with `./start-dev.sh`.
 
-Run tests with `php artisan test`.
+Run tests in Docker with `docker compose -f docker-compose.yml -f docker-compose.override.yml exec php composer test`.
 
 ## Documentation
 

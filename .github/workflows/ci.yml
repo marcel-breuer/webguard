@@ -119,6 +119,61 @@ jobs:
           echo "Completed in ${duration}s without Xdebug coverage instrumentation."
         } >> "$GITHUB_STEP_SUMMARY"
 
+  phpstan:
+    name: PHPStan
+    runs-on: ubuntu-latest
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v6
+      with:
+        ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
+        fetch-depth: 0
+
+    - name: Verify PHPStan baseline is unchanged
+      if: github.event_name == 'pull_request'
+      env:
+        BASE_SHA: ${{ github.event.pull_request.base.sha }}
+      run: git diff --exit-code "$BASE_SHA" HEAD -- phpstan-baseline.neon
+
+    - name: Set up Docker Buildx
+      uses: docker/setup-buildx-action@v3
+
+    - name: Build CI image
+      uses: docker/build-push-action@v6
+      with:
+        context: .
+        target: ci
+        tags: ${{ env.CI_IMAGE }}
+        load: true
+        cache-from: type=gha,scope=phpstan
+        cache-to: type=gha,mode=max,scope=phpstan
+
+    - name: Cache Composer dependencies
+      uses: actions/cache@v5
+      with:
+        path: ~/.cache/composer/files
+        key: ${{ runner.os }}-composer-${{ hashFiles('**/composer.lock') }}
+        restore-keys: |
+          ${{ runner.os }}-composer-
+
+    - name: Install PHP dependencies
+      run: |
+        docker run --rm --user "$(id -u):$(id -g)" \
+          -e COMPOSER_CACHE_DIR=/tmp/composer-cache \
+          -e PHP_OPCACHE_ENABLE -e PHP_MEMORY_LIMIT -e PHP_MAX_EXECUTION_TIME \
+          -v "${{ github.workspace }}:/var/www/html" \
+          -v "$HOME/.cache/composer/files:/tmp/composer-cache" \
+          -w /var/www/html "${{ env.CI_IMAGE }}" \
+          composer install --no-interaction --prefer-dist --optimize-autoloader
+
+    - name: Run PHPStan
+      run: |
+        docker run --rm --user "$(id -u):$(id -g)" \
+          -e PHP_OPCACHE_ENABLE -e PHP_MEMORY_LIMIT -e PHP_MAX_EXECUTION_TIME \
+          -v "${{ github.workspace }}:/var/www/html" \
+          -w /var/www/html "${{ env.CI_IMAGE }}" \
+          composer analyse
+
   topology:
     name: Topology
     needs: changes
