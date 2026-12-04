@@ -99,6 +99,11 @@ return [
             'domain_expired' => 'The domain registration of your monitoring ":monitoringName" has expired.',
             'default' => 'There is an update for your monitoring ":monitoringName".',
         ],
+        'headlines' => [
+            'incident' => 'is down.',
+            'recovery' => 'is up.',
+            'performance_degraded' => 'is degraded.',
+        ],
         'events' => [
             'incident' => 'Incident',
             'recovery' => 'Recovery',
@@ -132,6 +137,7 @@ return [
         ],
         'button_text' => 'View monitoring',
         'settings_button_text' => 'Notification settings',
+        'preferences_button_text' => 'Manage alerts',
         'manage_text' => 'You receive this email because email alerts are enabled in your notification settings and for this monitoring.',
         'salutation' => 'Thank you,',
     ],
@@ -196,6 +202,7 @@ return [
         'resolved' => 'resolved',
         'view_status_page' => 'View the status page',
         'unsubscribe' => 'To stop receiving these updates, use this link: :url',
+        'unsubscribe_text' => 'To stop receiving these updates, unsubscribe here.',
     ],
     'general' => [
         'team_name' => 'The WebGuard Team',

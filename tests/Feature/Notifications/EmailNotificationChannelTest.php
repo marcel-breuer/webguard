@@ -104,6 +104,25 @@ final class EmailNotificationChannelTest extends TestCase
         ]);
     }
 
+    public function test_monitoring_alert_email_highlights_down_and_recovery_with_preferences_action(): void
+    {
+        $user = User::factory()->create();
+        $incident = new MonitoringAlertMail($user, $this->payload(NotificationEventType::INCIDENT)->toArray());
+        $recovery = new MonitoringAlertMail($user, $this->payload(NotificationEventType::RECOVERY)->toArray());
+        $degraded = new MonitoringAlertMail($user, $this->payload(NotificationEventType::PERFORMANCE_DEGRADED)->toArray());
+        $incidentHtml = $incident->render();
+        $recoveryHtml = $recovery->render();
+        $degradedHtml = $degraded->render();
+
+        $this->assertStringContainsString('Shop <span style="color:#f87171;">is down.</span>', $incidentHtml);
+        $this->assertStringContainsString('Shop <span style="color:#86efac;">is up.</span>', $recoveryHtml);
+        $this->assertStringContainsString('Shop <span style="color:#fcd34d;">is degraded.</span>', $degradedHtml);
+        $this->assertStringContainsString('Manage alerts', $incidentHtml);
+        $this->assertStringContainsString('/profile/notifications', $incidentHtml);
+        $this->assertStringContainsString(__('mail.monitoring_alert.target_label'), $incidentHtml);
+        $this->assertStringContainsString('https://example.test', $incidentHtml);
+    }
+
     public function test_email_is_not_sent_when_monitoring_preference_excludes_it(): void
     {
         $user = User::factory()->create([

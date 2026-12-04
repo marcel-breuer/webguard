@@ -50,6 +50,7 @@ class MonitoringAlertMail extends Mailable implements ShouldQueue
             with: [
                 'user' => $this->user,
                 'isTest' => (bool) data_get($this->payload, 'meta.test', false),
+                'eventType' => $this->eventType(),
                 'eventLabel' => $this->eventLabel(),
                 'severityLabel' => $this->severityLabel(),
                 'intro' => $this->intro(),

@@ -1,11 +1,14 @@
-<x-mail::message>
-# {{ __('mail.public_status_page_incident_update.heading', ['statusPageName' => $statusPage->name]) }}
+@extends('layouts.mail')
 
-{{ $incidentUpdate->message }}
+@section('title', __('mail.public_status_page_incident_update.heading', ['statusPageName' => $statusPage->name]))
+@section('eyebrow', __('mail.general.notification_eyebrow'))
 
-[{{ __('mail.public_status_page_incident_update.view_status_page') }}]({{ $statusPageUrl }})
+@section('content')
+    {!! \Illuminate\Mail\Markdown::parse($incidentUpdate->message) !!}
 
-{{ __('mail.public_status_page_incident_update.unsubscribe', ['url' => $unsubscribeUrl]) }}
+    <p><a href="{{ $statusPageUrl }}" class="mail-button">{{ __('mail.public_status_page_incident_update.view_status_page') }}</a></p>
 
-{{ config('app.name') }}
-</x-mail::message>
+    <p><a href="{{ $unsubscribeUrl }}">{{ __('mail.public_status_page_incident_update.unsubscribe_text') }}</a></p>
+
+    <p>{{ config('app.name') }}</p>
+@endsection

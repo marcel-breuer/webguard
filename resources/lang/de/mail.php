@@ -99,6 +99,11 @@ return [
             'domain_expired' => 'Die Domainregistrierung Ihrer Überwachung ":monitoringName" ist abgelaufen.',
             'default' => 'Es gibt eine Aktualisierung zu Ihrer Überwachung ":monitoringName".',
         ],
+        'headlines' => [
+            'incident' => 'ist nicht erreichbar.',
+            'recovery' => 'ist wieder erreichbar.',
+            'performance_degraded' => 'zeigt Leistungseinbußen.',
+        ],
         'events' => [
             'incident' => 'Störung',
             'recovery' => 'Wiederherstellung',
@@ -132,6 +137,7 @@ return [
         ],
         'button_text' => 'Überwachung anzeigen',
         'settings_button_text' => 'Benachrichtigungseinstellungen',
+        'preferences_button_text' => 'Alarme verwalten',
         'manage_text' => 'Sie erhalten diese E-Mail, weil E-Mail-Benachrichtigungen in Ihren Benachrichtigungseinstellungen und für diese Überwachung aktiviert sind.',
         'salutation' => 'Vielen Dank,',
     ],
@@ -196,6 +202,7 @@ return [
         'resolved' => 'behoben',
         'view_status_page' => 'Statusseite anzeigen',
         'unsubscribe' => 'Wenn Sie diese Updates nicht mehr erhalten möchten, nutzen Sie diesen Link: :url',
+        'unsubscribe_text' => 'Wenn Sie diese Updates nicht mehr erhalten möchten, können Sie sie hier abbestellen.',
     ],
     'general' => [
         'team_name' => 'Das WebGuard-Team',

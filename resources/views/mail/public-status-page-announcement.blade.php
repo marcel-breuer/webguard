@@ -1,18 +1,20 @@
-<x-mail::message>
-# {{ __('mail.public_status_page_announcement.title') }}
+@extends('layouts.mail')
 
-{{ __('mail.public_status_page_announcement.intro', ['statusPageName' => $statusPage->name]) }}
+@section('title', __('mail.public_status_page_announcement.title'))
+@section('eyebrow', __('mail.general.notification_eyebrow'))
 
-## {{ $announcement->title }}
+@section('content')
+    <p>{{ __('mail.public_status_page_announcement.intro', ['statusPageName' => $statusPage->name]) }}</p>
 
-{{ $announcement->message }}
+    <h2>{{ $announcement->title }}</h2>
+    {!! \Illuminate\Mail\Markdown::parse($announcement->message) !!}
 
-<x-mail::button :url="$statusPageUrl">
-{{ __('mail.public_status_page_announcement.button_text') }}
-</x-mail::button>
+    <p>
+        <a href="{{ $statusPageUrl }}" class="mail-button">{{ __('mail.public_status_page_announcement.button_text') }}</a>
+    </p>
 
-[{{ __('mail.public_status_page_announcement.unsubscribe_text') }}]({{ $unsubscribeUrl }})
+    <p><a href="{{ $unsubscribeUrl }}">{{ __('mail.public_status_page_announcement.unsubscribe_text') }}</a></p>
 
-{{ __('mail.public_status_page_announcement.salutation') }},<br>
-{{ config('app.name') }}
-</x-mail::message>
+    <p>{{ __('mail.public_status_page_announcement.salutation') }}<br>
+    {{ config('app.name') }}</p>
+@endsection

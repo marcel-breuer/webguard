@@ -288,15 +288,17 @@ class MailableContractTest extends TestCase
         $statusPageAnnouncement = StatusPageAnnouncement::query()->create([
             'status_page_id' => $statusPage->id,
             'title' => 'Planned account changes',
-            'message' => 'Account changes are temporarily unavailable.',
+            'message' => '**Account changes** are temporarily unavailable.',
         ]);
 
         $publicStatusPageAnnouncementMail = new PublicStatusPageAnnouncementMail($statusPageSubscription, $statusPageAnnouncement);
+        $rendered = $publicStatusPageAnnouncementMail->render();
 
         $this->assertSame(__('mail.public_status_page_announcement.subject', ['statusPageName' => 'Acme Status']), $publicStatusPageAnnouncementMail->envelope()->subject);
         $this->assertSame('mail.public-status-page-announcement', $publicStatusPageAnnouncementMail->content()->view);
         $this->assertSame($statusPage->id, $publicStatusPageAnnouncementMail->content()->with['statusPage']->id);
         $this->assertSame($statusPageAnnouncement->id, $publicStatusPageAnnouncementMail->content()->with['announcement']->id);
+        $this->assertStringContainsString('<strong>Account changes</strong> are temporarily unavailable.', $rendered);
         $this->assertSame(route('public-status-pages.show', $statusPage), $publicStatusPageAnnouncementMail->content()->with['statusPageUrl']);
         $this->assertSame(route('public-status-pages.subscribers.unsubscribe', [
             'statusPage' => $statusPage,

@@ -95,6 +95,12 @@ class AutomaticStatusPageIncidentUpdatesTest extends TestCase
         Mail::assertSent(PublicStatusPageIncidentUpdateMail::class, fn (PublicStatusPageIncidentUpdateMail $publicStatusPageIncidentUpdateMail): bool => $publicStatusPageIncidentUpdateMail->hasTo($statusPageSubscription->email));
         Mail::assertNotSent(PublicStatusPageIncidentUpdateMail::class, fn (PublicStatusPageIncidentUpdateMail $publicStatusPageIncidentUpdateMail): bool => $publicStatusPageIncidentUpdateMail->hasTo('pending@example.test'));
         Mail::assertSentCount(1);
+
+        $sentMail = Mail::sent(PublicStatusPageIncidentUpdateMail::class)->first();
+        $sentMail->incidentUpdate->message = 'We are **investigating** an issue affecting Checkout API.';
+        $rendered = $sentMail->render();
+        $this->assertStringContainsString('We are <strong>investigating</strong> an issue affecting Checkout API.', $rendered);
+        $this->assertStringContainsString('verified-unsubscribe-token', $rendered);
     }
 
     public function test_owner_can_edit_and_suppress_an_automatic_public_update(): void
