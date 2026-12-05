@@ -31,9 +31,10 @@ class IncidentObserver
             'monitoring_id' => $incident->monitoring_id,
             'type' => NotificationType::STATUS_CHANGE,
             'message' => 'DOWN',
-            'metadata' => $incident->consensus_snapshot !== null
-                ? ['regional_consensus' => $incident->consensus_snapshot]
-                : null,
+            'metadata' => array_filter([
+                'incident_id' => $incident->id,
+                'regional_consensus' => $incident->consensus_snapshot,
+            ], static fn (mixed $value): bool => $value !== null),
             'read' => false,
             'sent' => false,
         ]);
@@ -50,6 +51,15 @@ class IncidentObserver
         $this->flushMonitoringStats($incident);
 
         if ($incident->wasChanged('up_at') && $incident->up_at !== null) {
+            Incident::query()->whereKey($incident->getKey())->update([
+                'acknowledged_at' => null,
+                'acknowledged_by' => null,
+            ]);
+            $incident->forceFill([
+                'acknowledged_at' => null,
+                'acknowledged_by' => null,
+            ]);
+
             MonitoringNotification::query()->create([
                 'monitoring_id' => $incident->monitoring_id,
                 'type' => NotificationType::STATUS_CHANGE,

@@ -64,6 +64,10 @@ class MonitoringAlertMail extends Mailable implements ShouldQueue
                 'actionUrl' => is_string($monitoringId) && $monitoringId !== ''
                     ? $baseUrl . '/monitorings/' . rawurlencode($monitoringId)
                     : $baseUrl . '/profile/notifications',
+                'acknowledgementUrl' => $this->eventType() === 'incident'
+                    && is_string(data_get($this->payload, 'meta.acknowledgement_url'))
+                    ? data_get($this->payload, 'meta.acknowledgement_url')
+                    : null,
             ],
         );
     }

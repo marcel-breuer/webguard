@@ -7,9 +7,13 @@ namespace App\Console\Commands\Notifications;
 use App\Enums\NotificationEventType;
 use App\Enums\NotificationType;
 use App\Mail\PublicStatusPageStatusUpdateMail;
+use App\Models\Incident;
 use App\Models\Monitoring;
 use App\Models\MonitoringNotification;
+use App\Models\NotificationChannelDelivery;
 use App\Models\StatusPage;
+use App\Models\User;
+use App\Services\IncidentAcknowledgementLink;
 use App\Services\Notifications\MonitoringNotificationPreferenceResolver;
 use App\Services\Notifications\MonitoringNotificationStateService;
 use App\Services\Notifications\NotificationPayload;
@@ -51,6 +55,26 @@ class DispatchStatusChangeNotificationsCommand extends Command
                 continue;
             }
 
+            $metadata = $notification->metadata ?? [];
+            $repeatSourceId = $metadata['repeat_of_notification_id'] ?? null;
+
+            if (is_string($repeatSourceId)) {
+                $incidentId = $metadata['incident_id'] ?? null;
+                $incidentIsOpenAndUnacknowledged = is_string($incidentId)
+                    && Incident::query()
+                        ->whereKey($incidentId)
+                        ->where('monitoring_id', $monitoring->id)
+                        ->whereNull('up_at')
+                        ->whereNull('acknowledged_at')
+                        ->exists();
+
+                if (! $incidentIsOpenAndUnacknowledged) {
+                    $notification->update(['sent' => true]);
+
+                    continue;
+                }
+            }
+
             $isPerformanceNotification = $notification->type === NotificationType::PERFORMANCE;
             $identifier = $isPerformanceNotification
                 ? mb_strtolower($notification->message)
@@ -88,10 +112,18 @@ class DispatchStatusChangeNotificationsCommand extends Command
             }
 
             $metadata = array_merge(
+                $metadata,
                 $hasHistoricalResponseTimeDetails ? $performanceMetadata : [],
                 is_array($regionalConsensus) ? ['regional_consensus' => $regionalConsensus] : [],
                 ['notification_id' => $notification->id],
             );
+            $repeatChannels = is_string($repeatSourceId)
+                ? NotificationChannelDelivery::query()
+                    ->where('monitoring_notification_id', $repeatSourceId)
+                    ->get(['user_id', 'channel'])
+                    ->groupBy('user_id')
+                    ->map(static fn ($deliveries): array => $deliveries->pluck('channel')->unique()->values()->all())
+                : null;
 
             $payload = new NotificationPayload(
                 eventType: $eventType,
@@ -117,7 +149,7 @@ class DispatchStatusChangeNotificationsCommand extends Command
 
             $this->monitoringNotificationPreferenceResolver
                 ->recipientsFor($monitoring)
-                ->each(function (array $recipient) use ($notification, $payload): void {
+                ->each(function (array $recipient) use ($notification, $payload, $repeatChannels): void {
                     $user = $recipient['user'];
                     $preference = $recipient['preference'];
 
@@ -127,7 +159,19 @@ class DispatchStatusChangeNotificationsCommand extends Command
                         return;
                     }
 
-                    $this->notificationRouter->dispatch($user, $payload, $preference->notification_channels);
+                    $recipientChannels = $repeatChannels === null
+                        ? $preference->notification_channels
+                        : ($repeatChannels[$user->id] ?? []);
+                    $channels = $recipientChannels === null
+                        ? null
+                        : array_values(array_filter($recipientChannels, static fn (mixed $channel): bool => is_string($channel)));
+
+                    if ($channels === []) {
+                        return;
+                    }
+
+                    $recipientPayload = $this->payloadForRecipient($payload, $user);
+                    $this->notificationRouter->dispatch($user, $recipientPayload, $channels);
                     $this->monitoringNotificationStateService->markSent($notification, $user);
                 });
 
@@ -175,7 +219,8 @@ class DispatchStatusChangeNotificationsCommand extends Command
         MonitoringNotification $monitoringNotification,
         string $status
     ): void {
-        if (! in_array($status, ['down', 'up'], true)) {
+        if (! in_array($status, ['down', 'up'], true)
+            || is_string($monitoringNotification->metadata['repeat_of_notification_id'] ?? null)) {
             return;
         }
 
@@ -204,5 +249,40 @@ class DispatchStatusChangeNotificationsCommand extends Command
                     );
                 });
             });
+    }
+
+    private function payloadForRecipient(NotificationPayload $payload, User $user): NotificationPayload
+    {
+        if ($payload->eventType !== NotificationEventType::INCIDENT) {
+            return $payload;
+        }
+
+        $meta = $payload->meta;
+        unset($meta['acknowledgement_url']);
+        $incidentId = $payload->meta['incident_id'] ?? null;
+
+        if (is_string($incidentId)) {
+            $incident = Incident::query()
+                ->whereKey($incidentId)
+                ->where('monitoring_id', $payload->monitoringId)
+                ->whereNull('up_at')
+                ->first();
+
+            if ($incident && Monitoring::query()->withoutGlobalScopes()->find($incident->monitoring_id)?->isManageableBy($user)) {
+                $meta['acknowledgement_url'] = app(IncidentAcknowledgementLink::class)->for($incident, $user);
+            }
+        }
+
+        return new NotificationPayload(
+            eventType: $payload->eventType,
+            title: $payload->title,
+            message: $payload->message,
+            severity: $payload->severity,
+            monitoringId: $payload->monitoringId,
+            monitoringName: $payload->monitoringName,
+            monitoringTarget: $payload->monitoringTarget,
+            occurredAt: $payload->occurredAt,
+            meta: $meta,
+        );
     }
 }

@@ -32,6 +32,9 @@ class TelegramChannelDriver implements NotificationChannelDriver
         $botToken = (string) ($config['bot_token'] ?? '');
         $chatId = (string) ($config['chat_id'] ?? '');
         $endpoint = sprintf('https://api.telegram.org/bot%s/sendMessage', $botToken);
+        $acknowledgementUrl = $notificationPayload->eventType->value === 'incident'
+            ? data_get($notificationPayload->meta, 'acknowledgement_url')
+            : null;
 
         $response = Http::timeout(10)->post($endpoint, [
             'chat_id' => $chatId,
@@ -42,6 +45,7 @@ class TelegramChannelDriver implements NotificationChannelDriver
                 'Event: ' . $notificationPayload->eventType->value,
                 'Monitoring: ' . ($notificationPayload->monitoringName ?? 'n/a'),
                 'Target: ' . ($notificationPayload->monitoringTarget ?? 'n/a'),
+                ...(is_string($acknowledgementUrl) ? ['Acknowledge: ' . $acknowledgementUrl] : []),
             ]),
         ]);
 

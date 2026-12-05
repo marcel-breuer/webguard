@@ -39,6 +39,7 @@ WebGuard helps teams observe public websites, operational tasks, certificates, d
 - **Private incident reviews:** record the problem and resolution for each status-page incident in the management interface without exposing internal notes on public status pages.
 - **Incident follow-ups and timelines:** track private preventive actions, owners, due dates, and custom timeline events alongside automatically collected incident activity.
 - **Incident analytics:** classify incidents by type, severity, customer impact, and affected service, then review recurrence and average recovery time for the selected period.
+- **Incident acknowledgement and repeat alerts:** authorized incident recipients can confirm a signed alert link, and open unacknowledged incidents can repeat alerts at an optional per-monitoring interval. Repeat attempts stop after five sends, acknowledgement, recovery, or disabling the interval. REST and MCP acknowledgement actions follow in #1167.
 - **Global language switch:** switch between supported languages from both public and authenticated top navigation.
 
 ## Notifications

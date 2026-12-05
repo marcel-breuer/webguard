@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\HeartbeatPingController;
+use App\Http\Controllers\IncidentAcknowledgementController;
 use App\Http\Controllers\LegacyPublicStatusPageController;
 use App\Http\Controllers\PublicCrawlerPolicyController;
 use App\Http\Controllers\PublicStatusSubscriptionController;
@@ -20,6 +21,15 @@ Route::match(['get', 'post'], '/heartbeat/{token}', HeartbeatPingController::cla
 Route::permanentRedirect('/api/docs', '/api/reference')->name('api.docs.redirect');
 Route::get('/team-invitations/{token}/accept', TeamInvitationAcceptController::class)
     ->name('team-invitations.accept');
+
+Route::get('/incidents/{incident}/acknowledge/{recipient}', [IncidentAcknowledgementController::class, 'show'])
+    ->middleware('signed')
+    ->name('incidents.acknowledge.show')
+    ->where('incident', '(?i:[0-9A-HJKMNP-TV-Z]{26})');
+Route::post('/incidents/{incident}/acknowledge/{recipient}', [IncidentAcknowledgementController::class, 'store'])
+    ->middleware(['signed', 'throttle:6,1'])
+    ->name('incidents.acknowledge.store')
+    ->where('incident', '(?i:[0-9A-HJKMNP-TV-Z]{26})');
 
 $publicStatusTarget = static function (string $identifier): string {
     $resource = resolve(PublicStatusResourceResolver::class)->resolve($identifier);

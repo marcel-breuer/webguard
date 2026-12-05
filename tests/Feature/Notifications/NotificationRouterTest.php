@@ -13,6 +13,7 @@ use App\Services\Notifications\Channels\MobilePushChannelDriver;
 use App\Services\Notifications\NotificationPayload;
 use App\Services\Notifications\NotificationRouter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
 use Tests\TestCase;
@@ -137,6 +138,46 @@ class NotificationRouterTest extends TestCase
             'event_type' => NotificationEventType::INCIDENT->value,
             'status' => NotificationDeliveryStatus::SKIPPED->value,
         ]);
+    }
+
+    public function test_router_keeps_signed_acknowledgement_links_out_of_delivery_logs_and_webhooks(): void
+    {
+        Package::factory()->create();
+        $user = User::factory()->create([
+            'notification_channels' => [
+                'slack' => [
+                    'enabled' => true,
+                    'webhook_url' => 'https://8.8.8.8/slack',
+                ],
+                'webhook' => [
+                    'enabled' => true,
+                    'url' => 'https://8.8.8.8/webhook',
+                ],
+            ],
+        ]);
+        Http::fake();
+
+        $acknowledgementUrl = 'https://webguard.example.test/incidents/01TEST/acknowledge/01RECIPIENT?expires=1&signature=secret';
+        $notificationPayload = new NotificationPayload(
+            eventType: NotificationEventType::INCIDENT,
+            title: 'Monitoring incident',
+            message: 'Service is down.',
+            severity: 'critical',
+            monitoringId: '01TEST',
+            monitoringName: 'API',
+            monitoringTarget: 'https://example.test',
+            occurredAt: now(),
+            meta: ['acknowledgement_url' => $acknowledgementUrl],
+        );
+
+        $this->assertTrue(resolve(NotificationRouter::class)->dispatch($user, $notificationPayload, ['slack', 'webhook']));
+
+        Http::assertSent(fn ($request): bool => $request->url() === 'https://8.8.8.8/slack'
+            && str_contains((string) data_get($request->data(), 'text'), $acknowledgementUrl));
+        Http::assertSent(fn ($request): bool => $request->url() === 'https://8.8.8.8/webhook'
+            && ! str_contains(json_encode($request->data(), JSON_THROW_ON_ERROR), $acknowledgementUrl));
+        $loggedPayloads = json_encode(DB::table('notification_channel_deliveries')->pluck('payload')->all(), JSON_THROW_ON_ERROR);
+        $this->assertStringNotContainsString($acknowledgementUrl, $loggedPayloads);
     }
 
     public function test_router_sends_to_teams_channel(): void

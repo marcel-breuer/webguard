@@ -7,10 +7,14 @@ namespace Tests\Feature\Notifications;
 use App\Enums\NotificationDeliveryStatus;
 use App\Enums\NotificationEventType;
 use App\Enums\NotificationType;
+use App\Enums\TeamRole;
 use App\Mail\MonitoringAlertMail;
+use App\Models\Incident;
 use App\Models\Monitoring;
 use App\Models\MonitoringNotification;
 use App\Models\Package;
+use App\Models\Team;
+use App\Models\TeamMembership;
 use App\Models\User;
 use App\Services\Notifications\NotificationPayload;
 use App\Services\Notifications\NotificationRouter;
@@ -85,6 +89,38 @@ final class EmailNotificationChannelTest extends TestCase
             'event_type' => NotificationEventType::INCIDENT->value,
             'status' => NotificationDeliveryStatus::SENT->value,
         ]);
+    }
+
+    public function test_team_incident_email_only_includes_acknowledgement_link_for_admin(): void
+    {
+        $admin = User::factory()->create([
+            'email' => 'admin@example.test',
+            'notification_channels' => ['email' => ['enabled' => true]],
+        ]);
+        $member = User::factory()->create([
+            'email' => 'member@example.test',
+            'notification_channels' => ['email' => ['enabled' => true]],
+        ]);
+        $team = Team::factory()->create();
+        TeamMembership::factory()->for($team)->for($admin)->admin()->create();
+        TeamMembership::factory()->for($team)->for($member)->create(['role' => TeamRole::MEMBER]);
+        $monitoring = Monitoring::factory()->create([
+            'user_id' => null,
+            'team_id' => $team->id,
+            'notification_on_failure' => true,
+        ]);
+        $incident = Incident::query()->create(['monitoring_id' => $monitoring->id, 'down_at' => now()]);
+
+        Artisan::call('notifications:dispatch-status-changes');
+
+        Mail::assertQueued(MonitoringAlertMail::class, function (MonitoringAlertMail $mail) use ($admin, $incident): bool {
+            return $mail->hasTo($admin->email)
+                && str_contains($mail->render(), '/incidents/' . $incident->id . '/acknowledge/');
+        });
+        Mail::assertQueued(MonitoringAlertMail::class, function (MonitoringAlertMail $mail) use ($member, $incident): bool {
+            return $mail->hasTo($member->email)
+                && ! str_contains($mail->render(), '/incidents/' . $incident->id . '/acknowledge/');
+        });
     }
 
     public function test_email_channel_is_skipped_for_unverified_account_email(): void

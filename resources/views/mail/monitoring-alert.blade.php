@@ -91,7 +91,7 @@
     <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:20px 0 14px;">
         <tr>
             <td bgcolor="#7e22ce" style="border-radius:24px;background-color:#7e22ce;">
-                <a href="{{ $actionUrl }}" class="mail-button" style="display:inline-block;padding:12px 20px;border:1px solid #7e22ce;border-radius:24px;color:#ffffff;font-size:14px;font-weight:700;line-height:20px;text-decoration:none;">{{ $isTest ? __('mail.monitoring_alert.settings_button_text') : __('mail.monitoring_alert.button_text') }}</a>
+                <a href="{{ $acknowledgementUrl ?? $actionUrl }}" class="mail-button" style="display:inline-block;padding:12px 20px;border:1px solid #7e22ce;border-radius:24px;color:#ffffff;font-size:14px;font-weight:700;line-height:20px;text-decoration:none;">{{ $isTest ? __('mail.monitoring_alert.settings_button_text') : ($acknowledgementUrl ? __('incident_acknowledgement.confirm') : __('mail.monitoring_alert.button_text')) }}</a>
             </td>
             @unless ($isTest)
                 <td width="10" style="width:10px;"></td>
