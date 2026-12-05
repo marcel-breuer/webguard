@@ -6,6 +6,7 @@ namespace App\Http\Requests;
 
 use App\Enums\NotificationChannel;
 use App\Models\User;
+use App\Models\UserPhoneNumber;
 use App\Rules\PubliclyRoutableUrl;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Contracts\Validation\Validator;
@@ -69,6 +70,16 @@ final class UpdateNotificationSettingsRequest extends FormRequest
                 && (! $user instanceof User || ! $user->hasVerifiedEmail())
             ) {
                 $validator->errors()->add('notification_channels.email.enabled', __('profile.notification_settings.channels.email.unverified'));
+            }
+
+            if ($this->boolean('notification_channels.sms.enabled') || $this->boolean('notification_channels.voice.enabled')) {
+                $phoneVerified = $user instanceof User && UserPhoneNumber::query()
+                    ->where('user_id', $user->id)
+                    ->whereNotNull('verified_at')
+                    ->exists();
+                if (! $phoneVerified) {
+                    $validator->errors()->add('notification_channels.sms.enabled', __('profile.notification_settings.phone.unverified'));
+                }
             }
 
             if ($this->boolean('notification_channels.telegram.enabled')) {

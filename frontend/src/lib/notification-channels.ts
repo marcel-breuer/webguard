@@ -6,6 +6,8 @@ const notificationChannelLabels: Record<string, string> = {
     teams: "Microsoft Teams",
     webhook: "Webhook",
     mobile_push: "Mobile Push",
+    sms: "SMS",
+    voice: "Voice call",
 };
 
 export function notificationChannelLabel(channel: string): string {

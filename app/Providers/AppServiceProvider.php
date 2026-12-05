@@ -26,6 +26,9 @@ use App\Observers\MonitoringStatsCacheObserver;
 use App\Observers\OperationsOverviewCacheObserver;
 use App\Observers\UserObserver;
 use App\Services\OperationalMetricsService;
+use App\Services\Notifications\SmsProvider;
+use App\Services\Notifications\TwilioProvider;
+use App\Services\Notifications\VoiceProvider;
 use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Cache\Events\CacheHit;
 use Illuminate\Cache\Events\CacheMissed;
@@ -54,6 +57,9 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(OperationalMetricsService::class);
+        $this->app->singleton(TwilioProvider::class);
+        $this->app->bind(SmsProvider::class, TwilioProvider::class);
+        $this->app->bind(VoiceProvider::class, TwilioProvider::class);
     }
 
     /**

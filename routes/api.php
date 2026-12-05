@@ -13,6 +13,7 @@ use App\Http\Controllers\Api\Monitoring\PublicMonitoringBadgeController;
 use App\Http\Controllers\Api\PublicStatusPayloadController;
 use App\Http\Controllers\Api\PublicStatusSubscriptionController;
 use App\Http\Controllers\Api\ServerHealthReportController;
+use App\Http\Controllers\Api\TwilioVoiceAcknowledgementController;
 use App\Http\Controllers\PublicStatusPageUptimeCalendarController;
 use Illuminate\Support\Facades\Route;
 
@@ -48,6 +49,10 @@ Route::post('/v1/server-health/{token}', ServerHealthReportController::class)
 Route::get('/public/monitoring-locations', PublicMonitoringLocationController::class)
     ->middleware('throttle:60,1')
     ->name('public.monitoring-locations.index');
+
+Route::post('/twilio/voice/acknowledge/{incident}/{user}', TwilioVoiceAcknowledgementController::class)
+    ->middleware('throttle:60,1')
+    ->name('twilio.voice.acknowledge');
 
 Route::get('/translations', FrontendTranslationController::class)
     ->middleware('public.cache')

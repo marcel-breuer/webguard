@@ -31,6 +31,8 @@ use Illuminate\Support\Carbon;
     'monitoring_limit',
     'price',
     'is_selectable',
+    'sms_limit_per_month',
+    'voice_calls_limit_per_month',
 ])]
 #[WithoutIncrementing]
 class Package extends Model

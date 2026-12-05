@@ -35,6 +35,7 @@ return [
         'description' => 'Wählen Sie Ihr bevorzugtes Design.',
     ],
     'notification_settings' => [
+        'phone' => ['unverified' => 'Bestätigen Sie eine Telefonnummer, bevor Sie SMS- oder Sprachnachrichten aktivieren.'],
         'heading' => 'Benachrichtigungseinstellungen',
         'description' => 'Konfigurieren Sie Ihre Benachrichtigungskanäle. Welche Kanäle eine Überwachung nutzt, legen Sie in der jeweiligen Überwachung fest.',
         'channels_heading' => 'Kanäle',
