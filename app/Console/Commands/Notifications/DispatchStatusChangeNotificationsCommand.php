@@ -7,6 +7,7 @@ namespace App\Console\Commands\Notifications;
 use App\Enums\NotificationEventType;
 use App\Enums\NotificationType;
 use App\Mail\PublicStatusPageStatusUpdateMail;
+use App\Models\EscalationPolicy;
 use App\Models\Incident;
 use App\Models\Monitoring;
 use App\Models\MonitoringNotification;
@@ -21,6 +22,7 @@ use App\Services\Notifications\NotificationRouter;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 
 #[Description('Dispatch status change notifications to configured channels.')]
@@ -58,6 +60,22 @@ class DispatchStatusChangeNotificationsCommand extends Command
             $metadata = $notification->metadata ?? [];
             $repeatSourceId = $metadata['repeat_of_notification_id'] ?? null;
 
+            $escalationRecipientIds = $metadata['escalation_target_user_ids'] ?? null;
+            $isEscalationNotification = is_array($escalationRecipientIds);
+            if ($isEscalationNotification) {
+                $incidentId = $metadata['incident_id'] ?? null;
+                $incident = is_string($incidentId) ? Incident::query()->with('monitoring')->find($incidentId) : null;
+                $assignedPolicyWasRemoved = $incident?->escalation_policy_id !== null
+                    && ! EscalationPolicy::query()->whereKey($incident->escalation_policy_id)->exists();
+                if (! $incident || $incident->up_at !== null || $incident->acknowledged_at !== null
+                    || $incident->escalation_stopped_at !== null || $assignedPolicyWasRemoved
+                    || $incident->monitoring->isUnderMaintenance()) {
+                    $notification->update(['sent' => true]);
+
+                    continue;
+                }
+            }
+
             if (is_string($repeatSourceId)) {
                 $incidentId = $metadata['incident_id'] ?? null;
                 $incidentIsOpenAndUnacknowledged = is_string($incidentId)
@@ -92,7 +110,7 @@ class DispatchStatusChangeNotificationsCommand extends Command
             $hasHistoricalResponseTimeDetails = $isPerformanceNotification
                 && ($performanceMetadata['alert_kind'] ?? null) === 'historical_response_time';
 
-            if (! $isPerformanceNotification) {
+            if (! $isPerformanceNotification && ! $isEscalationNotification) {
                 $this->dispatchPublicStatusSubscriberEmails($monitoring, $notification, $identifier);
             }
 
@@ -101,14 +119,16 @@ class DispatchStatusChangeNotificationsCommand extends Command
             } elseif ($hasHistoricalResponseTimeDetails) {
                 $message = $notification->translated_message;
             } else {
-                $message = sprintf(
-                    $isPerformanceNotification
-                        ? '%s (%s) performance changed to %s.'
-                        : '%s (%s) changed status to %s.',
-                    $monitoring->name,
-                    $monitoring->target,
-                    mb_strtoupper($identifier)
-                );
+                $message = $isEscalationNotification
+                    ? sprintf('%s remains down; escalation step %d.', $monitoring->name, (int) ($metadata['escalation_step'] ?? 0))
+                    : sprintf(
+                        $isPerformanceNotification
+                            ? '%s (%s) performance changed to %s.'
+                            : '%s (%s) changed status to %s.',
+                        $monitoring->name,
+                        $monitoring->target,
+                        mb_strtoupper($identifier)
+                    );
             }
 
             $metadata = array_merge(
@@ -127,7 +147,7 @@ class DispatchStatusChangeNotificationsCommand extends Command
 
             $payload = new NotificationPayload(
                 eventType: $eventType,
-                title: match ($eventType) {
+                title: $isEscalationNotification ? 'Incident escalation' : match ($eventType) {
                     NotificationEventType::INCIDENT => 'Monitoring incident',
                     NotificationEventType::RECOVERY => 'Monitoring recovered',
                     NotificationEventType::PERFORMANCE_DEGRADED => 'Monitoring performance degraded',
@@ -147,8 +167,12 @@ class DispatchStatusChangeNotificationsCommand extends Command
                 meta: $metadata,
             );
 
-            $this->monitoringNotificationPreferenceResolver
-                ->recipientsFor($monitoring)
+            $recipients = $isEscalationNotification
+                ? User::query()->whereIn('id', array_filter($escalationRecipientIds, 'is_string'))->get()
+                    ->map(fn (User $user): array => ['user' => $user, 'preference' => $this->monitoringNotificationPreferenceResolver->preferenceFor($monitoring, $user)])
+                : $this->monitoringNotificationPreferenceResolver->recipientsFor($monitoring);
+
+            $recipients
                 ->each(function (array $recipient) use ($notification, $payload, $repeatChannels): void {
                     $user = $recipient['user'];
                     $preference = $recipient['preference'];
@@ -165,6 +189,10 @@ class DispatchStatusChangeNotificationsCommand extends Command
                     $channels = $recipientChannels === null
                         ? null
                         : array_values(array_filter($recipientChannels, static fn (mixed $channel): bool => is_string($channel)));
+                    $escalationChannel = data_get($notification->metadata, 'escalation_channel');
+                    if (is_string($escalationChannel) && $escalationChannel !== '') {
+                        $channels = array_values(array_intersect($channels ?? [], [$escalationChannel]));
+                    }
 
                     if ($channels === []) {
                         return;
@@ -176,6 +204,10 @@ class DispatchStatusChangeNotificationsCommand extends Command
                 });
 
             $notification->update(['sent' => true]);
+            if ($isEscalationNotification) {
+                DB::table('incident_escalations')->where('monitoring_notification_id', $notification->id)
+                    ->update(['dispatched_at' => now(), 'updated_at' => now()]);
+            }
         }
 
         return Command::SUCCESS;

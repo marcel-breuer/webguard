@@ -17,6 +17,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable([
     'user_id',
+    'escalation_policy_id',
     'config_key',
     'name',
     'description',

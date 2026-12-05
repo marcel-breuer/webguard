@@ -22,6 +22,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'name',
     'description',
     'created_by_user_id',
+    'default_escalation_policy_id',
 ])]
 #[Table(name: 'teams', key: 'id', keyType: 'string')]
 #[WithoutIncrementing]
@@ -72,6 +73,12 @@ class Team extends Model
     public function onCallSchedules(): HasMany
     {
         return $this->hasMany(OnCallSchedule::class);
+    }
+
+    /** @return HasMany<EscalationPolicy, $this> */
+    public function escalationPolicies(): HasMany
+    {
+        return $this->hasMany(EscalationPolicy::class);
     }
 
     /**
