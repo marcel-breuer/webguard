@@ -81,10 +81,10 @@ class RegionalConsensusService
         ];
     }
 
-    public function reconcile(Monitoring $monitoring): void
+    public function reconcile(Monitoring $monitoring): bool
     {
         if (count($monitoring->preferredLocationCodes()) < 2) {
-            return;
+            return false;
         }
 
         $snapshot = $this->snapshot($monitoring, includeUnavailableEvidence: true);
@@ -93,12 +93,18 @@ class RegionalConsensusService
 
         if ($isIncident) {
             if ($openIncident) {
-                $openIncident->update([
+                $attributes = [
                     'consensus_status' => $snapshot['status'],
                     'affected_locations' => $snapshot['affected_locations'],
-                ]);
+                ];
 
-                return;
+                if (! $openIncident->fill($attributes)->isDirty()) {
+                    return false;
+                }
+
+                $openIncident->save();
+
+                return true;
             }
 
             Incident::query()->create([
@@ -109,12 +115,16 @@ class RegionalConsensusService
                 'down_at' => now(),
             ]);
 
-            return;
+            return true;
         }
 
         if ($openIncident && in_array($snapshot['status'], [RegionalConsensusStatus::HEALTHY, RegionalConsensusStatus::LOCALIZED], true)) {
             $openIncident->update(['up_at' => now()]);
+
+            return true;
         }
+
+        return false;
     }
 
     private function classify(int $total, int $failed, int $reporting, int $requiredFailures): RegionalConsensusStatus
@@ -144,12 +154,16 @@ class RegionalConsensusService
      */
     private function latestResponsesByLocation(Monitoring $monitoring, array $locations): Collection
     {
-        return $monitoring->responseResults()
-            ->whereIn('location_code', $locations)
-            ->latest('created_at')
-            ->orderByDesc('id')
-            ->get()
-            ->unique('location_code')
-            ->keyBy(fn (MonitoringResponse $monitoringResponse): string => (string) $monitoringResponse->location_code);
+        return collect($locations)
+            ->mapWithKeys(function (string $location) use ($monitoring): array {
+                $response = $monitoring->responseResults()
+                    ->select(['id', 'monitoring_id', 'location_code', 'status', 'http_status_code', 'server_health_metrics', 'vital_values', 'created_at'])
+                    ->where('location_code', $location)
+                    ->latest('created_at')
+                    ->orderByDesc('id')
+                    ->first();
+
+                return $response ? [$location => $response] : [];
+            });
     }
 }

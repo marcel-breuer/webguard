@@ -5,12 +5,10 @@ declare(strict_types=1);
 namespace App\Services\Availability;
 
 use App\Data\MonitoringAvailabilityPayload;
-use App\Enums\MonitoringStatus;
 use App\Models\Monitoring;
-use App\Services\MonitoringHealthEvaluator;
 use App\Support\MonitoringResponseHistory;
 use Carbon\Carbon;
-use Illuminate\Support\Facades\Date;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Walks raw check responses and attributes the time between them to the status in effect.
@@ -18,10 +16,10 @@ use Illuminate\Support\Facades\Date;
 class RawAvailabilityCalculator
 {
     public function __construct(
-        private readonly MonitoringHealthEvaluator $monitoringHealthEvaluator,
         private readonly AvailabilityPayloadFactory $availabilityPayloadFactory,
         private readonly AvailabilityIncidentCounter $availabilityIncidentCounter,
         private readonly AvailabilityTrackingStart $availabilityTrackingStart,
+        private readonly RawResponseAvailabilityAccumulator $rawResponseAvailabilityAccumulator,
     ) {}
 
     public function calculate(
@@ -44,67 +42,30 @@ class RawAvailabilityCalculator
             return $this->availabilityPayloadFactory->empty($startDate, $endDate, $trackingStartedAt);
         }
 
-        $builder = MonitoringResponseHistory::queryForEndDate($endDate)
-            ->where('monitoring_id', $monitoring->id);
-
+        $responseModel = MonitoringResponseHistory::queryForEndDate($endDate)->getModel();
+        $builder = DB::table($responseModel->getTable())->where('monitoring_id', $monitoring->id);
+        /** @var object{monitoring_id:string,created_at:string,status:string|null,http_status_code:int|null,server_health_metrics:string|null,vital_values:string|null}|null $responseAtStart */
         $responseAtStart = (clone $builder)
-            ->where('created_at', '<=', $effectiveStartDate)->latest()
+            ->where('created_at', '<=', $effectiveStartDate)
+            ->orderByDesc('created_at')
             ->orderByDesc('id')
-            ->first(['id', 'status', 'http_status_code', 'server_health_metrics', 'vital_values', 'created_at']);
-
+            ->first(['monitoring_id', 'status', 'http_status_code', 'server_health_metrics', 'vital_values', 'created_at']);
+        /** @var iterable<object{monitoring_id:string,created_at:string,status:string|null,http_status_code:int|null,server_health_metrics:string|null,vital_values:string|null}> $responses */
         $responses = (clone $builder)
-            ->select(['id', 'status', 'http_status_code', 'server_health_metrics', 'vital_values', 'created_at'])
-            ->whereBetween('created_at', [$effectiveStartDate, $effectiveEndDate])->oldest()
+            ->whereBetween('created_at', [$effectiveStartDate, $effectiveEndDate])
+            ->orderBy('created_at')
             ->orderBy('id')
-            ->get();
-
-        $overallUptimeMinutes = 0;
-        $overallDowntimeMinutes = 0;
-        $overallUnknownMinutes = 0;
-        $cursor = $effectiveStartDate->copy();
-        $currentStatus = $responseAtStart ? $this->resolvedStatus($monitoring, $responseAtStart) : null;
-
-        foreach ($responses as $response) {
-            $responseTimestamp = Date::parse($response->getAttribute('created_at'));
-
-            if ($responseTimestamp->gt($cursor)) {
-                $segmentMinutes = (int) $cursor->diffInMinutes($responseTimestamp);
-                $this->incrementMinutesByStatus(
-                    $currentStatus,
-                    $segmentMinutes,
-                    $overallUptimeMinutes,
-                    $overallDowntimeMinutes,
-                    $overallUnknownMinutes
-                );
-
-                $cursor = $responseTimestamp;
-            }
-
-            $currentStatus = $this->resolvedStatus($monitoring, $response);
-        }
-
-        if ($cursor->lt($effectiveEndDate)) {
-            $segmentMinutes = (int) $cursor->diffInMinutes($effectiveEndDate);
-            $this->incrementMinutesByStatus(
-                $currentStatus,
-                $segmentMinutes,
-                $overallUptimeMinutes,
-                $overallDowntimeMinutes,
-                $overallUnknownMinutes
-            );
-        }
-
-        $uptimeTotal = 0;
-        $downtimeTotal = 0;
-        $unknownTotal = 0;
-
-        foreach ($responses as $response) {
-            match ($this->resolvedStatus($monitoring, $response)) {
-                MonitoringStatus::UP->value => $uptimeTotal++,
-                MonitoringStatus::DOWN->value => $downtimeTotal++,
-                default => $unknownTotal++,
-            };
-        }
+            ->select(['monitoring_id', 'status', 'http_status_code', 'server_health_metrics', 'vital_values', 'created_at'])
+            ->cursor();
+        $totals = $this->rawResponseAvailabilityAccumulator->accumulate(
+            $responses,
+            collect([$monitoring->id => $monitoring]),
+            $effectiveStartDate->getTimestamp(),
+            $effectiveEndDate->getTimestamp(),
+            $responseAtStart ? [$monitoring->id => $responseAtStart] : [],
+            true,
+            true,
+        );
 
         $incidentsCount = $includeIncidentCount
             ? $this->availabilityIncidentCounter->countOverlapping($monitoring, $effectiveStartDate, $effectiveEndDate)
@@ -114,51 +75,13 @@ class RawAvailabilityCalculator
             $startDate,
             $endDate,
             $trackingStartedAt,
-            $overallUptimeMinutes,
-            $overallDowntimeMinutes,
-            $overallUnknownMinutes,
-            $uptimeTotal,
-            $downtimeTotal,
-            $unknownTotal,
+            $totals['uptime_minutes'],
+            $totals['downtime_minutes'],
+            $totals['unknown_minutes'],
+            $totals['uptime_total'],
+            $totals['downtime_total'],
+            $totals['unknown_total'],
             $incidentsCount
         );
-    }
-
-    private function incrementMinutesByStatus(
-        string|MonitoringStatus|null $status,
-        int $minutes,
-        int &$uptimeMinutes,
-        int &$downtimeMinutes,
-        int &$unknownMinutes
-    ): void {
-        if ($minutes <= 0) {
-            return;
-        }
-
-        $statusValue = $status instanceof MonitoringStatus
-            ? $status->value
-            : $status;
-
-        match ($statusValue) {
-            MonitoringStatus::UP->value => $uptimeMinutes += $minutes,
-            MonitoringStatus::DOWN->value => $downtimeMinutes += $minutes,
-            default => $unknownMinutes += $minutes,
-        };
-    }
-
-    private function resolvedStatus(Monitoring $monitoring, object $response): string
-    {
-        $status = $response->status ?? null;
-        $legacyStatus = $status instanceof MonitoringStatus
-            ? $status
-            : MonitoringStatus::tryFrom((string) $status);
-
-        return $this->monitoringHealthEvaluator->availabilityFromValues(
-            $monitoring,
-            $legacyStatus,
-            isset($response->http_status_code) ? (int) $response->http_status_code : null,
-            isset($response->server_health_metrics) && is_array($response->server_health_metrics) ? $response->server_health_metrics : null,
-            isset($response->vital_values) && is_array($response->vital_values) ? $response->vital_values : null,
-        )->value;
     }
 }

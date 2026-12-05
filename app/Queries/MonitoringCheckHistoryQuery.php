@@ -50,6 +50,16 @@ final class MonitoringCheckHistoryQuery
         $builder = $this->sourceQuery(self::LIVE_TABLE, 'live', $monitoringId, $startDate, $startDate !== null ? $endDate : null);
         $archived = $this->sourceQuery(self::ARCHIVED_TABLE, 'archived', $monitoringId, $startDate, $startDate !== null ? $endDate : null);
 
+        $branchLimit = $offset + $limit;
+        $builder = DB::query()->fromSub(
+            $builder->latest()->orderByDesc('id')->limit($branchLimit),
+            'live_results',
+        );
+        $archived = DB::query()->fromSub(
+            $archived->latest()->orderByDesc('id')->limit($branchLimit),
+            'archived_results',
+        );
+
         return DB::query()
             ->fromSub($builder->unionAll($archived), 'monitoring_results')
             ->latest()
