@@ -34,13 +34,13 @@ class CiWorkflowRedisExtensionTest extends TestCase
         );
     }
 
-    public function test_quality_job_was_removed_from_ci(): void
+    public function test_ci_runs_backend_tests_without_a_browser_job(): void
     {
         $workflowConfig = Yaml::parseFile(base_path('.github/workflows/ci.yml'));
 
         $this->assertArrayNotHasKey('quality', $workflowConfig['jobs'] ?? []);
         $this->assertArrayHasKey('tests', $workflowConfig['jobs'] ?? []);
-        $this->assertArrayHasKey('browser', $workflowConfig['jobs'] ?? []);
+        $this->assertArrayNotHasKey('browser', $workflowConfig['jobs'] ?? []);
     }
 
     public function test_ci_separates_quality_tests_and_coverage_workflows(): void

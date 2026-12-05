@@ -7,7 +7,7 @@ still need validation with representative operators.
 ## Evidence boundary
 
 Observed evidence comes from the current routes, Blade structure, feature tests,
-browser-test coverage, and the implemented navigation, dashboard, monitoring,
+and the implemented navigation, dashboard, monitoring,
 form, and incident-workbench changes. No analytics or user tracking was added.
 The task times below are therefore interaction baselines, not measured user-study
 times; they are targets for a later moderated or scripted usability pass.
