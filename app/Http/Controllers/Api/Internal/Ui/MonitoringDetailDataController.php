@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\Internal\Ui;
 
 use App\Http\Controllers\Controller;
+use App\Models\Incident;
 use App\Models\StatusPage;
 use App\Models\User;
 use App\Queries\MonitoringDetailQuery;
@@ -65,6 +66,29 @@ final class MonitoringDetailDataController extends Controller
             $incidentOffset,
             includeCurrentYearCalendar: true,
         );
+        $incidentIds = array_column($payload['data']['incidents'], 'id');
+        $incidents = Incident::query()->whereIn('id', $incidentIds)->with(['acknowledgedBy', 'escalationPolicy.steps'])->get()->keyBy('id');
+        $canAcknowledge = ! $user->isDemo()
+            && ($monitoring->isManageableBy($user) || ($monitoring->team?->isMember($user) ?? false));
+        $payload['data']['incidents'] = array_map(static function (array $item) use ($incidents, $canAcknowledge): array {
+            /** @var Incident|null $incident */
+            $incident = $incidents->get($item['id']);
+
+            return [
+                ...$item,
+                'acknowledgement' => [
+                    'acknowledged_at' => $incident?->acknowledged_at?->toIso8601String(),
+                    'acknowledged_by' => $incident?->acknowledgedBy?->name,
+                    'can_acknowledge' => $canAcknowledge && $incident !== null && $incident->up_at === null && $incident->acknowledged_at === null,
+                ],
+                'escalation' => [
+                    'step' => $incident?->escalation_step ?? 0,
+                    'step_count' => $incident?->escalationPolicy?->steps->count() ?? 0,
+                    'iteration' => $incident?->escalation_iteration ?? 0,
+                    'next_at' => $incident?->next_escalation_at?->toIso8601String(),
+                ],
+            ];
+        }, $payload['data']['incidents']);
         $payload['meta']['uptime_calendar'] = [
             'oldest_available_month' => $monitoringUptimeCalendarService->oldestRecordedMonth($monitoring),
         ];

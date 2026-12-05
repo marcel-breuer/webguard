@@ -7,12 +7,13 @@ namespace App\Http\Controllers\Api\Internal\Ui;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\OperationsOverviewPayloadService;
+use App\Services\Teams\OnCallDashboardSummary;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 class DashboardController extends Controller
 {
-    public function __invoke(Request $request, OperationsOverviewPayloadService $operationsOverviewPayloadService): Response
+    public function __invoke(Request $request, OperationsOverviewPayloadService $operationsOverviewPayloadService, OnCallDashboardSummary $onCallDashboardSummary): Response
     {
         $validated = $request->validate([
             'service_page' => ['nullable', 'integer', 'min:1', 'max:100'],
@@ -21,6 +22,7 @@ class DashboardController extends Controller
         /** @var User $user */
         $user = $request->user();
         $payload = $operationsOverviewPayloadService->for($user, (int) ($validated['service_page'] ?? 1));
+        $payload['data']['on_call'] = $onCallDashboardSummary->for($user);
         $etag = '"' . hash('sha256', json_encode($payload, JSON_THROW_ON_ERROR)) . '"';
 
         if (in_array($etag, $request->getETags(), true)) {

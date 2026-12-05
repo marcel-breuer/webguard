@@ -47,6 +47,10 @@ export interface DashboardResponse {
             up_at: string | null;
             resolved: boolean;
         }>;
+        on_call: {
+            on_call_now: Array<{ team_id: string; team_name: string; schedule_id: string; schedule_name: string; user_id: string; user_name: string }>;
+            my_next_shift: { team_id: string; team_name: string; schedule_id: string; schedule_name: string; starts_at: string; ends_at: string } | null;
+        };
         trend: Array<{
             date: string;
             label: string;
@@ -141,6 +145,8 @@ export interface MonitoringFormConfiguration {
     };
     notification_on_failure: boolean;
     notification_channels: string[] | null;
+    incident_repeat_interval_minutes: number | null;
+    escalation_policy_id: string | null;
     failure_confirmation_threshold: number | null;
     ssl_expiry_warning_days: number | null;
     heartbeat_interval_minutes: number | null;
@@ -159,7 +165,7 @@ export interface MonitoringFormOptions {
     locations: string[];
     location_options: Array<{ code: string; name: string }>;
     groups: Array<{ id: string; name: string }>;
-    teams: Array<{ id: string; name: string }>;
+    teams: Array<{ id: string; name: string; escalation_policies: Array<{ id: string; name: string }> }>;
     notification_channels: string[];
     monitoring: MonitoringFormConfiguration | null;
 }
@@ -219,6 +225,8 @@ export interface MonitoringDetailData {
         up_at: string | null;
         consensus_snapshot: RegionalConsensusSnapshot | null;
         diagnosis: IncidentDiagnosis | null;
+        acknowledgement: { acknowledged_at: string | null; acknowledged_by: string | null; can_acknowledge: boolean };
+        escalation: { step: number; step_count: number; iteration: number; next_at: string | null };
     }>;
     maintenance: {
         active: boolean;

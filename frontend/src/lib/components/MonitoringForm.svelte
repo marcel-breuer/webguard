@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { page } from "$app/state";
     import { Separator } from "#lib/components/ui/separator/index.ts";
     import { Button as LinkButton } from "#lib/components/ui/button/index.ts";
     import { Card } from "#lib/components/ui/card/index.ts";
@@ -15,6 +16,7 @@
     import Input from "#lib/components/Input.svelte";
     import Select, { type SelectOption } from "#lib/components/Select.svelte";
     import Textarea from "#lib/components/Textarea.svelte";
+    import { translate } from "#lib/i18n/localize.ts";
 
     interface Props {
         options: MonitoringFormOptions;
@@ -26,12 +28,14 @@
     }
 
     let { options, action, method, presentation = "default", onSuccess, onCancel }: Props = $props();
+    const text = (value: string): string => translate(value, page.data.locale, page.data.messages);
     const initial = initialState();
     const monitoring = initial.monitoring;
     let type = $state<MonitoringType>(initial.type);
     let checkIntervalMinutes = $state(String(monitoring?.check_interval_minutes ?? 15));
     let selectedLocations = $state<string[]>(initial.locations);
     let selectedGroups = $state<string[]>(initial.groups);
+    let selectedTeamId = $state(initial.monitoring?.ownership.team_id ?? "");
     let submitting = $state(false);
     let message = $state("");
     let errors = $state<Record<string, string[]>>({});
@@ -42,6 +46,7 @@
     const generatedTarget = $derived(type === "heartbeat" || type === "server_health");
     const locationOptions = $derived<SelectOption[]>(options.location_options.map((location) => ({ value: location.code, label: location.name })));
     const groupOptions = $derived<SelectOption[]>(options.groups.map((group) => ({ value: group.id, label: group.name })));
+    const policyOptions = $derived(options.teams.find((team) => team.id === selectedTeamId)?.escalation_policies ?? []);
     const websiteIntervalOptions = [1, 5, 10, 15, 30, 60];
 
     function initialState(): { monitoring: MonitoringFormOptions["monitoring"]; type: MonitoringType; locations: string[]; groups: string[] } {
@@ -153,11 +158,19 @@
     {#if monitoring}
         <Field label="Ownership"><Input value={monitoring.ownership.type === "team" ? `Team: ${monitoring.ownership.team_name ?? "Unknown"}` : "Private"} readonly /></Field>
     {:else if options.teams.length > 0}
-        <Field label="Owner"><Select name="team_id"><option value="">Private monitoring</option>{#each options.teams as team}<option value={team.id}>Team: {team.name}</option>{/each}</Select></Field>
+        <Field label="Owner"><Select name="team_id" bind:value={selectedTeamId}><option value="">Private monitoring</option>{#each options.teams as team}<option value={team.id}>Team: {team.name}</option>{/each}</Select></Field>
     {/if}
     <Field label="Monitoring locations" error={errorFor("preferred_locations")}><Select options={locationOptions} name="preferred_locations[]" multiple searchable placeholder="Select monitoring locations" searchPlaceholder="Search monitoring locations" bind:value={selectedLocations} /></Field>
     {#if !monitoring || monitoring.can_assign_groups}
         <Field label="Groups"><Select options={groupOptions} name="group_ids[]" multiple searchable placeholder="Select groups" searchPlaceholder="Search groups" bind:value={selectedGroups} /></Field>
+    {/if}
+    {#if selectedTeamId}
+        <Field label={text("Escalation policy")} error={errorFor("escalation_policy_id")}>
+            <Select name="escalation_policy_id" value={monitoring?.escalation_policy_id ?? ""}>
+                <option value="">{text("No escalation policy")}</option>
+                {#each policyOptions as policy}<option value={policy.id}>{policy.name}</option>{/each}
+            </Select>
+        </Field>
     {/if}
 {/snippet}
 
@@ -188,6 +201,7 @@
 
 {#snippet notificationFields()}
     <div class="grid gap-4 sm:grid-cols-2"><Field label="Failure confirmation attempts" error={errorFor("failure_confirmation_threshold")} required><Input name="failure_confirmation_threshold" type="number" min="1" max="10" value={monitoring?.failure_confirmation_threshold ?? 2} required /></Field><Field label="SSL warning days" error={errorFor("ssl_expiry_warning_days")} required><Input name="ssl_expiry_warning_days" type="number" min="1" max="365" value={monitoring?.ssl_expiry_warning_days ?? 7} required /></Field></div>
+    <Field label={text("Repeat unacknowledged incident alerts (minutes)")} hint={text("Set to 0 to disable repeat notifications.")} error={errorFor("incident_repeat_interval_minutes")}><Input name="incident_repeat_interval_minutes" type="number" min="0" max="10080" value={monitoring?.incident_repeat_interval_minutes ?? 0} /></Field>
     <FieldLabel class="flex-row text-sm font-bold"><Checkbox name="notification_on_failure" checked={monitoring?.notification_on_failure ?? true} /> Notify on failure</FieldLabel>
 {/snippet}
 

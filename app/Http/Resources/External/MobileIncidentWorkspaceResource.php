@@ -8,6 +8,7 @@ use App\Models\Incident;
 use App\Models\IncidentFollowUp;
 use App\Models\IncidentTimelineEvent;
 use App\Models\IncidentUpdate;
+use App\Models\User;
 use App\Services\IncidentTimelineService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -29,9 +30,28 @@ final class MobileIncidentWorkspaceResource extends JsonResource
     {
         /** @var Incident $incident */
         $incident = $this->resource;
+        /** @var User $viewer */
+        $viewer = $request->user();
 
         return [
             'id' => $incident->id,
+            'acknowledgement' => [
+                'acknowledged_at' => $incident->acknowledged_at?->toIso8601String(),
+                'acknowledged_by' => $incident->acknowledgedBy?->name,
+                'can_acknowledge' => $incident->up_at === null
+                    && $incident->acknowledged_at === null
+                    && ! $viewer->isDemo()
+                    && ($incident->monitoring->isManageableBy($viewer)
+                        || ($incident->monitoring->team?->isMember($viewer) ?? false)),
+            ],
+            'escalation' => [
+                'policy_id' => $incident->escalation_policy_id,
+                'step' => $incident->escalation_step,
+                'step_count' => $incident->escalationPolicy?->steps->count() ?? 0,
+                'iteration' => $incident->escalation_iteration,
+                'next_at' => $incident->next_escalation_at?->toIso8601String(),
+                'stopped_at' => $incident->escalation_stopped_at?->toIso8601String(),
+            ],
             'monitoring' => [
                 'id' => $incident->monitoring->id,
                 'name' => $incident->monitoring->name,

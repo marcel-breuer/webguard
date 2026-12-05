@@ -148,6 +148,33 @@ class MobileMonitoringGroupApiTest extends TestCase
             ->assertJsonPath('data.sla.monthly_reports_enabled', false);
     }
 
+    public function test_group_policy_must_belong_to_a_team_the_owner_can_access(): void
+    {
+        Package::factory()->create();
+        $user = User::factory()->create();
+        $team = Team::factory()->create(['created_by_user_id' => $user->id]);
+        TeamMembership::factory()->for($team)->for($user)->admin()->create();
+        $policy = $team->escalationPolicies()->create(['name' => 'Primary', 'repeat_count' => 0]);
+        $otherAdmin = User::factory()->create();
+        $otherTeam = Team::factory()->create(['created_by_user_id' => $otherAdmin->id]);
+        TeamMembership::factory()->for($otherTeam)->for($otherAdmin)->admin()->create();
+        $foreignPolicy = $otherTeam->escalationPolicies()->create(['name' => 'Private', 'repeat_count' => 0]);
+        Sanctum::actingAs($user);
+
+        $this->getJson('/api/mobile/monitoring-groups/assignment-options')
+            ->assertOk()
+            ->assertJsonPath('escalation_policies.0.id', $policy->id)
+            ->assertJsonMissing(['id' => $foreignPolicy->id]);
+        $this->postJson('/api/mobile/monitoring-groups', [
+            'name' => 'Escalated group',
+            'escalation_policy_id' => $policy->id,
+        ])->assertCreated()->assertJsonPath('data.escalation_policy.id', $policy->id);
+        $this->postJson('/api/mobile/monitoring-groups', [
+            'name' => 'Foreign policy group',
+            'escalation_policy_id' => $foreignPolicy->id,
+        ])->assertUnprocessable()->assertJsonValidationErrors('escalation_policy_id');
+    }
+
     public function test_assignment_options_search_all_owned_private_monitorings_by_name_or_target(): void
     {
         Package::factory()->create();

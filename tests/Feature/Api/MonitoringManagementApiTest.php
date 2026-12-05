@@ -127,6 +127,40 @@ class MonitoringManagementApiTest extends TestCase
         $this->assertSame(60, $monitoring->fresh()->check_interval_minutes);
     }
 
+    public function test_team_monitoring_saves_its_policy_and_repeat_interval_and_rejects_another_teams_policy(): void
+    {
+        $package = Package::factory()->create(['monitoring_limit' => 5]);
+        $user = User::factory()->create(['package_id' => $package->id]);
+        $team = Team::factory()->create(['created_by_user_id' => $user->id]);
+        TeamMembership::query()->create(['team_id' => $team->id, 'user_id' => $user->id, 'role' => TeamRole::ADMIN]);
+        $policy = $team->escalationPolicies()->create(['name' => 'Primary', 'repeat_count' => 0]);
+        $otherAdmin = User::factory()->create();
+        $otherTeam = Team::factory()->create(['created_by_user_id' => $otherAdmin->id]);
+        TeamMembership::query()->create(['team_id' => $otherTeam->id, 'user_id' => $otherAdmin->id, 'role' => TeamRole::ADMIN]);
+        $otherPolicy = $otherTeam->escalationPolicies()->create(['name' => 'Other', 'repeat_count' => 0]);
+        $serverInstance = $this->serverInstance('api-team-policy');
+        $this->actingAs($user);
+
+        $this->postJson(route('app.monitorings.store'), $this->monitoringPayload([
+            'name' => 'Escalated check',
+            'team_id' => $team->id,
+            'escalation_policy_id' => $policy->id,
+            'incident_repeat_interval_minutes' => 30,
+            'preferred_locations' => [$serverInstance->code],
+        ]))->assertCreated();
+
+        $monitoring = Monitoring::query()->where('name', 'Escalated check')->firstOrFail();
+        $this->assertSame($policy->id, $monitoring->escalation_policy_id);
+        $this->assertSame(30, $monitoring->incident_repeat_interval_minutes);
+
+        $this->postJson(route('app.monitorings.store'), $this->monitoringPayload([
+            'name' => 'Foreign policy',
+            'team_id' => $team->id,
+            'escalation_policy_id' => $otherPolicy->id,
+            'preferred_locations' => [$serverInstance->code],
+        ]))->assertUnprocessable()->assertJsonValidationErrors('escalation_policy_id');
+    }
+
     public function test_monitoring_list_uses_a_stable_name_and_id_order(): void
     {
         Package::factory()->create(['monitoring_limit' => 5]);

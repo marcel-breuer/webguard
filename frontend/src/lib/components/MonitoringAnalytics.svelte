@@ -32,6 +32,8 @@
     let currentIncidentsMeta = $state<MonitoringDetailMeta["incidents"]>({ limit: 5, offset: 0, has_more: false, next_offset: null });
     let loadingIncidents = $state(false);
     let incidentsError = $state("");
+    let acknowledgementError = $state("");
+    let acknowledgingIncidentId = $state<string | null>(null);
     let checks = $state<RecentCheck[]>([]);
     let checksMeta = $state<MonitoringDetailMeta["recent_checks"]>({ limit: 5, has_more: false, next_offset: null });
     let loadingChecks = $state(false);
@@ -379,6 +381,24 @@
             loadingIncidents = false;
         }
     }
+
+    async function acknowledgeIncident(incidentId: string): Promise<void> {
+        if (acknowledgingIncidentId !== null) return;
+        acknowledgingIncidentId = incidentId;
+        acknowledgementError = "";
+        try {
+            await requestFirstPartyApi(`/api/incidents/${encodeURIComponent(incidentId)}/acknowledge`, { method: "POST" });
+            const payload = await requestFirstPartyApi<MonitoringDetailData, MonitoringDetailMeta>(
+                `/api/monitorings/${encodeURIComponent(monitoringId)}/detail-data?incident_offset=0`,
+            );
+            incidents = payload.data.incidents;
+            currentIncidentsMeta = payload.meta?.incidents ?? currentIncidentsMeta;
+        } catch (error) {
+            acknowledgementError = error instanceof FirstPartyApiError ? error.message : localized("The incident could not be acknowledged.");
+        } finally {
+            acknowledgingIncidentId = null;
+        }
+    }
 </script>
 
 <section class="mt-7" aria-labelledby="uptime-calendar-heading">
@@ -453,6 +473,10 @@
                     <Surface class="p-4">
                         <p class="font-bold">{incident.up_at ? "Resolved incident" : "Open incident"}</p>
                         <p class="mt-1 text-sm text-wg-text-muted">{timestamp(incident.down_at)} · {duration(incident)}</p>
+                        {#if incident.acknowledgement.acknowledged_at}<p class="mt-2 text-sm text-wg-text-muted">{localized("Acknowledged by :name", { name: incident.acknowledgement.acknowledged_by ?? localized("a team member") })}</p>
+                        {:else if !incident.up_at}<p class="mt-2 text-sm text-wg-text-muted">{localized("Waiting for acknowledgement")}</p>{/if}
+                        {#if incident.escalation.step_count > 0}<p class="mt-1 text-sm text-wg-text-muted">{localized("Escalation step :step of :total", { step: incident.escalation.step, total: incident.escalation.step_count })}{#if incident.escalation.next_at} · {localized("Next at :time", { time: timestamp(incident.escalation.next_at) })}{/if}</p>{/if}
+                        {#if incident.acknowledgement.can_acknowledge}<Button class="mt-3" type="button" disabled={acknowledgingIncidentId !== null} aria-busy={acknowledgingIncidentId === incident.id} onclick={() => void acknowledgeIncident(incident.id)}>{localized(acknowledgingIncidentId === incident.id ? "Acknowledging…" : "Acknowledge incident")}</Button>{/if}
                         <a class="mt-2 inline-flex text-sm font-semibold text-wg-accent underline-offset-4 hover:underline" href={`/incidents/${encodeURIComponent(incident.id)}`}>{localized("Incident details")}</a>
                         {#if incident.diagnosis || !incident.up_at}
                             <IncidentDiagnosisPanel incidentId={incident.id} diagnosis={incident.diagnosis} />
@@ -488,6 +512,7 @@
         <EmptyDescription class="mt-3 text-sm text-wg-text-muted">No incidents recorded in this period.</EmptyDescription>
     {/if}
     {#if incidentsError}<Alert variant="destructive" class="mt-3 text-sm font-bold">{incidentsError}</Alert>{/if}
+    {#if acknowledgementError}<Alert variant="destructive" class="mt-3 text-sm font-bold">{acknowledgementError}</Alert>{/if}
     {#if currentIncidentsMeta.has_more}<div class="mt-5 flex justify-center"><Button variant="secondary" loading={loadingIncidents} onclick={loadMoreIncidents}>Load more</Button></div>{/if}
 </section>
 

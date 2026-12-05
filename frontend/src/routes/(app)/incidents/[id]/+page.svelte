@@ -18,6 +18,7 @@
     let workspace = $state<IncidentWorkspace | null>(null);
     let diagnosis = $state<IncidentDiagnosisPayload["diagnosis"]>(null);
     let loading = $state(true);
+    let acknowledging = $state(false);
     let errorMessage = $state("");
 
     function text(value: string): string {
@@ -41,6 +42,20 @@
                 : text("Incident details could not be loaded. Try again.");
         } finally {
             loading = false;
+        }
+    }
+
+    async function acknowledgeIncident(): Promise<void> {
+        if (!workspace || acknowledging) return;
+        acknowledging = true;
+        errorMessage = "";
+        try {
+            await requestFirstPartyApi(`/api/incidents/${encodeURIComponent(workspace.id)}/acknowledge`, { method: "POST" });
+            await loadIncident();
+        } catch (caught) {
+            errorMessage = caught instanceof FirstPartyApiError ? caught.message : text("The incident could not be acknowledged.");
+        } finally {
+            acknowledging = false;
         }
     }
 
@@ -110,6 +125,17 @@
 
         <div class="grid gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(18rem,0.8fr)]">
             <div class="grid content-start gap-6">
+                <Card.Root as="section" class="p-5 sm:p-6" aria-labelledby="incident-on-call-heading">
+                    <Card.Header class="p-0"><Card.Title id="incident-on-call-heading">{text("On-call response")}</Card.Title></Card.Header>
+                    <div class="mt-4 flex flex-wrap items-center justify-between gap-4">
+                        <div class="min-w-0">
+                            {#if workspace.acknowledgement.acknowledged_at}<p class="m-0 font-semibold">{text("Acknowledged by :name").replace(":name", workspace.acknowledgement.acknowledged_by ?? text("a team member"))}</p><p class="mt-1 text-sm text-wg-text-muted">{timestamp(workspace.acknowledgement.acknowledged_at)}</p>
+                            {:else}<p class="m-0 text-sm text-wg-text-muted">{text(workspace.lifecycle.state === "open" ? "Waiting for acknowledgement" : "This incident was not acknowledged")}</p>{/if}
+                            {#if workspace.escalation.step_count > 0}<p class="mt-2 text-sm text-wg-text-muted">{text("Escalation step :step of :total").replace(":step", String(workspace.escalation.step)).replace(":total", String(workspace.escalation.step_count))}{#if workspace.escalation.next_at} · {text("Next at :time").replace(":time", timestamp(workspace.escalation.next_at))}{/if}</p>{/if}
+                        </div>
+                        {#if workspace.acknowledgement.can_acknowledge}<Button type="button" disabled={acknowledging} aria-busy={acknowledging} onclick={() => void acknowledgeIncident()}>{text(acknowledging ? "Acknowledging…" : "Acknowledge incident")}</Button>{/if}
+                    </div>
+                </Card.Root>
                 <Card.Root as="section" class="p-5 sm:p-6" aria-labelledby="incident-timeline-heading">
                     <Card.Header class="p-0"><Card.Title id="incident-timeline-heading">{text("Incident timeline")}</Card.Title></Card.Header>
                     {#if workspace.timeline.length === 0}

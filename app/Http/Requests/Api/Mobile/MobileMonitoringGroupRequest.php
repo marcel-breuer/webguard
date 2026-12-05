@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Api\Mobile;
 
+use App\Models\EscalationPolicy;
 use App\Models\Monitoring;
 use App\Models\MonitoringGroup;
 use Closure;
@@ -41,6 +42,23 @@ class MobileMonitoringGroupRequest extends FormRequest
             'description' => ['sometimes', 'nullable', 'string'],
             'sla_target_percentage' => ['sometimes', 'nullable', 'numeric', 'between:0,100', 'required_if:sla_report_enabled,1'],
             'sla_report_enabled' => ['sometimes', 'boolean'],
+            'escalation_policy_id' => [
+                'sometimes',
+                'nullable',
+                'string',
+                function (string $attribute, mixed $value, Closure $fail): void {
+                    if ($value === null || $value === '') {
+                        return;
+                    }
+
+                    $user = $this->user();
+                    if ($user === null || ! EscalationPolicy::query()->whereKey((string) $value)
+                        ->whereHas('team.memberships', fn ($query) => $query->where('user_id', $user->id))
+                        ->exists()) {
+                        $fail(__('validation.exists', ['attribute' => $attribute]));
+                    }
+                },
+            ],
             'monitoring_ids' => ['sometimes', 'array', 'max:100'],
             'monitoring_ids.*' => [
                 'string',
@@ -96,6 +114,10 @@ class MobileMonitoringGroupRequest extends FormRequest
         if ($this->has('sla_target_percentage')) {
             $target = mb_trim((string) $this->input('sla_target_percentage'));
             $prepared['sla_target_percentage'] = $target !== '' ? $target : null;
+        }
+
+        if ($this->has('escalation_policy_id') && blank($this->input('escalation_policy_id'))) {
+            $prepared['escalation_policy_id'] = null;
         }
 
         if ($this->has('sla_report_enabled')) {

@@ -41,6 +41,12 @@ class MonitoringGroup extends Model
         return $this->belongsTo(User::class);
     }
 
+    /** @return BelongsTo<EscalationPolicy, $this> */
+    public function escalationPolicy(): BelongsTo
+    {
+        return $this->belongsTo(EscalationPolicy::class);
+    }
+
     /**
      * @return BelongsToMany<Monitoring, $this>
      */

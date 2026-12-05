@@ -6,10 +6,12 @@ namespace Tests\Feature\Api;
 
 use App\Enums\MonitoringStatus;
 use App\Enums\MonitoringType;
+use App\Enums\TeamRole;
 use App\Models\Monitoring;
 use App\Models\MonitoringDailyResult;
 use App\Models\MonitoringResponse;
 use App\Models\Package;
+use App\Models\Team;
 use App\Models\User;
 use App\Services\OperationsOverviewCache;
 use App\Services\OperationsOverviewPayloadService;
@@ -65,6 +67,30 @@ class InternalUiDashboardApiTest extends TestCase
 
         $testResponse->assertOk();
         $this->assertInternalUiTelemetry($testResponse, 30, 131072);
+    }
+
+    public function test_dashboard_includes_visible_on_call_and_the_viewers_next_shift(): void
+    {
+        Date::setTestNow('2026-03-30 11:00:00');
+        Package::factory()->create();
+        $admin = User::factory()->create(['name' => 'Primary']);
+        $member = User::factory()->create(['name' => 'Backup']);
+        $team = Team::factory()->create(['name' => 'Operations', 'created_by_user_id' => $admin->id]);
+        $team->memberships()->create(['user_id' => $admin->id, 'role' => TeamRole::ADMIN]);
+        $team->memberships()->create(['user_id' => $member->id, 'role' => TeamRole::MEMBER]);
+        $schedule = $team->onCallSchedules()->create(['name' => 'Primary rotation', 'timezone' => 'UTC']);
+        $layer = $schedule->layers()->create([
+            'name' => 'Daily', 'position' => 0, 'rotation_type' => 'daily', 'handoff_time' => '09:00', 'start_date' => '2026-03-30',
+        ]);
+        $layer->participants()->create(['user_id' => $admin->id, 'position' => 0]);
+        $layer->participants()->create(['user_id' => $member->id, 'position' => 1]);
+
+        $this->actingAs($member)->getJson(route('app.dashboard'))
+            ->assertOk()
+            ->assertJsonPath('data.on_call.on_call_now.0.user_id', $admin->id)
+            ->assertJsonPath('data.on_call.on_call_now.0.team_name', 'Operations')
+            ->assertJsonPath('data.on_call.my_next_shift.schedule_name', 'Primary rotation')
+            ->assertJsonPath('data.on_call.my_next_shift.starts_at', '2026-03-31T09:00:00+00:00');
     }
 
     public function test_large_dashboard_keeps_pagination_and_custom_check_intervals(): void

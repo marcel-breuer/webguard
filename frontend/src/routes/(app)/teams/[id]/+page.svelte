@@ -1,8 +1,13 @@
 <script lang="ts">
+    import { onMount } from "svelte";
+    import { page } from "$app/state";
     import { EmptyDescription } from "#lib/components/ui/empty/index.ts";
     import { Card as CardSurface } from "#lib/components/ui/card/index.ts";
     import { Button as ActionLink } from "#lib/components/ui/button/index.ts";
     import { formatNumber } from "#lib/i18n/format.ts";
+    import { formatDateTime } from "#lib/i18n/format.ts";
+    import { FirstPartyApiError, requestFirstPartyApi } from "#lib/api/client.ts";
+    import { translate } from "#lib/i18n/localize.ts";
     import Button from "#lib/components/Button.svelte";
     import Card from "#lib/components/Card.svelte";
     import Dialog from "#lib/components/Dialog.svelte";
@@ -11,23 +16,417 @@
     import MutationForm from "#lib/components/MutationForm.svelte";
     import Select from "#lib/components/Select.svelte";
     import Textarea from "#lib/components/Textarea.svelte";
-    import type { TeamWorkspace } from "./+page.server";
-    interface Props { data: { data: TeamWorkspace }; }
+    import Checkbox from "#lib/components/Checkbox.svelte";
+    import type { EscalationPolicy, EscalationPolicyStep, EscalationPreview, OnCallLayer, OnCallSchedule, OnCallShift, TeamWorkspace } from "./+page.server";
+    interface Props { data: { data: TeamWorkspace; schedules: OnCallSchedule[]; policies: EscalationPolicy[]; policiesError: string | null }; }
     let { data }: Props = $props();
     let editOpen = $state(false);
     let inviteOpen = $state(false);
     let leaveOpen = $state(false);
     let deleteOpen = $state(false);
     let deleteConfirmation = $state("");
+    let schedules = $state((() => structuredClone(data.schedules))());
+    let selectedScheduleId = $state((() => data.schedules[0]?.id ?? "")());
+    let upcomingShifts = $state<OnCallShift[]>([]);
+    let previewError = $state("");
+    let scheduleEditorOpen = $state(false);
+    let editingScheduleId = $state<string | null>(null);
+    let scheduleName = $state("");
+    let scheduleTimezone = $state("Europe/Berlin");
+    let scheduleLayers = $state<ScheduleLayerInput[]>([]);
+    let scheduleError = $state("");
+    let savingSchedule = $state(false);
+    let overrideOpen = $state(false);
+    let overrideUserId = $state("");
+    let overrideStartsAt = $state(localDateTime(new Date()));
+    let overrideEndsAt = $state(localDateTime(new Date(Date.now() + 2 * 60 * 60 * 1000)));
+    let overrideError = $state("");
+    let savingOverride = $state(false);
+    let policies = $state((() => structuredClone(data.policies))());
+    let policyOptionsError = $state((() => data.policiesError ?? "")());
+    let policyEditorOpen = $state(false);
+    let editingPolicyId = $state<string | null>(null);
+    let policyName = $state("");
+    let policyRepeatCount = $state(0);
+    let policySteps = $state<EscalationStepInput[]>([]);
+    let policyError = $state("");
+    let savingPolicy = $state(false);
+    let previewPolicyId = $state((() => data.policies[0]?.id ?? "")());
+    let previewMinute = $state(60);
+    let preview = $state<EscalationPreview | null>(null);
+    let previewLoading = $state(false);
+    let policyPreviewError = $state("");
+    const selectedSchedule = $derived(schedules.find((schedule) => schedule.id === selectedScheduleId) ?? null);
+    const channelOptions = ["email", "slack", "telegram", "discord", "teams", "webhook", "mobile_push", "sms", "voice"].map((value) => ({ value, label: value.replaceAll("_", " ") }));
+    const daysOfWeek = [
+        { value: "1", label: "Monday" }, { value: "2", label: "Tuesday" }, { value: "3", label: "Wednesday" },
+        { value: "4", label: "Thursday" }, { value: "5", label: "Friday" }, { value: "6", label: "Saturday" }, { value: "7", label: "Sunday" },
+    ];
+
+    interface ScheduleLayerInput {
+        name: string;
+        rotation_type: "daily" | "weekly" | "custom";
+        rotation_days: number | null;
+        handoff_time: string;
+        start_date: string;
+        weekdays: string[];
+        starts_at: string;
+        ends_at: string;
+        participants: string[];
+    }
+
+    interface EscalationStepInput {
+        delay_minutes: number;
+        target_type: EscalationPolicyStep["target_type"];
+        target_user_id: string;
+        target_schedule_id: string;
+        channel: string;
+    }
+
+    function text(value: string): string {
+        return translate(value, page.data.locale, page.data.messages);
+    }
+
+    function localDateTime(value: Date): string {
+        return new Date(value.getTime() - value.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+    }
+
+    function emptyLayer(): ScheduleLayerInput {
+        return { name: "Primary", rotation_type: "weekly", rotation_days: null, handoff_time: "09:00", start_date: new Date().toISOString().slice(0, 10), weekdays: [], starts_at: "", ends_at: "", participants: [] };
+    }
+
+    function emptyEscalationStep(): EscalationStepInput {
+        return { delay_minutes: 5, target_type: "team_admins", target_user_id: "", target_schedule_id: "", channel: "email" };
+    }
+
+    function policyStepInput(step?: EscalationPolicyStep): EscalationStepInput {
+        return step ? {
+            delay_minutes: step.delay_minutes,
+            target_type: step.target_type,
+            target_user_id: step.target_user?.id ?? "",
+            target_schedule_id: step.target_schedule?.id ?? "",
+            channel: step.channel ?? "email",
+        } : emptyEscalationStep();
+    }
+
+    function layerInput(layer?: OnCallLayer): ScheduleLayerInput {
+        return layer ? {
+            name: layer.name,
+            rotation_type: layer.rotation_type,
+            rotation_days: layer.rotation_days,
+            handoff_time: layer.handoff_time,
+            start_date: layer.start_date,
+            weekdays: (layer.weekdays ?? []).map(String),
+            starts_at: layer.starts_at ?? "",
+            ends_at: layer.ends_at ?? "",
+            participants: layer.participants.map((participant) => participant.id),
+        } : emptyLayer();
+    }
+
+    function updateLayer(index: number, patch: Partial<ScheduleLayerInput>): void {
+        scheduleLayers = scheduleLayers.map((layer, layerIndex) => layerIndex === index ? { ...layer, ...patch } : layer);
+    }
+
+    function openScheduleEditor(schedule?: OnCallSchedule): void {
+        editingScheduleId = schedule?.id ?? null;
+        scheduleName = schedule?.name ?? "";
+        scheduleTimezone = schedule?.timezone ?? "Europe/Berlin";
+        scheduleLayers = schedule?.layers.map(layerInput) ?? [emptyLayer()];
+        scheduleError = "";
+        scheduleEditorOpen = true;
+    }
+
+    async function refreshSchedules(): Promise<void> {
+        try {
+            const response = await requestFirstPartyApi<OnCallSchedule[]>(`/api/teams/${data.data.id}/on-call-schedules`);
+            schedules = response.data;
+            if (!schedules.some((schedule) => schedule.id === selectedScheduleId)) selectedScheduleId = schedules[0]?.id ?? "";
+            if (selectedScheduleId) await loadShifts(selectedScheduleId);
+        } catch {
+            previewError = text("Shifts could not be refreshed. Reload the page to try again.");
+        }
+    }
+
+    async function loadShifts(scheduleId: string): Promise<void> {
+        upcomingShifts = [];
+        previewError = "";
+        if (!scheduleId) return;
+        try {
+            const response = await requestFirstPartyApi<OnCallShift[]>(`/api/teams/${data.data.id}/on-call-schedules/${scheduleId}/shifts?count=50`);
+            const endOfPreview = Date.now() + 14 * 24 * 60 * 60 * 1000;
+            upcomingShifts = response.data.filter((shift) => new Date(shift.starts_at).getTime() < endOfPreview);
+        } catch {
+            previewError = text("Upcoming shifts could not be loaded. Try again.");
+        }
+    }
+
+    async function saveSchedule(event: SubmitEvent): Promise<void> {
+        event.preventDefault();
+        if (savingSchedule) return;
+        savingSchedule = true;
+        scheduleError = "";
+        const layers = scheduleLayers.map((layer) => ({
+            name: layer.name,
+            rotation_type: layer.rotation_type,
+            ...(layer.rotation_type === "custom" ? { rotation_days: Number(layer.rotation_days) } : {}),
+            handoff_time: layer.handoff_time,
+            start_date: layer.start_date,
+            ...(layer.weekdays.length ? { weekdays: layer.weekdays.map(Number) } : {}),
+            starts_at: layer.starts_at || null,
+            ends_at: layer.ends_at || null,
+            participants: layer.participants,
+        }));
+        const path = editingScheduleId
+            ? `/api/teams/${data.data.id}/on-call-schedules/${editingScheduleId}`
+            : `/api/teams/${data.data.id}/on-call-schedules`;
+
+        try {
+            const response = await requestFirstPartyApi<OnCallSchedule>(path, {
+                method: editingScheduleId ? "PATCH" : "POST",
+                body: JSON.stringify({ name: scheduleName, timezone: scheduleTimezone, layers }),
+            });
+            const saved = response.data;
+            schedules = editingScheduleId
+                ? schedules.map((schedule) => schedule.id === saved.id ? saved : schedule)
+                : [...schedules, saved];
+            selectedScheduleId = saved.id;
+            scheduleEditorOpen = false;
+            await loadShifts(saved.id);
+        } catch (error) {
+            scheduleError = error instanceof FirstPartyApiError ? error.message : text("The schedule could not be saved. Try again.");
+        } finally {
+            savingSchedule = false;
+        }
+    }
+
+    function openOverride(): void {
+        overrideUserId = data.data.members[0]?.user_id ?? "";
+        overrideStartsAt = localDateTime(new Date());
+        overrideEndsAt = localDateTime(new Date(Date.now() + 2 * 60 * 60 * 1000));
+        overrideError = "";
+        overrideOpen = true;
+    }
+
+    async function saveOverride(event: SubmitEvent): Promise<void> {
+        event.preventDefault();
+        if (!selectedSchedule || savingOverride) return;
+        savingOverride = true;
+        overrideError = "";
+        try {
+            await requestFirstPartyApi(`/api/teams/${data.data.id}/on-call-schedules/${selectedSchedule.id}/overrides`, {
+                method: "POST",
+                body: JSON.stringify({
+                    user_id: overrideUserId,
+                    starts_at: new Date(overrideStartsAt).toISOString(),
+                    ends_at: new Date(overrideEndsAt).toISOString(),
+                }),
+            });
+            overrideOpen = false;
+            await refreshSchedules();
+        } catch (error) {
+            overrideError = error instanceof FirstPartyApiError ? error.message : text("The temporary takeover could not be saved. Try again.");
+        } finally {
+            savingOverride = false;
+        }
+    }
+
+    function openPolicyEditor(policy?: EscalationPolicy): void {
+        editingPolicyId = policy?.id ?? null;
+        policyName = policy?.name ?? "";
+        policyRepeatCount = policy?.repeat_count ?? 0;
+        policySteps = policy?.steps.map(policyStepInput) ?? [emptyEscalationStep()];
+        policyError = "";
+        policyEditorOpen = true;
+    }
+
+    function updatePolicyStep(index: number, patch: Partial<EscalationStepInput>): void {
+        policySteps = policySteps.map((step, stepIndex) => stepIndex === index ? { ...step, ...patch } : step);
+    }
+
+    async function runPolicyPreview(policyId = previewPolicyId): Promise<void> {
+        if (!policyId || previewLoading) return;
+        previewLoading = true;
+        policyPreviewError = "";
+        preview = null;
+        try {
+            const response = await requestFirstPartyApi<EscalationPreview>(`/api/teams/${data.data.id}/escalation-policies/${policyId}/preview`, {
+                method: "POST",
+                body: JSON.stringify({ minute: previewMinute }),
+            });
+            preview = response.data;
+            previewPolicyId = policyId;
+        } catch (error) {
+            policyPreviewError = error instanceof FirstPartyApiError ? error.message : text("The preview could not be loaded. Try again.");
+        } finally {
+            previewLoading = false;
+        }
+    }
+
+    async function savePolicy(event: SubmitEvent): Promise<void> {
+        event.preventDefault();
+        if (savingPolicy) return;
+        savingPolicy = true;
+        policyError = "";
+        const path = editingPolicyId
+            ? `/api/teams/${data.data.id}/escalation-policies/${editingPolicyId}`
+            : `/api/teams/${data.data.id}/escalation-policies`;
+        const steps = policySteps.map((step) => ({
+            delay_minutes: Number(step.delay_minutes),
+            target_type: step.target_type,
+            ...(step.target_type === "user" ? { target_user_id: step.target_user_id } : {}),
+            ...(step.target_type === "on_call" ? { target_schedule_id: step.target_schedule_id } : {}),
+            ...(step.target_type === "team_channel" ? { channel: step.channel } : {}),
+        }));
+
+        try {
+            const response = await requestFirstPartyApi<EscalationPolicy>(path, {
+                method: editingPolicyId ? "PATCH" : "POST",
+                body: JSON.stringify({ name: policyName, repeat_count: Number(policyRepeatCount), steps }),
+            });
+            const saved = response.data;
+            policies = editingPolicyId
+                ? policies.map((policy) => policy.id === saved.id ? saved : policy)
+                : [...policies, saved];
+            policyOptionsError = "";
+            policyEditorOpen = false;
+            previewPolicyId = saved.id;
+            await runPolicyPreview(saved.id);
+        } catch (error) {
+            policyError = error instanceof FirstPartyApiError ? error.message : text("The escalation policy could not be saved. Try again.");
+        } finally {
+            savingPolicy = false;
+        }
+    }
+
     function reload(): void { window.location.reload(); }
+
+    onMount(() => { if (selectedScheduleId) void loadShifts(selectedScheduleId); });
 </script>
 <svelte:head><title>{data.data.name} | WebGuard</title></svelte:head>
 <main class="mx-auto w-[min(70rem,calc(100%_-_2rem))] py-6 sm:py-12">
  <ActionLink variant="link" class="min-h-0 border-0 p-0 font-bold" href="/teams">← Teams</ActionLink>
  <header class="mt-5 mb-8 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between"><div><p class="m-0 text-sm font-semibold text-wg-text-muted">Collaboration</p><h1 class="mt-2 text-[clamp(2rem,6vw,3rem)] leading-[1.1] font-bold">{data.data.name}</h1><p class="mt-3 text-wg-text-muted">{data.data.description ?? "No description provided."} · {formatNumber(data.data.monitoring_count)} monitorings</p></div>{#if data.data.can_manage}<div class="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:gap-3"><Button variant="secondary" onclick={() => editOpen = true}>Edit team</Button><Button onclick={() => inviteOpen = true}>Invite member</Button><Button variant="danger" onclick={() => deleteOpen = true}>Delete team</Button></div>{/if}</header>
+ <section class="mb-8 grid gap-5" aria-labelledby="on-call-heading">
+  <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+   <div><h2 id="on-call-heading" class="text-xl font-bold">On-call schedules</h2><p class="mt-1 text-sm text-wg-text-muted">Rotations, coverage gaps and the next two weeks for this team.</p></div>
+   {#if data.data.can_manage}<Button onclick={() => openScheduleEditor()}>Create schedule</Button>{/if}
+  </div>
+  {#if schedules.length === 0}
+   <Card title="No on-call schedule" description="Create a rotation so incidents can reach the right team member.">{#if data.data.can_manage}<Button onclick={() => openScheduleEditor()}>Create schedule</Button>{:else}<p class="text-sm text-wg-text-muted">Ask a team administrator to create the first schedule.</p>{/if}</Card>
+  {:else}
+   <div class="grid gap-4 lg:grid-cols-[minmax(15rem,0.7fr)_minmax(0,1.3fr)]">
+    <Card title="Schedules" description="Select a schedule to inspect its upcoming shifts.">
+     <div class="grid gap-2">
+      {#each schedules as schedule (schedule.id)}
+       <div class={`rounded-xl border p-3 ${schedule.id === selectedScheduleId ? "border-wg-accent bg-wg-surface-muted" : "border-wg-border"}`}>
+        <div class="flex items-start justify-between gap-3">
+         <button type="button" class="min-w-0 flex-1 text-left focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wg-focus" aria-current={schedule.id === selectedScheduleId ? "true" : undefined} onclick={() => { selectedScheduleId = schedule.id; void loadShifts(schedule.id); }}>
+          <span class="block truncate font-bold">{schedule.name}</span><span class="mt-1 block text-xs text-wg-text-muted">{schedule.timezone} · {formatNumber(schedule.layers.length)} {text("layers")}</span>
+         </button>
+         {#if data.data.can_manage}<Button variant="quiet" class="min-h-9 px-2" type="button" onclick={() => openScheduleEditor(schedule)}>Edit</Button>{/if}
+        </div>
+        {#if schedule.coverage_warning}
+         <div class="mt-3 rounded-lg border border-wg-danger/40 bg-wg-danger/5 p-3 text-sm" role="status">
+          <p class="font-semibold">Coverage needs review</p>
+          {#if schedule.needs_review}<p class="mt-1 text-wg-text-muted">This schedule was changed and should be checked.</p>{/if}
+          {#each schedule.coverage_gaps as gap (`${gap.starts_at}-${gap.ends_at}`)}<p class="mt-1 text-wg-text-muted">{formatDateTime(gap.starts_at, text("Not available"))} – {formatDateTime(gap.ends_at, text("Not available"))}</p>{/each}
+         </div>
+        {/if}
+       </div>
+      {/each}
+     </div>
+    </Card>
+    {#if selectedSchedule}
+     <Card title="Next 14 days" description={text("Upcoming shifts · :schedule").replace(":schedule", selectedSchedule.name)}>
+      {#if selectedSchedule.can_manage}<div class="mb-4 flex justify-end"><Button variant="secondary" type="button" onclick={openOverride}>Temporary takeover</Button></div>{/if}
+      {#if previewError}<p class="mb-3 text-sm text-wg-danger" role="alert">{previewError}</p>{/if}
+      {#if upcomingShifts.length === 0}<p class="text-sm text-wg-text-muted">No shifts are scheduled in the next 14 days.</p>
+      {:else}<ol class="grid gap-2 p-0">{#each upcomingShifts as shift (`${shift.user_id}-${shift.starts_at}`)}<li class="flex flex-col gap-1 rounded-xl border border-wg-border p-3 sm:flex-row sm:items-center sm:justify-between"><span class="font-semibold">{shift.user_name}</span><span class="text-sm text-wg-text-muted">{formatDateTime(shift.starts_at, text("Not available"))} – {formatDateTime(shift.ends_at, text("Not available"))}</span></li>{/each}</ol>{/if}
+     </Card>
+    {/if}
+   </div>
+  {/if}
+ </section>
+ <section class="mb-8 grid gap-5" aria-labelledby="escalation-policy-heading">
+  <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+   <div><h2 id="escalation-policy-heading" class="text-xl font-bold">Escalation policies</h2><p class="mt-1 text-sm text-wg-text-muted">Choose who is paged, in order, and preview the targets at a given minute.</p></div>
+   {#if data.data.can_manage}<Button onclick={() => openPolicyEditor()}>Create policy</Button>{/if}
+  </div>
+  {#if policyOptionsError}<Alert.Root variant="destructive" role="alert"><Alert.Description>{policyOptionsError}</Alert.Description></Alert.Root>{/if}
+  {#if policies.length === 0}<Card title="No escalation policies" description="Create a policy to define how incidents move from one target to the next.">{#if data.data.can_manage}<Button onclick={() => openPolicyEditor()}>Create policy</Button>{/if}</Card>
+  {:else}
+   <div class="grid gap-4 lg:grid-cols-[minmax(15rem,0.7fr)_minmax(0,1.3fr)]">
+    <Card title="Policies" description="Steps run in order; delays are cumulative.">
+     <div class="grid gap-2">{#each policies as policy (policy.id)}
+      <article class={`rounded-xl border p-3 ${policy.id === previewPolicyId ? "border-wg-accent bg-wg-surface-muted" : "border-wg-border"}`}>
+       <div class="flex items-start justify-between gap-3"><div class="min-w-0"><h3 class="truncate font-bold">{policy.name}</h3><p class="mt-1 text-xs text-wg-text-muted">{formatNumber(policy.steps.length)} {text("steps")} · {text("repeats :count times").replace(":count", formatNumber(policy.repeat_count))}</p></div>{#if data.data.can_manage}<Button variant="quiet" class="min-h-9 px-2" type="button" onclick={() => openPolicyEditor(policy)}>Edit</Button>{/if}</div>
+       <ol class="mt-3 grid gap-1 pl-5 text-sm text-wg-text-muted">{#each policy.steps as step, index (`${step.id ?? policy.id}-${index}`)}<li>{formatNumber(index + 1)}. {formatNumber(step.delay_minutes)} min · {step.target_type === "user" ? step.target_user?.name ?? text("Team member") : step.target_type === "on_call" ? step.target_schedule?.name ?? text("On-call schedule") : step.target_type === "team_admins" ? text("Team administrators") : `${text("Team channel")}: ${step.channel ?? ""}`}</li>{/each}</ol>
+      </article>
+     {/each}</div>
+    </Card>
+    <Card title="Dry-run preview" description="See which targets would be paged by a selected minute.">
+     <form class="grid gap-4 sm:grid-cols-[minmax(0,1fr)_10rem_auto] sm:items-end" onsubmit={(event) => { event.preventDefault(); void runPolicyPreview(); }}>
+      <Field label="Escalation policy" required><Select options={policies.map((policy) => ({ value: policy.id, label: policy.name }))} bind:value={previewPolicyId} placeholder="Select a policy" required /></Field>
+      <Field label="At minute" required><Input type="number" min="0" max="10080" bind:value={previewMinute} required /></Field>
+      <Button type="submit" loading={previewLoading}>Preview</Button>
+     </form>
+     {#if policyPreviewError}<p class="mt-4 text-sm text-wg-danger" role="alert">{policyPreviewError}</p>{/if}
+     {#if preview}
+      {#if preview.pages.length === 0}<p class="mt-4 text-sm text-wg-text-muted">No one would be paged by minute {formatNumber(preview.minute)}.</p>
+      {:else}<ol class="mt-4 grid gap-2 p-0">{#each preview.pages as pageResult (`${pageResult.step}-${pageResult.minute}`)}<li class="rounded-xl border border-wg-border p-3"><p class="font-semibold">{text("Minute :minute · Step :step").replace(":minute", formatNumber(pageResult.minute)).replace(":step", formatNumber(pageResult.step))} · {pageResult.target_type === "on_call" ? text("On-call schedule") : pageResult.target_type === "user" ? text("Team member") : pageResult.target_type === "team_admins" ? text("Team administrators") : text("Team channel")}</p>{#if pageResult.channel}<p class="mt-1 text-sm text-wg-text-muted">{text("Channel")}: {pageResult.channel}</p>{/if}{#if pageResult.users.length > 0}<p class="mt-1 text-sm text-wg-text-muted">{pageResult.users.map((user) => user.name).join(", ")}</p>{:else}<p class="mt-1 text-sm text-wg-text-muted">No recipients resolved.</p>{/if}{#if pageResult.fallback}<p class="mt-1 text-sm font-medium text-wg-danger">Team administrator fallback would be used.</p>{/if}</li>{/each}</ol>{/if}
+     {/if}
+    </Card>
+   </div>
+  {/if}
+ </section>
  <div class="grid gap-6 lg:grid-cols-[1fr_0.8fr]"><Card title="Members" description="Roles determine who can manage this team."><CardSurface variant="inset" class="divide-y divide-wg-border rounded-xl border border-wg-border bg-transparent shadow-none">{#each data.data.members as member (member.id)}<article class="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between"><div><p class="font-bold">{member.name}</p><p class="text-sm text-wg-text-muted">{member.email} · {member.role}</p></div>{#if data.data.can_manage}<div class="flex gap-2"><MutationForm action={`/api/teams/${data.data.id}/members/${member.id}`} method="PATCH" submitLabel={member.role === "admin" ? "Make member" : "Make admin"} onSuccess={reload}><Input name="role" type="hidden" value={member.role === "admin" ? "member" : "admin"} /></MutationForm><MutationForm action={`/api/teams/${data.data.id}/members/${member.id}`} method="DELETE" submitLabel="Remove" onSuccess={reload} /></div>{/if}</article>{/each}</CardSurface></Card>
  <div class="grid gap-6">{#if data.data.can_manage}<Card title="Pending invitations" description="Invitation links remain valid for seven days.">{#if data.data.invitations.length === 0}<EmptyDescription class="text-sm text-wg-text-muted">No pending invitations.</EmptyDescription>{:else}<div class="grid gap-3">{#each data.data.invitations as invitation (invitation.id)}<CardSurface variant="inset" class="flex items-center justify-between gap-3 rounded-xl border border-wg-border bg-transparent p-3 shadow-none"><span class="text-sm">{invitation.email} · {invitation.role}</span><MutationForm action={`/api/teams/${data.data.id}/invitations/${invitation.id}`} method="DELETE" submitLabel="Revoke" onSuccess={reload} /></CardSurface>{/each}</div>{/if}</Card>{/if}<Card title="Leave team" description="You can leave unless you are the last administrator."><Button variant="danger" onclick={() => leaveOpen = true}>Leave team</Button></Card></div></div>
 </main>
+<Dialog bind:open={scheduleEditorOpen} title={editingScheduleId ? "Edit on-call schedule" : "Create on-call schedule"} description="Set the rotation, handoff and team members for this schedule." size="wide">
+ <form class="grid gap-5" onsubmit={saveSchedule} aria-busy={savingSchedule}>
+  <div class="grid gap-4 sm:grid-cols-2"><Field label="Schedule name" required><Input bind:value={scheduleName} required maxlength="120" /></Field><Field label="Timezone" hint="Use an IANA timezone such as Europe/Berlin." required><Input bind:value={scheduleTimezone} required placeholder="Europe/Berlin" /></Field></div>
+  {#each scheduleLayers as layer, index (index)}
+    <section class="grid gap-4 rounded-xl border border-wg-border p-4" aria-label={text("Layer :number").replace(":number", String(index + 1))}>
+    <div class="flex items-center justify-between gap-3"><h3 class="font-bold">{text("Layer :number").replace(":number", String(index + 1))}</h3>{#if scheduleLayers.length > 1}<Button variant="quiet" type="button" onclick={() => scheduleLayers = scheduleLayers.filter((_, layerIndex) => layerIndex !== index)}>Remove layer</Button>{/if}</div>
+    <div class="grid gap-4 sm:grid-cols-2"><Field label="Layer name" required><Input value={layer.name} oninput={(event) => updateLayer(index, { name: event.currentTarget.value })} required maxlength="120" /></Field><Field label="Rotation" required><Select value={layer.rotation_type} onchange={(event) => updateLayer(index, { rotation_type: event.currentTarget.value as ScheduleLayerInput["rotation_type"] })}><option value="daily">Daily</option><option value="weekly">Weekly</option><option value="custom">Custom days</option></Select></Field></div>
+    {#if layer.rotation_type === "custom"}<Field label="Rotation length in days" required><Input type="number" min="1" max="365" value={layer.rotation_days ?? 7} oninput={(event) => updateLayer(index, { rotation_days: Number(event.currentTarget.value) })} required /></Field>{/if}
+    <div class="grid gap-4 sm:grid-cols-2"><Field label="Handoff time" required><Input type="time" value={layer.handoff_time} oninput={(event) => updateLayer(index, { handoff_time: event.currentTarget.value })} required /></Field><Field label="Rotation starts" required><Input type="date" value={layer.start_date} oninput={(event) => updateLayer(index, { start_date: event.currentTarget.value })} required /></Field></div>
+    <Field label="Active weekdays" hint="Leave empty to cover every day."><Select options={daysOfWeek} multiple bind:value={layer.weekdays} placeholder="Every day" /></Field>
+    <div class="grid gap-4 sm:grid-cols-2"><Field label="Daily window starts"><Input type="time" value={layer.starts_at} oninput={(event) => updateLayer(index, { starts_at: event.currentTarget.value })} /></Field><Field label="Daily window ends"><Input type="time" value={layer.ends_at} oninput={(event) => updateLayer(index, { ends_at: event.currentTarget.value })} /></Field></div>
+    <Field label="Participants" hint="Participants rotate in the selected order." required><Select options={data.data.members.map((member) => ({ value: member.user_id, label: member.name }))} multiple searchable bind:value={layer.participants} placeholder="Select team members" searchPlaceholder="Search team members" noOptionsLabel="No team members available." noResultsLabel="No matching members found." /></Field>
+   </section>
+  {/each}
+  <Button variant="secondary" type="button" onclick={() => scheduleLayers = [...scheduleLayers, { ...emptyLayer(), name: `Layer ${scheduleLayers.length + 1}` }]}>Add layer</Button>
+  {#if scheduleError}<p class="text-sm text-wg-danger" role="alert">{scheduleError}</p>{/if}
+  <div class="flex justify-end gap-3"><Button variant="secondary" type="button" onclick={() => scheduleEditorOpen = false}>Cancel</Button><Button type="submit" loading={savingSchedule}>{editingScheduleId ? "Save schedule" : "Create schedule"}</Button></div>
+ </form>
+</Dialog>
+<Dialog bind:open={overrideOpen} title="Temporary takeover" description="Assign the selected team member to cover this time window.">
+ <form class="grid gap-4" onsubmit={saveOverride} aria-busy={savingOverride}>
+  <Field label="Team member" required><Select options={data.data.members.map((member) => ({ value: member.user_id, label: member.name }))} bind:value={overrideUserId} placeholder="Select a team member" required /></Field>
+  <Field label="Starts at" required><Input type="datetime-local" bind:value={overrideStartsAt} required /></Field>
+  <Field label="Ends at" required><Input type="datetime-local" bind:value={overrideEndsAt} required /></Field>
+  {#if overrideError}<p class="text-sm text-wg-danger" role="alert">{overrideError}</p>{/if}
+  <div class="flex justify-end gap-3"><Button variant="secondary" type="button" onclick={() => overrideOpen = false}>Cancel</Button><Button type="submit" loading={savingOverride}>Assign temporary coverage</Button></div>
+ </form>
+</Dialog>
+<Dialog bind:open={policyEditorOpen} title={editingPolicyId ? "Edit escalation policy" : "Create escalation policy"} description="Set the ordered targets, delays and repeat count." size="wide">
+ <form class="grid gap-5" onsubmit={savePolicy} aria-busy={savingPolicy}>
+  <div class="grid gap-4 sm:grid-cols-2"><Field label="Policy name" required><Input bind:value={policyName} required maxlength="120" /></Field><Field label="Repeat count" hint="The steps run once, then repeat this many times." required><Input type="number" min="0" max="100" bind:value={policyRepeatCount} required /></Field></div>
+  {#each policySteps as step, index (`policy-step-${index}`)}
+   <section class="grid gap-4 rounded-xl border border-wg-border p-4" aria-label={text("Step :number").replace(":number", String(index + 1))}>
+    <div class="flex items-center justify-between gap-3"><h3 class="font-bold">{text("Step :number").replace(":number", String(index + 1))}</h3>{#if policySteps.length > 1}<Button variant="quiet" type="button" onclick={() => policySteps = policySteps.filter((_, stepIndex) => stepIndex !== index)}>Remove step</Button>{/if}</div>
+    <div class="grid gap-4 sm:grid-cols-2"><Field label="Delay in minutes" required><Input type="number" min="0" max="10080" value={step.delay_minutes} oninput={(event) => updatePolicyStep(index, { delay_minutes: Number(event.currentTarget.value) })} required /></Field><Field label="Target type" required><Select value={step.target_type} onchange={(event) => updatePolicyStep(index, { target_type: event.currentTarget.value as EscalationStepInput["target_type"] })}><option value="on_call">On-call schedule</option><option value="user">Team member</option><option value="team_admins">Team administrators</option><option value="team_channel">Team channel</option></Select></Field></div>
+    {#if step.target_type === "user"}<Field label="Team member" required><Select options={data.data.members.map((member) => ({ value: member.user_id, label: member.name }))} bind:value={step.target_user_id} placeholder="Select a team member" required /></Field>
+    {:else if step.target_type === "on_call"}<Field label="On-call schedule" required><Select options={schedules.map((schedule) => ({ value: schedule.id, label: schedule.name }))} bind:value={step.target_schedule_id} placeholder="Select a schedule" required /></Field>
+    {:else if step.target_type === "team_channel"}<Field label="Notification channel" required><Select options={channelOptions} bind:value={step.channel} required /></Field>{/if}
+   </section>
+  {/each}
+  <Button variant="secondary" type="button" onclick={() => policySteps = [...policySteps, emptyEscalationStep()]}>Add step</Button>
+  {#if policyError}<p class="text-sm text-wg-danger" role="alert">{policyError}</p>{/if}
+  <div class="flex justify-end gap-3"><Button variant="secondary" type="button" onclick={() => policyEditorOpen = false}>Cancel</Button><Button type="submit" loading={savingPolicy}>{editingPolicyId ? "Save policy" : "Create policy"}</Button></div>
+ </form>
+</Dialog>
 <Dialog bind:open={editOpen} title="Edit team" description="Update the information shown to all team members."><MutationForm action={`/api/teams/${data.data.id}`} method="PATCH" submitLabel="Save team" successMessage="Team updated." onSuccess={reload}><Field label="Name" required><Input name="name" value={data.data.name} /></Field><Field label="Description"><Textarea class="min-h-28" name="description" value={data.data.description ?? ""} /></Field></MutationForm></Dialog>
 <Dialog bind:open={inviteOpen} title="Invite member" description="The recipient receives a signed email invitation."><MutationForm action={`/api/teams/${data.data.id}/invitations`} submitLabel="Send invitation" successMessage="Invitation sent." onSuccess={reload}><Field label="Email" required><Input name="email" type="email" /></Field><Field label="Role"><Select name="role"><option value="member">Member</option><option value="admin">Admin</option></Select></Field></MutationForm></Dialog>
 <Dialog bind:open={leaveOpen} title="Leave team" description="You will lose access to team monitorings."><MutationForm action={`/api/teams/${data.data.id}/leave`} method="DELETE" submitLabel="Leave team" onSuccess={() => window.location.assign("/teams")} /></Dialog>
