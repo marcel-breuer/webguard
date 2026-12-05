@@ -34,13 +34,13 @@ class CiWorkflowRedisExtensionTest extends TestCase
         );
     }
 
-    public function test_quality_job_was_removed_from_ci(): void
+    public function test_ci_runs_backend_tests_without_a_browser_job(): void
     {
         $workflowConfig = Yaml::parseFile(base_path('.github/workflows/ci.yml'));
 
         $this->assertArrayNotHasKey('quality', $workflowConfig['jobs'] ?? []);
         $this->assertArrayHasKey('tests', $workflowConfig['jobs'] ?? []);
-        $this->assertArrayHasKey('browser', $workflowConfig['jobs'] ?? []);
+        $this->assertArrayNotHasKey('browser', $workflowConfig['jobs'] ?? []);
     }
 
     public function test_ci_separates_quality_tests_and_coverage_workflows(): void
@@ -106,25 +106,13 @@ class CiWorkflowRedisExtensionTest extends TestCase
         $this->assertStringContainsString('frontend/src/*', $scopeScript);
     }
 
-    public function test_quality_job_installs_pint_formatter_dependencies_from_the_locked_workspace(): void
+    public function test_browser_suite_is_not_part_of_ci(): void
     {
         $workflow = (string) file_get_contents(base_path('.github/workflows/ci.yml'));
-        $packageConfig = json_decode((string) file_get_contents(base_path('package.json')), true, 512, JSON_THROW_ON_ERROR);
+        $config = \Symfony\Component\Yaml\Yaml::parse($workflow);
 
-        $this->assertStringContainsString('Install Bun workspace dependencies', $workflow);
-        $this->assertStringContainsString('bun install --frozen-lockfile', $workflow);
-        $this->assertArrayHasKey('prettier', $packageConfig['devDependencies'] ?? []);
-        $this->assertArrayHasKey('prettier-plugin-blade', $packageConfig['devDependencies'] ?? []);
-        $this->assertArrayHasKey('prettier-plugin-tailwindcss', $packageConfig['devDependencies'] ?? []);
-        $this->assertSame('1.65.1', $packageConfig['devDependencies']['playwright'] ?? null);
-    }
-
-    public function test_topology_job_installs_its_locked_playwright_dependency(): void
-    {
-        $workflow = (string) file_get_contents(base_path('.github/workflows/ci.yml'));
-
-        $this->assertStringContainsString('Install topology smoke dependencies', $workflow);
-        $this->assertStringContainsString('bun install --frozen-lockfile', $workflow);
+        $this->assertArrayNotHasKey('browser', $config['jobs'] ?? []);
+        $this->assertStringNotContainsString('test:browser', $workflow);
     }
 
     public function test_captcha_uses_the_supported_intervention_image_v4_dependency(): void

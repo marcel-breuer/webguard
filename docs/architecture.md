@@ -27,7 +27,7 @@ The controlled release and rollback procedure is documented in the
 - **API authentication:** Laravel Sanctum
 - **API documentation:** Scribe
 - **Cache and queue:** Redis powers high-performance caching and queue-backed asynchronous monitoring tasks.
-- **Testing:** Pest and the Pest Browser Plugin
+- **Testing:** Pest unit and feature suites
 
 ## Frontend
 
