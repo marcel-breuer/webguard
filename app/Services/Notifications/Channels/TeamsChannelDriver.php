@@ -68,6 +68,10 @@ class TeamsChannelDriver implements NotificationChannelDriver
             ];
         }
 
+        $acknowledgementUrl = $notificationPayload->eventType->value === 'incident'
+            ? data_get($notificationPayload->meta, 'acknowledgement_url')
+            : null;
+
         return [
             'type' => 'message',
             'attachments' => [[
@@ -102,6 +106,11 @@ class TeamsChannelDriver implements NotificationChannelDriver
                             'wrap' => true,
                         ],
                     ],
+                    'actions' => is_string($acknowledgementUrl) ? [[
+                        'type' => 'Action.OpenUrl',
+                        'title' => 'Acknowledge incident',
+                        'url' => $acknowledgementUrl,
+                    ]] : [],
                 ],
             ]],
         ];

@@ -99,7 +99,7 @@ class RegionalConsensusIncidentTest extends TestCase
         $monitoringNotification = MonitoringNotification::query()->where('monitoring_id', $monitoring->id)->sole();
 
         $this->assertNull($incident->consensus_snapshot);
-        $this->assertNull($monitoringNotification->metadata);
+        $this->assertSame(['incident_id' => $incident->id], $monitoringNotification->metadata);
     }
 
     private function storeResponse(

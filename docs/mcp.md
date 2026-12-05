@@ -6,6 +6,8 @@ and agents can monitor and operate WebGuard on a user's behalf. It is a thin lay
 so validation, ownership checks, role checks, package limits, and rate limits are exactly those of the
 UI and the REST API. The MCP layer adds no business logic and no privilege of its own.
 
+Incident acknowledgement state and signed alert confirmation links are available through the web alert flow. This release adds no MCP acknowledgement tool; that action is planned for #1167 and will use the shared incident domain action.
+
 - Endpoint: `POST <APP_URL>/api/mcp` (MCP Streamable HTTP transport).
 - Authentication: `Authorization: Bearer <WebGuard API key>`.
 - Protocol revision: 2025-11-25 (the SDK negotiates older revisions).

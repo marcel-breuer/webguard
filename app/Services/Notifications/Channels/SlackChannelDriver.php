@@ -30,10 +30,18 @@ class SlackChannelDriver implements NotificationChannelDriver
     public function send(NotificationPayload $notificationPayload, array $config): void
     {
         $webhookUrl = (string) ($config['webhook_url'] ?? '');
+        $acknowledgementUrl = $notificationPayload->eventType->value === 'incident'
+            ? data_get($notificationPayload->meta, 'acknowledgement_url')
+            : null;
+        $payload = $notificationPayload->toArray();
+        if ($acknowledgementUrl === null) {
+            unset($payload['meta']['acknowledgement_url']);
+        }
 
         $response = PubliclyRoutableUrl::post($webhookUrl, [
-            'text' => $notificationPayload->title . "\n" . $notificationPayload->message,
-            'payload' => $notificationPayload->toArray(),
+            'text' => $notificationPayload->title . "\n" . $notificationPayload->message
+                . (is_string($acknowledgementUrl) ? "\nAcknowledge: " . $acknowledgementUrl : ''),
+            'payload' => $payload,
         ]);
 
         if (! $response->successful()) {

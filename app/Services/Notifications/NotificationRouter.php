@@ -82,7 +82,10 @@ class NotificationRouter
             }
 
             try {
-                $driver->send($notificationPayload, $config);
+                $channelPayload = in_array($channel, ['email', 'slack', 'teams', 'telegram', 'discord'], true)
+                    ? $notificationPayload
+                    : $this->withoutAcknowledgementLink($notificationPayload);
+                $driver->send($channelPayload, $config);
                 $this->logDelivery(
                     $user,
                     $notificationPayload,
@@ -93,11 +96,18 @@ class NotificationRouter
                 );
                 $hasSuccess = true;
             } catch (Throwable $throwable) {
+                $errorMessage = $throwable->getMessage();
+                $acknowledgementUrl = $notificationPayload->meta['acknowledgement_url'] ?? null;
+
+                if (is_string($acknowledgementUrl) && $acknowledgementUrl !== '') {
+                    $errorMessage = str_replace($acknowledgementUrl, '[redacted]', $errorMessage);
+                }
+
                 Log::error('Notification delivery failed.', [
                     'channel' => $channel,
                     'user_id' => $user->id,
                     'event_type' => $notificationPayload->eventType->value,
-                    'exception' => $throwable->getMessage(),
+                    'exception' => $errorMessage,
                 ]);
                 $this->logDelivery(
                     $user,
@@ -105,7 +115,7 @@ class NotificationRouter
                     $channel,
                     NotificationDeliveryStatus::FAILED,
                     $monitoringNotificationId,
-                    $throwable->getMessage()
+                    $errorMessage
                 );
             }
         }
@@ -165,15 +175,36 @@ class NotificationRouter
         ?string $errorMessage = null,
         ?CarbonInterface $sentAt = null
     ): void {
+        $payload = $notificationPayload->toArray();
+        unset($payload['meta']['acknowledgement_url']);
+
         NotificationChannelDelivery::query()->create([
             'user_id' => $user->id,
             'monitoring_notification_id' => $monitoringNotificationId,
             'channel' => $channel,
             'event_type' => $notificationPayload->eventType->value,
             'status' => $notificationDeliveryStatus,
-            'payload' => $notificationPayload->toArray(),
+            'payload' => $payload,
             'error_message' => $errorMessage,
             'sent_at' => $sentAt,
         ]);
+    }
+
+    private function withoutAcknowledgementLink(NotificationPayload $payload): NotificationPayload
+    {
+        $meta = $payload->meta;
+        unset($meta['acknowledgement_url']);
+
+        return new NotificationPayload(
+            eventType: $payload->eventType,
+            title: $payload->title,
+            message: $payload->message,
+            severity: $payload->severity,
+            monitoringId: $payload->monitoringId,
+            monitoringName: $payload->monitoringName,
+            monitoringTarget: $payload->monitoringTarget,
+            occurredAt: $payload->occurredAt,
+            meta: $meta,
+        );
     }
 }

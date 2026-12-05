@@ -229,6 +229,8 @@ scoped key ability that is required; `unscoped` routes need a browser session or
 
 #### `incidents`
 
+Incident acknowledgement state and recipient-scoped signed confirmation links are provided by the web alert flow. This release adds no REST acknowledgement endpoint; that API action is planned for #1167 and will use the shared incident domain action.
+
 | Method | Path | Ability | Operation |
 | --- | --- | --- | --- |
 | `GET` | `/api/incidents/analytics` | `management:read` | `app.incidents.analytics` |

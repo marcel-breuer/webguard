@@ -25,12 +25,6 @@ parameters:
 			path: app/Console/Commands/Notifications/DispatchStatusChangeNotificationsCommand.php
 
 		-
-			message: '#^Parameter \#3 \$selectedChannels of method App\\Services\\Notifications\\NotificationRouter\:\:dispatch\(\) expects list\<string\>\|null, array\|null given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Console/Commands/Notifications/DispatchStatusChangeNotificationsCommand.php
-
-		-
 			message: '#^Parameter \$occurredAt of class App\\Services\\Notifications\\NotificationPayload constructor expects Carbon\\CarbonInterface, Carbon\\Carbon\|null given\.$#'
 			identifier: argument.type
 			count: 1

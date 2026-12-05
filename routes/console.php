@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Illuminate\Support\Facades\Schedule;
 
 Schedule::command('webguard:report-operational-metrics')->everyMinute()->withoutOverlapping();
+Schedule::command('notifications:dispatch-incident-repeats')->everyMinute()->withoutOverlapping();
 
 /**
  * =================================================================

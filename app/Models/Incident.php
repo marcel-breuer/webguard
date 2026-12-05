@@ -27,6 +27,8 @@ use Illuminate\Support\Carbon;
  * @property string $monitoring_id
  * @property Carbon $down_at
  * @property Carbon|null $up_at
+ * @property Carbon|null $acknowledged_at
+ * @property string|null $acknowledged_by
  * @property IncidentType|null $incident_type
  * @property IncidentSeverity|null $severity
  * @property IncidentCustomerImpact|null $customer_impact
@@ -52,6 +54,8 @@ use Illuminate\Support\Carbon;
     'contributing_category',
     'down_at',
     'up_at',
+    'acknowledged_at',
+    'acknowledged_by',
 
 ])]
 class Incident extends Model
@@ -69,6 +73,14 @@ class Incident extends Model
     public function monitoring(): BelongsTo
     {
         return $this->belongsTo(Monitoring::class);
+    }
+
+    /**
+     * @return BelongsTo<User, $this>
+     */
+    public function acknowledgedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'acknowledged_by');
     }
 
     /**
@@ -116,6 +128,7 @@ class Incident extends Model
             'contributing_category' => IncidentContributingCategory::class,
             'down_at' => 'datetime',
             'up_at' => 'datetime',
+            'acknowledged_at' => 'datetime',
             'created_at' => 'datetime',
             'updated_at' => 'datetime',
         ];
