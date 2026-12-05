@@ -273,7 +273,7 @@ jobs:
     - name: Run browser tests
       env:
         XDEBUG_MODE: off
-      run: timeout --signal=TERM 90s ./vendor/bin/pest tests/Browser/OnCallWorkspaceTest.php --filter='assigns a team escalation policy from the monitoring form'
+      run: composer test:browser
 
     - name: Upload browser failure artifacts
       if: failure()
