@@ -29,6 +29,7 @@ class MonitoringOverviewService
     public function __construct(
         private readonly MonitoringOverviewQuery $monitoringOverviewQuery,
         private readonly MonitoringStateResolver $monitoringStateResolver,
+        private readonly OperationsOverviewCache $operationsOverviewCache,
     ) {}
 
     /**
@@ -86,7 +87,7 @@ class MonitoringOverviewService
             $statuses,
         );
         $overallState = $this->overallState($summary);
-        $serviceReadModels = $monitorings->forPage(max(1, $servicePage), 10)->map(
+        $serviceReadModels = $monitorings->map(
             fn (Monitoring $monitoring): MonitoringServiceReadModel => MonitoringServiceReadModel::fromMonitoring(
                 $monitoring,
                 (string) $statuses->get($monitoring->getKey(), MonitoringStatus::UNKNOWN->value),
@@ -94,8 +95,8 @@ class MonitoringOverviewService
         )->values();
         $serviceCount = $monitorings->count();
         $lastPage = max(1, (int) ceil($serviceCount / 10));
-        $firstItem = $serviceReadModels->isEmpty() ? null : (($servicePage - 1) * 10) + 1;
-        $lastItem = $serviceReadModels->isEmpty() ? null : min($servicePage * 10, $serviceCount);
+        $firstItem = $serviceCount === 0 ? null : ((max(1, $servicePage) - 1) * 10) + 1;
+        $lastItem = $serviceCount === 0 ? null : min(max(1, $servicePage) * 10, $serviceCount);
 
         return [
             'monitorings' => $monitorings,
@@ -122,7 +123,7 @@ class MonitoringOverviewService
                 ->latest()
                 ->limit(4)
                 ->get(),
-            'trend' => $this->trend($monitorings),
+            'trend' => $this->trend($user, $monitorings),
             'failedDeliveryCount' => $failedDeliveryCount,
             'recommendedAction' => $this->recommendedAction($summary, $failedDeliveryCount, $maintenanceMonitorings->isNotEmpty()),
             'canCreateMonitoring' => ! $user->isDemo()
@@ -263,7 +264,20 @@ class MonitoringOverviewService
      * @param  EloquentCollection<int, Monitoring>  $eloquentCollection
      * @return list<array{date:string,label:string,uptime_percentage:float|null,has_data:bool}>
      */
-    private function trend(EloquentCollection $eloquentCollection): array
+    private function trend(User $user, EloquentCollection $eloquentCollection): array
+    {
+        return $this->operationsOverviewCache->rememberTrend(
+            $user,
+            array_values(array_map('strval', $eloquentCollection->modelKeys())),
+            Date::today()->toDateString(),
+            fn (): array => $this->buildTrend($eloquentCollection),
+        );
+    }
+
+    /** @param EloquentCollection<int, Monitoring> $eloquentCollection
+     * @return list<array{date:string,label:string,uptime_percentage:float|null,has_data:bool}>
+     */
+    private function buildTrend(EloquentCollection $eloquentCollection): array
     {
         $dates = collect(range(6, 0))->map(fn (int $days): Carbon => Date::now()->subDays($days)->startOfDay());
         /** @var Carbon $firstDate */
@@ -288,7 +302,7 @@ class MonitoringOverviewService
             ? ['uptime_minutes' => 0, 'downtime_minutes' => 0, 'unknown_minutes' => 0]
             : $this->liveTodayTrend($eloquentCollection, $today, Date::now());
 
-        return $dates->map(function (Carbon $date) use ($dailyResults, $liveToday, $today): array {
+        $trend = $dates->map(function (Carbon $date) use ($dailyResults, $liveToday, $today): array {
             $rows = $dailyResults->get($date->toDateString(), collect());
             $uptimeMinutes = (int) $rows->sum('uptime_minutes');
             $downtimeMinutes = (int) $rows->sum('downtime_minutes');
@@ -309,6 +323,9 @@ class MonitoringOverviewService
                 'has_data' => $trackedMinutes > 0,
             ];
         })->values()->all();
+
+        /** @var list<array{date:string,label:string,uptime_percentage:float|null,has_data:bool}> $trend */
+        return $trend;
     }
 
     /**

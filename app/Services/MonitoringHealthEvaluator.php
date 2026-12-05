@@ -27,6 +27,51 @@ final class MonitoringHealthEvaluator
      * @param  array<string, mixed>|null  $serverHealthMetrics
      * @param  array<string, mixed>|null  $vitalValues
      */
+    public function memoKey(
+        Monitoring $monitoring,
+        ?MonitoringStatus $monitoringStatus,
+        ?int $httpStatusCode,
+        ?array $serverHealthMetrics,
+        ?array $vitalValues,
+    ): string {
+        return serialize(match ($monitoring->type) {
+            MonitoringType::HTTP, MonitoringType::KEYWORD => [
+                $monitoring->type->value,
+                $monitoringStatus?->value,
+                $httpStatusCode,
+                ($vitalValues['transport_succeeded'] ?? null) === false,
+            ],
+            MonitoringType::PING, MonitoringType::PORT => [
+                $monitoring->type->value,
+                $monitoringStatus?->value,
+                is_bool($vitalValues['connection_succeeded'] ?? null) ? $vitalValues['connection_succeeded'] : null,
+            ],
+            MonitoringType::DNS_RECORD => [
+                $monitoring->type->value,
+                $monitoringStatus?->value,
+                is_array($vitalValues['observed_values'] ?? null)
+                    ? array_map(static fn (mixed $value): string => mb_strtolower(mb_trim((string) $value)), $vitalValues['observed_values'])
+                    : null,
+            ],
+            MonitoringType::HEARTBEAT => [
+                $monitoring->type->value,
+                $monitoringStatus?->value,
+                ($vitalValues['heartbeat_received'] ?? null) === true,
+                ($vitalValues['heartbeat_overdue'] ?? null) === true,
+            ],
+            MonitoringType::SERVER_HEALTH => [
+                $monitoring->type->value,
+                $monitoringStatus?->value,
+                $serverHealthMetrics,
+            ],
+            default => [$monitoring->type->value, $monitoringStatus?->value],
+        });
+    }
+
+    /**
+     * @param  array<string, mixed>|null  $serverHealthMetrics
+     * @param  array<string, mixed>|null  $vitalValues
+     */
     public function availabilityFromValues(
         Monitoring $monitoring,
         ?MonitoringStatus $monitoringStatus,

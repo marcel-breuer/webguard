@@ -517,12 +517,6 @@ parameters:
 			path: app/Services/MonitoringOverviewService.php
 
 		-
-			message: '#^Method App\\Services\\MonitoringOverviewService\:\:trend\(\) should return list\<array\{date\: string, label\: string, uptime_percentage\: float\|null, has_data\: bool\}\> but returns array\<int, array\{date\: string, label\: string, uptime_percentage\: float\|null, has_data\: bool\}\>\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Services/MonitoringOverviewService.php
-
-		-
 			message: '#^Using nullsafe property access "\?\-\>monitoring_limit" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
 			identifier: nullsafe.neverNull
 			count: 1
