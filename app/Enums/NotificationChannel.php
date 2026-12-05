@@ -13,6 +13,8 @@ enum NotificationChannel: string
     case WEBHOOK = 'webhook';
     case MOBILE_PUSH = 'mobile_push';
     case EMAIL = 'email';
+    case SMS = 'sms';
+    case VOICE = 'voice';
 
     /**
      * @return array<int, string>

@@ -20,19 +20,21 @@ export interface NotificationSettings {
 }
 
 export async function load({ fetch }) {
-    const response = await fetch(
+    const [response, phoneResponse] = await Promise.all([fetch(
         "/api/profile/notification-settings",
         {
             headers: { Accept: "application/json" },
         },
-    );
+    ), fetch("/api/profile/phone-number", { headers: { Accept: "application/json" } })]);
 
     if (!response.ok) {
         error(response.status, "Notification settings could not be loaded.");
     }
 
+    if (!phoneResponse.ok) error(phoneResponse.status, "Phone settings could not be loaded.");
     return {
         settings: ((await response.json()) as ApiEnvelope<NotificationSettings>)
             .data,
+        phone: ((await phoneResponse.json()) as ApiEnvelope<{ verified: boolean; last_four: string | null }>).data,
     };
 }

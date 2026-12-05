@@ -12,8 +12,10 @@ use App\Services\Notifications\Channels\EmailChannelDriver;
 use App\Services\Notifications\Channels\MobilePushChannelDriver;
 use App\Services\Notifications\Channels\NotificationChannelDriver;
 use App\Services\Notifications\Channels\SlackChannelDriver;
+use App\Services\Notifications\Channels\SmsChannelDriver;
 use App\Services\Notifications\Channels\TeamsChannelDriver;
 use App\Services\Notifications\Channels\TelegramChannelDriver;
+use App\Services\Notifications\Channels\VoiceChannelDriver;
 use App\Services\Notifications\Channels\WebhookChannelDriver;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\Log;
@@ -33,7 +35,9 @@ class NotificationRouter
         TeamsChannelDriver $teamsChannelDriver,
         WebhookChannelDriver $webhookChannelDriver,
         MobilePushChannelDriver $mobilePushChannelDriver,
-        EmailChannelDriver $emailChannelDriver
+        EmailChannelDriver $emailChannelDriver,
+        SmsChannelDriver $smsChannelDriver,
+        VoiceChannelDriver $voiceChannelDriver
     ) {
         $this->drivers = [
             $slackChannelDriver->channel() => $slackChannelDriver,
@@ -43,6 +47,8 @@ class NotificationRouter
             $webhookChannelDriver->channel() => $webhookChannelDriver,
             $mobilePushChannelDriver->channel() => $mobilePushChannelDriver,
             $emailChannelDriver->channel() => $emailChannelDriver,
+            $smsChannelDriver->channel() => $smsChannelDriver,
+            $voiceChannelDriver->channel() => $voiceChannelDriver,
         ];
     }
 
@@ -96,10 +102,12 @@ class NotificationRouter
                 );
                 $hasSuccess = true;
             } catch (Throwable $throwable) {
-                $errorMessage = $throwable->getMessage();
+                $errorMessage = in_array($channel, ['sms', 'voice'], true)
+                    ? 'Phone notification delivery failed.'
+                    : $throwable->getMessage();
                 $acknowledgementUrl = $notificationPayload->meta['acknowledgement_url'] ?? null;
 
-                if (is_string($acknowledgementUrl) && $acknowledgementUrl !== '') {
+                if (! in_array($channel, ['sms', 'voice'], true) && is_string($acknowledgementUrl) && $acknowledgementUrl !== '') {
                     $errorMessage = str_replace($acknowledgementUrl, '[redacted]', $errorMessage);
                 }
 
@@ -175,7 +183,9 @@ class NotificationRouter
         ?string $errorMessage = null,
         ?CarbonInterface $sentAt = null
     ): void {
-        $payload = $notificationPayload->toArray();
+        $payload = in_array($channel, ['sms', 'voice'], true)
+            ? ['redacted' => true]
+            : $notificationPayload->toArray();
         unset($payload['meta']['acknowledgement_url']);
 
         NotificationChannelDelivery::query()->create([

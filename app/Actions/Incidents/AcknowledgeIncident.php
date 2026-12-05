@@ -18,14 +18,19 @@ final class AcknowledgeIncident
         return $this->setAcknowledged($incident, $user, true);
     }
 
+    public function executeForNotifiedTeamMember(Incident $incident, User $user): bool
+    {
+        return $this->setAcknowledged($incident, $user, true, allowTeamMember: true);
+    }
+
     public function unacknowledge(Incident $incident, User $user): bool
     {
         return $this->setAcknowledged($incident, $user, false);
     }
 
-    private function setAcknowledged(Incident $incident, User $user, bool $acknowledge): bool
+    private function setAcknowledged(Incident $incident, User $user, bool $acknowledge, bool $allowTeamMember = false): bool
     {
-        return DB::transaction(function () use ($incident, $user, $acknowledge): bool {
+        return DB::transaction(function () use ($incident, $user, $acknowledge, $allowTeamMember): bool {
             $incident = Incident::query()
                 ->whereKey((string) $incident->getKey())
                 ->lockForUpdate()
@@ -35,7 +40,9 @@ final class AcknowledgeIncident
                 ->withoutGlobalScopes()
                 ->findOrFail($incident->monitoring_id);
 
-            if (! $monitoring->isManageableBy($user)) {
+            $isNotifiedTeamMember = $allowTeamMember && $monitoring->team_id !== null
+                && $monitoring->team()->whereHas('memberships', fn ($query) => $query->where('user_id', $user->id))->exists();
+            if (! $monitoring->isManageableBy($user) && ! $isNotifiedTeamMember) {
                 throw new AuthorizationException();
             }
 

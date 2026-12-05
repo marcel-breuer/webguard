@@ -171,6 +171,10 @@ final class OpenApiSpecGenerator
             return 'First-party on-call schedule UI; REST API support follows in #1167.';
         }
 
+        if (str_starts_with($name, 'app.profile.phone-number.')) {
+            return 'First-party verified phone management; external API support is not part of this issue.';
+        }
+
         return $this->reasonFor($relative);
     }
 
