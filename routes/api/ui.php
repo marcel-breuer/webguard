@@ -21,6 +21,7 @@ use App\Http\Controllers\Api\Internal\Ui\MonitoringShowController;
 use App\Http\Controllers\Api\Internal\Ui\NotificationInboxController;
 use App\Http\Controllers\Api\Internal\Ui\NotificationSettingsController;
 use App\Http\Controllers\Api\Internal\Ui\OnboardingController;
+use App\Http\Controllers\Api\Internal\Ui\OnCallScheduleController;
 use App\Http\Controllers\Api\Internal\Ui\PasswordController;
 use App\Http\Controllers\Api\Internal\Ui\ProfileApiKeyController;
 use App\Http\Controllers\Api\Internal\Ui\ProfileController;
@@ -106,6 +107,19 @@ Route::middleware(MeasureInternalUiRequest::class)->group(function (): void {
         Route::get('/teams', TeamIndexController::class)->name('teams.index');
         Route::post('/teams', TeamStoreController::class)->name('teams.store');
         Route::get('/teams/{team}', [TeamWorkspaceController::class, 'show'])->name('teams.show');
+        Route::middleware('auth:web')->group(function (): void {
+            Route::get('/teams/{team}/on-call-schedules', [OnCallScheduleController::class, 'index'])->name('teams.on-call-schedules.index');
+            Route::post('/teams/{team}/on-call-schedules', [OnCallScheduleController::class, 'store'])->name('teams.on-call-schedules.store');
+            Route::get('/teams/{team}/on-call-schedules/{schedule}', [OnCallScheduleController::class, 'show'])->name('teams.on-call-schedules.show');
+            Route::patch('/teams/{team}/on-call-schedules/{schedule}', [OnCallScheduleController::class, 'update'])->name('teams.on-call-schedules.update');
+            Route::delete('/teams/{team}/on-call-schedules/{schedule}', [OnCallScheduleController::class, 'destroy'])->name('teams.on-call-schedules.destroy');
+            Route::get('/teams/{team}/on-call-schedules/{schedule}/current', [OnCallScheduleController::class, 'current'])->name('teams.on-call-schedules.current');
+            Route::get('/teams/{team}/on-call-schedules/{schedule}/shifts', [OnCallScheduleController::class, 'shifts'])->name('teams.on-call-schedules.shifts');
+            Route::post('/teams/{team}/on-call-schedules/{schedule}/overrides', [OnCallScheduleController::class, 'storeOverride'])->name('teams.on-call-schedules.overrides.store');
+            Route::delete('/teams/{team}/on-call-schedules/{schedule}/overrides/{override}', [OnCallScheduleController::class, 'destroyOverride'])->name('teams.on-call-schedules.overrides.destroy');
+            Route::get('/teams/{team}/my-shifts', [OnCallScheduleController::class, 'myShifts'])->name('teams.my-shifts');
+            Route::post('/teams/{team}/on-call-calendar-link', [OnCallScheduleController::class, 'calendarLink'])->name('teams.on-call-calendar-link');
+        });
         Route::get('/teams/{team}/members', [TeamWorkspaceController::class, 'show'])->name('teams.members.index');
         Route::get('/teams/{team}/invitations', [TeamWorkspaceController::class, 'show'])->name('teams.invitations.index');
         Route::patch('/teams/{team}', [TeamWorkspaceController::class, 'update'])->name('teams.update');

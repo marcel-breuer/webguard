@@ -8,6 +8,7 @@ use App\Enums\TeamRole;
 use App\Models\Monitoring;
 use App\Models\MonitoringNotificationPreference;
 use App\Models\MonitoringNotificationState;
+use App\Models\OnCallSchedule;
 use App\Models\Team;
 use App\Models\TeamMembership;
 use App\Models\User;
@@ -55,6 +56,11 @@ class TeamMembershipService
         if ($teamMembership->role === TeamRole::ADMIN) {
             $this->assertNotLastAdmin($teamMembership);
         }
+
+        OnCallSchedule::query()
+            ->where('team_id', $teamMembership->team_id)
+            ->whereHas('layers.participants', fn ($query) => $query->where('user_id', $teamMembership->user_id))
+            ->update(['needs_review' => true]);
 
         $this->deleteMemberMonitoringState($teamMembership);
         $teamMembership->delete();

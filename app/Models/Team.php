@@ -67,6 +67,14 @@ class Team extends Model
     }
 
     /**
+     * @return HasMany<OnCallSchedule, $this>
+     */
+    public function onCallSchedules(): HasMany
+    {
+        return $this->hasMany(OnCallSchedule::class);
+    }
+
+    /**
      * @return HasMany<Monitoring, $this>
      */
     public function monitorings(): HasMany
