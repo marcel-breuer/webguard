@@ -16,14 +16,21 @@ it('creates an on-call rotation from the team workspace', function (): void {
     TeamMembership::factory()->for($team)->for($admin)->admin()->create();
 
     $page = BrowserWorld::signedInAt($admin, '/teams/' . $team->id);
+    fwrite(STDERR, "oncall: team page ready\n");
     $inner = $page->page();
     $inner->getByRole('button', ['name' => 'Create schedule'])->first()->click();
+    fwrite(STDERR, "oncall: create dialog opened\n");
     $dialog = $inner->locator('[role="dialog"]');
     $dialog->getByLabel('Schedule name')->fill('Primary rotation');
+    fwrite(STDERR, "oncall: name filled\n");
     $dialog->getByLabel('Timezone')->fill('UTC');
+    fwrite(STDERR, "oncall: timezone filled\n");
     $dialog->getByLabel('Participants')->click();
+    fwrite(STDERR, "oncall: participants opened\n");
     $inner->getByRole('option', ['name' => $admin->name])->click();
+    fwrite(STDERR, "oncall: participant selected\n");
     $dialog->getByRole('button', ['name' => 'Create schedule'])->click();
+    fwrite(STDERR, "oncall: submit clicked\n");
 
     BrowserWorld::waitForText($page, 'Primary rotation');
     expect(OnCallSchedule::query()->where('team_id', $team->id)->where('name', 'Primary rotation')->exists())->toBeTrue();
