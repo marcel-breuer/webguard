@@ -7,6 +7,7 @@ namespace Tests\Feature\Api;
 use App\Enums\MonitoringStatus;
 use App\Mail\PublicStatusPageSubscriptionConfirmationMail;
 use App\Models\Incident;
+use App\Models\MaintenanceWindow;
 use App\Models\Monitoring;
 use App\Models\MonitoringResponse;
 use App\Models\Package;
@@ -16,6 +17,7 @@ use App\Models\StatusPageSubscription;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Date;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
@@ -118,6 +120,47 @@ class PublicStatusPayloadApiTest extends TestCase
         $this->getJson(route('public.status.show', $statusPage))
             ->assertOk()
             ->assertJsonPath('data.uptime_calendar.2026-08.days.22.uptime_percentage', 75);
+    }
+
+    public function test_public_status_page_batches_latest_location_and_calendar_reads(): void
+    {
+        Date::setTestNow('2026-08-23 12:00:00');
+        $user = $this->user();
+        $statusPage = StatusPage::query()->create(['user_id' => $user->id, 'name' => 'Batch status', 'is_public' => true]);
+        $component = $statusPage->components()->create(['name' => 'Services', 'position' => 0]);
+        $monitorings = Monitoring::factory()->count(8)->for($user)->create(['preferred_locations' => ['de-1', 'us-1']]);
+
+        foreach ($monitorings as $position => $monitoring) {
+            $component->monitorings()->attach($monitoring->id, ['position' => $position]);
+            MaintenanceWindow::query()->create([
+                'monitoring_id' => $monitoring->id,
+                'starts_at' => '2026-08-23 11:00:00',
+                'duration_minutes' => 120,
+                'recurrence' => 'weekly',
+                'timezone' => 'UTC',
+                'enabled' => true,
+            ]);
+            foreach (['de-1', 'us-1'] as $location) {
+                MonitoringResponse::query()->create([
+                    'monitoring_id' => $monitoring->id,
+                    'location_code' => $location,
+                    'status' => MonitoringStatus::UP,
+                    'created_at' => Date::now()->subMinutes(2),
+                    'updated_at' => Date::now()->subMinutes(2),
+                ]);
+            }
+        }
+
+        DB::enableQueryLog();
+        DB::flushQueryLog();
+        $response = $this->getJson(route('public.status.show', $statusPage))->assertOk();
+        $queries = DB::getQueryLog();
+        DB::disableQueryLog();
+
+        $response->assertJsonCount(8, 'data.components.0.monitorings');
+        $this->assertLessThanOrEqual(6, collect($queries)->filter(static fn (array $query): bool => str_contains($query['query'], 'monitoring_response_results'))->count());
+        $this->assertLessThanOrEqual(1, collect($queries)->filter(static fn (array $query): bool => str_contains($query['query'], 'maintenance_windows'))->count());
+        $this->assertLessThanOrEqual(1, collect($queries)->filter(static fn (array $query): bool => str_contains($query['query'], 'monitoring_daily_results'))->count());
     }
 
     public function test_public_status_page_payload_includes_only_an_active_announcement(): void

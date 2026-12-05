@@ -6,6 +6,8 @@ namespace App\Services\Availability;
 
 use App\Data\MonitoringAvailabilityPayload;
 use App\Models\Monitoring;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Date;
 
@@ -94,5 +96,47 @@ class AggregatedAvailabilityCalculator
             $unknownTotal,
             $incidentsCount
         );
+    }
+
+    /**
+     * @param  Collection<int, Monitoring>  $monitorings
+     * @return array<string, MonitoringAvailabilityPayload>
+     */
+    public function calculateForMany(Collection $monitorings, Carbon $startDate, Carbon $endDate): array
+    {
+        $ids = $monitorings->pluck('id')->all();
+        if ($ids === []) {
+            return [];
+        }
+
+        $trackingStarts = $this->availabilityTrackingStart->fromDailyResultsFor($monitorings);
+        $daily = DB::table('monitoring_daily_results')
+            ->whereIn('monitoring_id', $ids)
+            ->whereBetween('date', [$startDate->toDateString(), $endDate->toDateString()])
+            ->selectRaw('monitoring_id, SUM(uptime_minutes) as uptime_minutes, SUM(downtime_minutes) as downtime_minutes, SUM(unknown_minutes) as unknown_minutes, SUM(uptime_total) as uptime_total, SUM(downtime_total) as downtime_total, SUM(unknown_total) as unknown_total')
+            ->groupBy('monitoring_id')
+            ->get()
+            ->keyBy(static fn (object $row): string => (string) $row->monitoring_id);
+        return $monitorings->mapWithKeys(function (Monitoring $monitoring) use ($trackingStarts, $daily, $startDate, $endDate): array {
+            $trackingStartedAt = $trackingStarts[$monitoring->id] ?? null;
+            if ($trackingStartedAt === null || $trackingStartedAt->gt($endDate)) {
+                return [$monitoring->id => $this->availabilityPayloadFactory->empty($startDate, $endDate, $trackingStartedAt)];
+            }
+
+            $aggregated = $daily->get($monitoring->id);
+
+            return [$monitoring->id => $this->availabilityPayloadFactory->build(
+                $startDate,
+                $endDate,
+                $trackingStartedAt,
+                (int) ($aggregated->uptime_minutes ?? 0),
+                (int) ($aggregated->downtime_minutes ?? 0),
+                (int) ($aggregated->unknown_minutes ?? 0),
+                (int) ($aggregated->uptime_total ?? 0),
+                (int) ($aggregated->downtime_total ?? 0),
+                (int) ($aggregated->unknown_total ?? 0),
+                0,
+            )];
+        })->all();
     }
 }

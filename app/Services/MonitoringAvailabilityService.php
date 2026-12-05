@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Data\MonitoringAvailabilityPayload;
+use Illuminate\Support\Collection;
 use App\Models\Monitoring;
 use App\Services\Availability\AggregatedAvailabilityCalculator;
 use App\Services\Availability\AvailabilityIncidentCounter;
@@ -109,6 +110,34 @@ class MonitoringAvailabilityService
     public function countIncidents(Monitoring $monitoring, Carbon $startDate, Carbon $endDate): int
     {
         return $this->availabilityIncidentCounter->countStartedBetween($monitoring, $startDate, $endDate);
+    }
+
+    /**
+     * Sum current raw availability for a collection without per-monitoring history lookups.
+     *
+     * @param  Collection<int, Monitoring>  $monitorings
+     */
+    public function getCombinedRawUptimeDowntime(Collection $monitorings, Carbon $startDate, Carbon $endDate): MonitoringAvailabilityPayload
+    {
+        return $this->rawAvailabilityCalculator->calculateForMany($monitorings, $startDate, $endDate);
+    }
+
+    /**
+     * @param  Collection<int, Monitoring>  $monitorings
+     * @return array<string, MonitoringAvailabilityPayload>
+     */
+    public function getAggregatedUptimeDowntimeForMany(Collection $monitorings, Carbon $startDate, Carbon $endDate): array
+    {
+        return $this->aggregatedAvailabilityCalculator->calculateForMany($monitorings, $startDate, $endDate);
+    }
+
+    /**
+     * @param  Collection<int, Monitoring>  $monitorings
+     * @return array<string, int>
+     */
+    public function countOverlappingIncidentsFor(Collection $monitorings, Carbon $startDate, Carbon $endDate): array
+    {
+        return $this->availabilityIncidentCounter->countOverlappingFor($monitorings, $startDate, $endDate);
     }
 
     public function getAggregatedIncidentsCount(
