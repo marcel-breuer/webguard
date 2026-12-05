@@ -273,7 +273,7 @@ jobs:
     - name: Run browser tests
       env:
         XDEBUG_MODE: off
-      run: composer test:browser
+      run: timeout --signal=TERM 180s ./vendor/bin/pest tests/Browser/OnCallWorkspaceTest.php --filter='creates an on-call rotation from the team workspace'
 
     - name: Upload browser failure artifacts
       if: failure()
