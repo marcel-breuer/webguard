@@ -8,6 +8,7 @@ use App\Data\MonitoringBadgePayload;
 use App\Enums\MonitoringLifecycleStatus;
 use App\Enums\MonitoringStatus;
 use App\Enums\MonitoringType;
+use App\Enums\RegionalConsensusStatus;
 use App\Models\Incident;
 use App\Models\Monitoring;
 use App\Models\MonitoringDailyResult;
@@ -17,6 +18,7 @@ use App\Models\MonitoringSslResult;
 use App\Models\Package;
 use App\Models\User;
 use App\Services\MonitoringBadgePayloadService;
+use App\Services\RegionalConsensusService;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
@@ -137,6 +139,33 @@ class MonitoringBadgePayloadServiceTest extends TestCase
         $this->assertNull($payload['checked_at']);
         $this->assertNull($payload['checked_at_human']);
         $this->assertNull($payload['uptime']['7_days']);
+    }
+
+    public function test_badge_payload_uses_string_status_for_multi_location_monitoring_without_incident(): void
+    {
+        $monitoring = $this->createMonitoring([
+            'preferred_location' => 'de-1',
+            'preferred_locations' => ['us-1'],
+        ]);
+        $snapshot = [
+            'status' => RegionalConsensusStatus::HEALTHY,
+            'total_locations' => 2,
+            'reporting_locations' => 2,
+            'required_failures' => 2,
+            'affected_locations' => [],
+            'locations' => [
+                ['code' => 'de-1', 'status' => 'up', 'checked_at' => null, 'availability' => 'missing'],
+                ['code' => 'us-1', 'status' => 'up', 'checked_at' => null, 'availability' => 'missing'],
+            ],
+        ];
+        $this->mock(RegionalConsensusService::class)
+            ->shouldReceive('snapshot')
+            ->andReturn($snapshot);
+
+        $payload = resolve(MonitoringBadgePayloadService::class)->getPayload($monitoring)->toArray();
+
+        $this->assertSame('up', $payload['status']);
+        $this->assertSame('UP', $payload['status_label']);
     }
 
     /**

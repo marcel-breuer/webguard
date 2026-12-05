@@ -31,7 +31,7 @@ class MonitoringStatusService
             $snapshot = $regionalConsensus ?? $this->regionalConsensusService->snapshot($monitoring);
 
             return [
-                'status' => $snapshot['status']->monitoringStatus(),
+                'status' => $snapshot['status']->monitoringStatus()->value,
                 'since' => $monitoring->latestResponseResult?->created_at->toIso8601String(),
             ];
         }

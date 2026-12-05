@@ -547,12 +547,6 @@ parameters:
 			path: app/Services/MonitoringResponseTimeService.php
 
 		-
-			message: '#^Method App\\Services\\MonitoringStatusService\:\:getStatusSince\(\) should return array\{status\: string, since\: string\|null\} but returns array\{status\: App\\Enums\\MonitoringStatus, since\: string\|null\}\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Services/MonitoringStatusService.php
-
-		-
 			message: '#^Access to an undefined property App\\Models\\MonitoringNotification\:\:\$read_at\.$#'
 			identifier: property.notFound
 			count: 1
