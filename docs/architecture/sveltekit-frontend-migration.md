@@ -170,12 +170,12 @@ backwards compatible until the rollback window has expired.
 
 | Risk | Mitigation |
 | --- | --- |
-| Session or CSRF failures across services | One public origin, explicit cookie/header contract, auth browser tests, and a Laravel-owned CSRF endpoint |
+| Session or CSRF failures across services | One public origin, explicit cookie/header contract, feature coverage, and a Laravel-owned CSRF endpoint |
 | Gateway breaks direct links or signed URLs | Path ownership table, deep-link smoke tests, proxy-header tests, and canary release |
 | Public status pages disclose private data | Separate allowlisted public contracts, resource authorization tests, cache-key tests, and SSR review |
 | Dual UI state causes divergent behavior | Feature-area switches, API contracts before page migration, one canonical mutation response, and short compatibility windows |
 | Extra Node runtime slows or destabilizes deployment | Minimal runtime image, independent health checks, graceful shutdown, resource budgets, and image smoke tests |
-| Regressions in accessibility or modal behavior | Shared component primitives plus keyboard, focus-restoration, and browser regression coverage |
+| Regressions in accessibility or modal behavior | Shared component primitives plus keyboard and focus-restoration review |
 
 ## References
 

@@ -36,7 +36,7 @@ Primary stack:
 - Backend: PHP 8.5+, Laravel 13, Laravel Sanctum, Socialite, Scribe, and Spatie activity log.
 - Frontend: SvelteKit, Tailwind CSS, TypeScript, and Chart.js.
 - Runtime services: MySQL-compatible database, Redis cache and queues, SMTP mail.
-- Tests: Pest, PHPUnit config, Pest Browser Plugin, SQLite in-memory defaults.
+- Tests: Pest, PHPUnit config, SQLite in-memory defaults.
 - Tooling: Composer, Bun, Larastan/PHPStan, Laravel Pint, Docker Compose.
 
 Important areas:
@@ -46,7 +46,7 @@ Important areas:
 - `frontend/`: SvelteKit routes, shared UI components, Tailwind CSS, and browser assets.
 - `resources/`: Laravel translations and server-rendered mail templates.
 - `database/`: migrations, factories, and seeders.
-- `tests/`: unit, feature, and browser tests.
+- `tests/`: unit and feature tests.
 - `docker/`, `Dockerfile`, `docker-compose.yml`, `docker-compose.override.yml`, `start-dev.sh`: container build and runtime configuration.
 - `.github/workflows/`: CI, tag release notes, and dependency update workflows.
 - `docs/`: installation, architecture, testing, features, and contribution documentation.
@@ -135,7 +135,6 @@ Final output SHOULD normally contain only what changed, changed files, validatio
 - Follow `docs/test-concept.md`.
 - Use `tests/Unit` for services, support classes, DTO-style payload logic, enum helpers, and deterministic calculations.
 - Use `tests/Feature` for routes, controllers, requests, middleware, commands, jobs, mail, notifications, database behavior, API contracts, and authorization.
-- Use `tests/Browser` for rendered UI, responsive layout, JavaScript interactions, and behavior that feature tests cannot validate.
 - New or changed business logic MUST have tests unless the change is documentation-only or a justified exception is reported.
 - Bug fixes SHOULD include a regression test that fails before the fix where feasible.
 - Tests MUST be deterministic, isolated, and use factories or fakes instead of broad fixtures or live services.
@@ -177,7 +176,7 @@ Validation matrix:
 | API contract | Targeted API feature tests and compatibility review |
 | Job/command/scheduler/notification | Targeted feature tests for scheduling and side effects |
 | Database/migration | Migration or compatibility test; use MySQL when SQLite cannot model the risk |
-| Frontend/asset/TypeScript | `bun run build`; browser test for interaction or responsive behavior |
+| Frontend/asset/TypeScript | `bun run build`; topology smoke test for interaction or responsive behavior |
 | Docker/infrastructure/CI | Syntax/configuration review and the narrowest runnable build or workflow-equivalent check |
 | Dependencies | Clean install or update command, lockfile review, relevant tests, and build |
 
@@ -301,7 +300,7 @@ A task is complete only when:
 
 ## CI/CD Pipeline
 
-Status: 2026-12-04. CI runs tests, PHPStan, the applicable topology smoke test, browser tests, releases and tags.
+Status: 2026-12-05. CI runs tests, PHPStan, the applicable topology smoke test, releases and tags.
 
 Kept workflows:
 
@@ -311,7 +310,6 @@ Kept workflows:
 | `ci.yml` / `tests` | Full Pest unit and feature suite (`composer test`) in the CI Docker image. |
 | `ci.yml` / `phpstan` | PHPStan analysis using the committed baseline in the CI Docker image. Pull requests may remove baseline entries or lower their counts; new entries and increased counts fail CI. |
 | `ci.yml` / `topology` | SvelteKit container topology smoke test, only when runtime or infrastructure files change. |
-| `ci.yml` / `browser` | Browser tests (`composer test:browser`) with Chromium against the built frontend and nginx gateway. |
 | `tag.yml` | After a successful `CI` run on `main`, creates the next tag and publishes the GitHub release notes. Also supports manual backfill. |
 
 Removed workflows and jobs:
@@ -324,4 +322,4 @@ Removed workflows and jobs:
 
 Dependency notes: `tag.yml` depends on the `CI` workflow name and the `main` branch through `workflow_run`. Keep the name `CI` and the branch trigger stable. The `quality` job was not a `needs` dependency of any remaining job. If branch protection requires the removed checks (`Quality`, `Coverage`), update the protection rules in GitHub settings. `.github/scripts/check-coverage.php` is now unused by any workflow and can be deleted in a follow-up.
 
-Rule: **Vor jedem PR lokal alle Pipeline-Schritte ausführen.** Run every remaining pipeline step locally before opening a pull request: the `tests` job (`composer test`), the `browser` job (`composer test:browser` after `bun run frontend:build`), the `topology` smoke test when its scope applies, and a syntax check of the workflow YAML files for `tag.yml` and `ci.yml`. Report any step that cannot run locally and why.
+Rule: **Vor jedem PR lokal alle Pipeline-Schritte ausführen.** Run every remaining pipeline step locally before opening a pull request: the `tests` job (`composer test`), PHPStan (`composer analyse`), the `topology` smoke test when its scope applies, and a syntax check of the workflow YAML files for `tag.yml` and `ci.yml`. Report any step that cannot run locally and why.
