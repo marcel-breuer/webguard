@@ -22,19 +22,29 @@ final class OperationsOverviewPayloadService
      */
     public function for(User $user, int $servicePage = 1): array
     {
-        return $this->operationsOverviewCache->remember(
-            $user,
-            $servicePage,
-            fn (): array => $this->buildPayload($user, $servicePage),
-        );
+        $payload = $this->operationsOverviewCache->remember($user, fn (): array => $this->buildPayload($user));
+        $servicePage = max(1, $servicePage);
+        /** @var list<array<string, mixed>> $services */
+        $services = $payload['data']['services'];
+        $total = count($services);
+        $payload['data']['services'] = array_slice($services, ($servicePage - 1) * 10, 10);
+        $payload['service_pagination'] = [
+            'current_page' => $servicePage,
+            'last_page' => max(1, (int) ceil($total / 10)),
+            'total' => $total,
+            'from' => $payload['data']['services'] === [] ? null : (($servicePage - 1) * 10) + 1,
+            'to' => $payload['data']['services'] === [] ? null : min($servicePage * 10, $total),
+        ];
+
+        return $payload;
     }
 
     /**
      * @return array{data: array<string, mixed>, service_pagination: array{current_page:int,last_page:int,total:int,from:int|null,to:int|null}}
      */
-    private function buildPayload(User $user, int $servicePage): array
+    private function buildPayload(User $user): array
     {
-        $overview = $this->monitoringOverviewService->overview($user, $servicePage);
+        $overview = $this->monitoringOverviewService->overview($user);
 
         return [
             'data' => [

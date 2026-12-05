@@ -10,9 +10,15 @@ use App\Models\Monitoring;
 use App\Models\MonitoringResponse;
 use App\Models\Package;
 use App\Models\User;
+use App\Queries\MonitoringOverviewQuery;
+use App\Services\MonitoringOverviewService;
+use App\Services\MonitoringStateResolver;
+use App\Services\OperationsOverviewCache;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Date;
 use Laravel\Sanctum\Sanctum;
+use Mockery;
 use Tests\TestCase;
 
 class MobileOverviewApiTest extends TestCase
@@ -78,6 +84,7 @@ class MobileOverviewApiTest extends TestCase
 
     public function test_overview_supports_bounded_service_pagination(): void
     {
+        Cache::flush();
         Package::factory()->create(['monitoring_limit' => 20]);
         $user = User::factory()->create();
 
@@ -86,12 +93,32 @@ class MobileOverviewApiTest extends TestCase
         }
 
         Sanctum::actingAs($user);
+        $overviewService = Mockery::mock(MonitoringOverviewService::class, [
+            resolve(MonitoringOverviewQuery::class),
+            resolve(MonitoringStateResolver::class),
+            resolve(OperationsOverviewCache::class),
+        ])->makePartial();
+        $overviewService->shouldReceive('overview')->once()->passthru();
+        $this->app->instance(MonitoringOverviewService::class, $overviewService);
+
+        $this->getJson('/api/mobile/overview?service_page=1')
+            ->assertOk()
+            ->assertJsonPath('data.services.0.name', 'API 01')
+            ->assertJsonPath('meta.service_pagination.total', 12);
 
         $this->getJson('/api/mobile/overview?service_page=2')
             ->assertOk()
-            ->assertJsonPath('data.summary.total', 12)
-            ->assertJsonPath('meta.service_pagination.current_page', 2)
-            ->assertJsonPath('meta.service_pagination.last_page', 2)
+            ->assertJsonPath('data.services.0.name', 'API 11')
             ->assertJsonCount(2, 'data.services');
+
+        $this->getJson('/api/mobile/overview?service_page=3')
+            ->assertOk()
+            ->assertJsonPath('data.summary.total', 12)
+            ->assertJsonPath('meta.service_pagination.current_page', 3)
+            ->assertJsonPath('meta.service_pagination.last_page', 2)
+            ->assertJsonPath('meta.service_pagination.total', 12)
+            ->assertJsonPath('meta.service_pagination.from', null)
+            ->assertJsonPath('meta.service_pagination.to', null)
+            ->assertJsonCount(0, 'data.services');
     }
 }

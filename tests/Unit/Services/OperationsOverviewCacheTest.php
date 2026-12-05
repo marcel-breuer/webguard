@@ -20,7 +20,7 @@ use Tests\TestCase;
 
 class OperationsOverviewCacheTest extends TestCase
 {
-    public function test_it_scopes_cached_overviews_to_the_user_and_service_page(): void
+    public function test_it_scopes_cached_overviews_to_the_user(): void
     {
         $user = new User();
         $user->id = 'user-123';
@@ -34,13 +34,10 @@ class OperationsOverviewCacheTest extends TestCase
             ->andReturn($taggedCache);
         $taggedCache->shouldReceive('remember')
             ->once()
-            ->with('operations-overview:user:user-123:page:2', 30, Mockery::type('callable'))
+            ->with('operations-overview:user:user-123', 30, Mockery::type('callable'))
             ->andReturnUsing(fn (string $key, int $ttl, callable $callback): array => $callback());
 
-        $payload = resolve(OperationsOverviewCache::class)->remember($user, 2, fn (): array => [
-            'data' => ['summary' => ['total' => 1]],
-            'service_pagination' => ['current_page' => 2, 'last_page' => 2, 'total' => 11, 'from' => 11, 'to' => 11],
-        ]);
+        $payload = resolve(OperationsOverviewCache::class)->remember($user, fn (): array => ['data' => ['summary' => ['total' => 1]]]);
 
         $this->assertSame(1, $payload['data']['summary']['total']);
     }
@@ -56,12 +53,9 @@ class OperationsOverviewCacheTest extends TestCase
         Cache::shouldReceive('tags')->once()->andReturn($taggedCache);
         $taggedCache->shouldReceive('remember')->once()->andThrow(new RuntimeException('Redis unavailable'));
 
-        $payload = resolve(OperationsOverviewCache::class)->remember($user, 1, fn (): array => [
-            'data' => ['summary' => ['total' => 1]],
-            'service_pagination' => ['current_page' => 1, 'last_page' => 1, 'total' => 1, 'from' => 1, 'to' => 1],
-        ]);
+        $payload = resolve(OperationsOverviewCache::class)->remember($user, fn (): array => ['data' => ['summary' => ['total' => 1]]]);
 
-        $this->assertSame(1, $payload['service_pagination']['total']);
+        $this->assertSame(1, $payload['data']['summary']['total']);
     }
 
     public function test_it_reuses_the_cached_projection_without_rebuilding_it(): void
@@ -80,7 +74,7 @@ class OperationsOverviewCacheTest extends TestCase
             ->andReturn($taggedCache);
         $taggedCache->shouldReceive('remember')
             ->twice()
-            ->with('operations-overview:user:user-123:page:1', 30, Mockery::type('callable'))
+            ->with('operations-overview:user:user-123', 30, Mockery::type('callable'))
             ->andReturnUsing(function (string $key, int $ttl, callable $callback) use (&$cachedPayload): array {
                 return $cachedPayload ??= $callback();
             });
@@ -90,14 +84,13 @@ class OperationsOverviewCacheTest extends TestCase
 
             return [
                 'data' => ['summary' => ['total' => 1]],
-                'service_pagination' => ['current_page' => 1, 'last_page' => 1, 'total' => 1, 'from' => 1, 'to' => 1],
             ];
         };
 
         $operationsOverviewCache = resolve(OperationsOverviewCache::class);
 
-        $this->assertSame(1, $operationsOverviewCache->remember($user, 1, $payloadFactory)['data']['summary']['total']);
-        $this->assertSame(1, $operationsOverviewCache->remember($user, 1, $payloadFactory)['data']['summary']['total']);
+        $this->assertSame(1, $operationsOverviewCache->remember($user, $payloadFactory)['data']['summary']['total']);
+        $this->assertSame(1, $operationsOverviewCache->remember($user, $payloadFactory)['data']['summary']['total']);
         $this->assertSame(1, $buildCount);
     }
 
@@ -122,10 +115,10 @@ class OperationsOverviewCacheTest extends TestCase
         };
 
         foreach ([$owner, $member, $unrelatedUser] as $user) {
-            $cache->remember($user, 1, $factory);
-            $cache->remember($user, 2, $factory);
+            $cache->remember($user, $factory);
+            $cache->remember($user, $factory);
         }
-        $this->assertSame(6, $builds);
+        $this->assertSame(3, $builds);
 
         MonitoringResponse::query()->create([
             'monitoring_id' => $monitoring->id,
@@ -134,10 +127,60 @@ class OperationsOverviewCacheTest extends TestCase
         ]);
 
         foreach ([$owner, $member, $unrelatedUser] as $user) {
-            $cache->remember($user, 1, $factory);
-            $cache->remember($user, 2, $factory);
+            $cache->remember($user, $factory);
+            $cache->remember($user, $factory);
         }
-        $this->assertSame(10, $builds);
+        $this->assertSame(5, $builds);
+    }
+
+    public function test_it_caches_trends_for_five_minutes_by_user_date_and_visible_monitorings(): void
+    {
+        $user = new User();
+        $user->id = 'user-123';
+        $mock = Mockery::mock(TaggableStore::class);
+        $taggedCache = Mockery::mock();
+        $cachedTrend = null;
+        $buildCount = 0;
+        $monitoringIds = ['monitoring-b', 'monitoring-a'];
+        $key = 'operations-overview:trend:user-123:2026-12-05:' . app()->getLocale() . ':' . hash('sha256', 'monitoring-a,monitoring-b');
+
+        Cache::shouldReceive('getStore')->twice()->andReturn($mock);
+        Cache::shouldReceive('tags')->twice()->with(['operations-overview-trend'])->andReturn($taggedCache);
+        $taggedCache->shouldReceive('remember')->twice()
+            ->with($key, 300, Mockery::type('callable'))
+            ->andReturnUsing(function (string $cacheKey, int $ttl, callable $callback) use (&$cachedTrend): array {
+                return $cachedTrend ??= $callback();
+            });
+        $factory = function () use (&$buildCount): array {
+            $buildCount++;
+
+            return [['date' => '2026-12-05']];
+        };
+
+        $cache = resolve(OperationsOverviewCache::class);
+        $this->assertSame([['date' => '2026-12-05']], $cache->rememberTrend($user, $monitoringIds, '2026-12-05', $factory));
+        $this->assertSame([['date' => '2026-12-05']], $cache->rememberTrend($user, array_reverse($monitoringIds), '2026-12-05', $factory));
+        $this->assertSame(1, $buildCount);
+    }
+
+    public function test_monitoring_response_invalidation_preserves_cached_trends(): void
+    {
+        Package::factory()->create();
+        $owner = User::factory()->create();
+        $monitoring = Monitoring::factory()->for($owner)->create();
+        $cache = resolve(OperationsOverviewCache::class);
+        $builds = 0;
+        $factory = function () use (&$builds): array {
+            $builds++;
+
+            return [['date' => '2026-12-05']];
+        };
+
+        $cache->rememberTrend($owner, [(string) $monitoring->id], '2026-12-05', $factory);
+        $cache->flushForMonitoring($monitoring);
+        $cache->rememberTrend($owner, [(string) $monitoring->id], '2026-12-05', $factory);
+
+        $this->assertSame(1, $builds);
     }
 
     public function test_it_flushes_all_cached_overviews_after_domain_changes(): void
@@ -146,8 +189,8 @@ class OperationsOverviewCacheTest extends TestCase
         $taggedCache = Mockery::mock();
 
         Cache::shouldReceive('getStore')->once()->andReturn($mock);
-        Cache::shouldReceive('tags')->once()->with(['operations-overview'])->andReturn($taggedCache);
-        $taggedCache->shouldReceive('flush')->once();
+        Cache::shouldReceive('tags')->twice()->andReturn($taggedCache);
+        $taggedCache->shouldReceive('flush')->twice();
 
         resolve(OperationsOverviewCache::class)->flush();
     }

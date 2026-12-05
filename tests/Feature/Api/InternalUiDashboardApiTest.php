@@ -11,6 +11,9 @@ use App\Models\MonitoringDailyResult;
 use App\Models\MonitoringResponse;
 use App\Models\Package;
 use App\Models\User;
+use App\Services\OperationsOverviewCache;
+use App\Services\OperationsOverviewPayloadService;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Tests\Concerns\AssertsApiContracts;
@@ -195,6 +198,39 @@ class InternalUiDashboardApiTest extends TestCase
             ->assertJsonPath('data.trend.6.date', '2026-08-31')
             ->assertJsonPath('data.trend.6.has_data', true)
             ->assertJsonPath('data.trend.6.uptime_percentage', 50);
+    }
+
+    public function test_live_trend_raw_rows_are_walked_once_across_overview_rebuilds(): void
+    {
+        Date::setTestNow('2026-08-31 12:00:00');
+        Cache::flush();
+        Package::factory()->create(['monitoring_limit' => 10]);
+        $user = User::factory()->create();
+        $monitoring = Monitoring::factory()->for($user)->create();
+        MonitoringResponse::query()->forceCreate([
+            'monitoring_id' => $monitoring->id,
+            'status' => MonitoringStatus::UP,
+            'response_time' => 120,
+            'created_at' => Date::now()->subHour(),
+            'updated_at' => Date::now()->subHour(),
+        ]);
+
+        $rawTrendQueries = 0;
+        DB::listen(function ($query) use (&$rawTrendQueries): void {
+            if (str_contains($query->sql, 'monitoring_response_results')
+                && str_contains($query->sql, 'server_health_metrics')
+                && str_contains($query->sql, 'vital_values')
+                && ! str_contains($query->sql, 'join')) {
+                $rawTrendQueries++;
+            }
+        });
+
+        $payloadService = resolve(OperationsOverviewPayloadService::class);
+        $payloadService->for($user);
+        resolve(OperationsOverviewCache::class)->flushForMonitoring($monitoring);
+        $payloadService->for($user);
+
+        $this->assertSame(1, $rawTrendQueries);
     }
 
     public function test_dashboard_skips_raw_today_responses_when_daily_aggregation_exists(): void

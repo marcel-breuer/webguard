@@ -120,9 +120,16 @@ final class RawResponseAvailabilityAccumulator
 
         $status = $response->status ?? null;
         $httpStatusCode = $response->http_status_code === null ? null : (int) $response->http_status_code;
-        $serverHealthMetrics = $response->server_health_metrics;
-        $vitalValues = $response->vital_values;
-        $key = serialize([$status, $httpStatusCode, $serverHealthMetrics, $vitalValues]);
+        $serverHealthMetrics = $response->server_health_metrics === null ? null : json_decode($response->server_health_metrics, true);
+        $vitalValues = $response->vital_values === null ? null : json_decode($response->vital_values, true);
+        $monitoringStatus = MonitoringStatus::tryFrom((string) $status);
+        $key = $this->monitoringHealthEvaluator->memoKey(
+            $monitoring,
+            $monitoringStatus,
+            $httpStatusCode,
+            $serverHealthMetrics,
+            $vitalValues,
+        );
 
         if (isset($statusCache[$monitoring->id][$key])) {
             return $statusCache[$monitoring->id][$key];
@@ -130,10 +137,10 @@ final class RawResponseAvailabilityAccumulator
 
         return $statusCache[$monitoring->id][$key] = $this->monitoringHealthEvaluator->availabilityFromValues(
             $monitoring,
-            MonitoringStatus::tryFrom((string) $status),
+            $monitoringStatus,
             $httpStatusCode,
-            $serverHealthMetrics === null ? null : json_decode($serverHealthMetrics, true),
-            $vitalValues === null ? null : json_decode($vitalValues, true),
+            $serverHealthMetrics,
+            $vitalValues,
         );
     }
 
