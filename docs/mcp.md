@@ -6,7 +6,7 @@ and agents can monitor and operate WebGuard on a user's behalf. It is a thin lay
 so validation, ownership checks, role checks, package limits, and rate limits are exactly those of the
 UI and the REST API. The MCP layer adds no business logic and no privilege of its own.
 
-Incident acknowledgement state and signed alert confirmation links are available through the web alert flow. This release adds no MCP acknowledgement tool; that action is planned for #1167 and will use the shared incident domain action.
+Incident acknowledgement is available through the `acknowledge_incident` write tool. Signed, recipient-specific confirmation links remain part of the web alert flow.
 
 - Endpoint: `POST <APP_URL>/api/mcp` (MCP Streamable HTTP transport).
 - Authentication: `Authorization: Bearer <WebGuard API key>`.
@@ -150,6 +150,8 @@ REST response body. Errors are tool errors (`isError: true`) with a short messag
 | `list_recurring_maintenance` | `page`?, `per_page`? | List recurring maintenance windows. |
 | `list_teams` | none | List the teams the user belongs to with their role. |
 | `get_team` | `team_id` | Return one team with members and pending invitations. |
+| `who_is_on_call` | `team_id`, `schedule_id` | Return the current on-call person for a schedule in a team you belong to. |
+| `list_escalations` | `team_id` | List the team's escalation policies and steps. |
 | `get_notification_settings` | none | Return which notification channels are enabled and the digest settings. Webhook URLs and bot credentials are never returned; configure them in the WebGuard UI. |
 | `list_notifications` | `page`?, `per_page`? | List the in-app notification inbox of the user. |
 | `get_incident_analytics` | `days`? | Aggregate incident statistics (by type, severity, recurrence, recovery time). Optional filters are passed through to the API. |
@@ -177,6 +179,7 @@ All of these change data. Destructive tools cannot be undone.
 | `post_incident_update` | `status_page_id`, `incident_id`, `status`, `message`, `idempotency_key`? | Publish a status update on an incident of a status page. Verified subscribers may be emailed. Never include internal notes or credentials. |
 | `schedule_maintenance` | `mode`, `scope`, `monitoring_id`?, `monitoring_group_id`?, `maintenance_from`?, `maintenance_until`?, `recurring_starts_at`?, `recurring_duration_minutes`?, `recurrence`?, `recurring_repeat_until`?, `recurring_timezone`?, `idempotency_key`? | Schedule a one-off or recurring maintenance window for a monitoring or a monitoring group. Alerts are suppressed while it runs. |
 | `cancel_one_off_maintenance` | `monitoring_id` | Cancel the scheduled one-off maintenance of a monitoring. **Destructive.** |
+| `acknowledge_incident` | `incident_id` | Acknowledge an open incident visible to the caller. The caller must belong to the incident team. |
 | `create_team` | `name`, `description`? | Create a team. The caller becomes its admin. |
 | `invite_team_member` | `team_id`, `email`, `role` | Invite a person to a team by email. Sends an invitation email. |
 | `send_notification_channel_test` | `channel` | Send a test message through one of the user's configured notification channels (email, slack, discord, teams, telegram, webhook, mobile_push). This contacts the external provider. |
@@ -201,6 +204,10 @@ as the tools.
 | `webguard://status-pages/{id}` | One status page (template). |
 | `webguard://incidents/open` | Open incidents with diagnoses. |
 | `webguard://dashboard` | Dashboard summary. |
+| `webguard://teams/{team_id}/on-call-schedules` | On-call schedules for a team (template). |
+| `webguard://teams/{team_id}/on-call-schedules/{schedule_id}` | One schedule with layers, participants and current coverage (template). |
+| `webguard://teams/{team_id}/escalation-policies` | Escalation policies and steps for a team (template). |
+| `webguard://teams/{team_id}/escalation-policies/{policy_id}` | One escalation policy and its steps (template). |
 
 ## Prompts
 

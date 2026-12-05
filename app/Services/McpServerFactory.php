@@ -20,8 +20,8 @@ use Mcp\Schema\ResourceDefinition;
 use Mcp\Schema\ResourceTemplate;
 use Mcp\Schema\Tool;
 use Mcp\Schema\ToolAnnotations;
-use Mcp\Server\Server;
 use Mcp\Server\Builder;
+use Mcp\Server\Server;
 use Mcp\Server\Session\Psr16SessionStore;
 use stdClass;
 
@@ -249,6 +249,10 @@ final class McpServerFactory
         $templates = [
             ['webguard://monitorings/{id}', 'monitoring', 'Monitoring', 'One monitoring with its configuration and state.', 'app.monitorings.show', ['monitoring' => 'id']],
             ['webguard://status-pages/{id}', 'status-page', 'Status page', 'One status page with its components.', 'app.status-pages.show', ['statusPage' => 'id']],
+            ['webguard://teams/{team_id}/on-call-schedules/{schedule_id}', 'on-call-schedule', 'On-call schedule', 'One on-call schedule with layers, participants, and current coverage.', 'app.teams.on-call-schedules.show', ['team' => 'team_id', 'schedule' => 'schedule_id']],
+            ['webguard://teams/{team_id}/escalation-policies/{policy_id}', 'escalation-policy', 'Escalation policy', 'One escalation policy with its configured steps.', 'app.teams.escalation-policies.show', ['team' => 'team_id', 'policy' => 'policy_id']],
+            ['webguard://teams/{team_id}/on-call-schedules', 'team-on-call-schedules', 'Team on-call schedules', 'On-call schedules for a team the user belongs to.', 'app.teams.on-call-schedules.index', ['team' => 'team_id']],
+            ['webguard://teams/{team_id}/escalation-policies', 'team-escalation-policies', 'Team escalation policies', 'Escalation policies for a team the user belongs to.', 'app.teams.escalation-policies.index', ['team' => 'team_id']],
         ];
 
         foreach ($templates as [$uriTemplate, $name, $title, $description, $route, $path]) {

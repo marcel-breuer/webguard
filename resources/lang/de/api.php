@@ -5,6 +5,9 @@ declare(strict_types=1);
 return [
     'config' => [
         'team_not_manageable' => 'Das ausgewählte Team ist ungültig.',
+        'invalid_escalation_policy' => 'Die ausgewählte Eskalationsrichtlinie gehört nicht zum ausgewählten Team.',
+        'invalid_policy_step' => 'Der Schritt der Eskalationsrichtlinie verweist auf ein ungültiges Teammitglied, einen ungültigen Zeitplan oder Kanal.',
+        'policy_has_history' => 'Die Eskalationsrichtlinie kann nicht geändert werden, weil bereits Eskalationen protokolliert sind.',
         'team_groups_unsupported' => 'Team-Monitorings können keiner Monitoring-Gruppe zugewiesen werden.',
         'unknown_group_key' => 'Unbekannter Gruppenschlüssel: :key',
         'invalid_group' => 'Die ausgewählte Monitoring-Gruppe ist ungültig.',

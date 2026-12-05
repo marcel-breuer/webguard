@@ -28,8 +28,8 @@ keep full CSRF protection.
 
 | Ability | Grants |
 | --- | --- |
-| `management:read` | `GET` on monitorings, metrics, monitoring groups, status pages, incidents, maintenance, teams, notifications, notification settings, and the dashboard; also `POST /api/config/plan`. |
-| `management:write` | `POST`, `PUT`, `PATCH`, and `DELETE` on the same resources. Does not include read access: grant both for full automation. |
+| `management:read` | `GET` on monitorings, metrics, monitoring groups, status pages, incidents, maintenance, teams, on-call schedules, escalation policies, notifications, notification settings, and the dashboard; also `POST /api/config/plan`. |
+| `management:write` | `POST`, `PUT`, `PATCH`, and `DELETE` on the same resources, including incident acknowledgement. Does not include read access: grant both for full automation. |
 | `analytics:read` | Only the read-only monitoring analytics routes (`/api/monitorings/{monitoring}/analytics`, `status`, `uptime-downtime`, `response-times`, `checks`, `incidents`, `heatmap`, `ssl`, `uptime-calendar`) and the MCP analytics tools. |
 | `server-health:write` | Only the bearer server health ingestion endpoint. |
 
@@ -37,6 +37,8 @@ Scoped keys can never reach account, session, API key, administration, or mobile
 (`unscoped` in the endpoint tables below). Those remain available to browser sessions and legacy
 personal access tokens, subject to the same role checks as the UI (for example `role:admin`). This
 is the documented exclusion that stops a leaked automation key from widening its own permissions.
+Personal shifts and calendar-link generation remain session-only; scoped keys cannot obtain the
+signed private calendar URL.
 
 Legacy personal access tokens keep working unchanged. Their abilities are only enforced when
 `EXTERNAL_API_ENFORCE_TOKEN_ABILITIES=true` (`external:read` for safe methods, `external:write`
@@ -229,7 +231,7 @@ scoped key ability that is required; `unscoped` routes need a browser session or
 
 #### `incidents`
 
-Incident acknowledgement state and recipient-scoped signed confirmation links are provided by the web alert flow. This release adds no REST acknowledgement endpoint; that API action is planned for #1167 and will use the shared incident domain action.
+Incident acknowledgement is available through the scoped management API. The signed, recipient-specific confirmation link remains part of the web alert flow.
 
 | Method | Path | Ability | Operation |
 | --- | --- | --- | --- |
@@ -237,6 +239,7 @@ Incident acknowledgement state and recipient-scoped signed confirmation links ar
 | `GET` | `/api/incidents/open/diagnoses` | `management:read` | `app.incidents.diagnoses.open` |
 | `GET` | `/api/incidents/{incident}/diagnosis` | `management:read` | `app.incidents.diagnosis.show` |
 | `POST` | `/api/incidents/{incident}/diagnosis` | `management:write` | `app.incidents.diagnosis.recompute` |
+| `POST` | `/api/incidents/{incident}/acknowledge` | `management:write` | `app.incidents.acknowledge` |
 
 #### `maintenance`
 
@@ -266,6 +269,21 @@ Incident acknowledgement state and recipient-scoped signed confirmation links ar
 | `GET` | `/api/teams/{team}/members` | `management:read` | `app.teams.members.index` |
 | `DELETE` | `/api/teams/{team}/members/{teamMembership}` | `management:write` | `app.teams.members.destroy` |
 | `PATCH` | `/api/teams/{team}/members/{teamMembership}` | `management:write` | `app.teams.members.update` |
+| `GET` | `/api/teams/{team}/on-call-schedules` | `management:read` | `app.teams.on-call-schedules.index` |
+| `POST` | `/api/teams/{team}/on-call-schedules` | `management:write` | `app.teams.on-call-schedules.store` |
+| `GET` | `/api/teams/{team}/on-call-schedules/{schedule}` | `management:read` | `app.teams.on-call-schedules.show` |
+| `PATCH` | `/api/teams/{team}/on-call-schedules/{schedule}` | `management:write` | `app.teams.on-call-schedules.update` |
+| `DELETE` | `/api/teams/{team}/on-call-schedules/{schedule}` | `management:write` | `app.teams.on-call-schedules.destroy` |
+| `GET` | `/api/teams/{team}/on-call-schedules/{schedule}/current` | `management:read` | `app.teams.on-call-schedules.current` |
+| `GET` | `/api/teams/{team}/on-call-schedules/{schedule}/shifts` | `management:read` | `app.teams.on-call-schedules.shifts` |
+| `POST` | `/api/teams/{team}/on-call-schedules/{schedule}/overrides` | `management:write` | `app.teams.on-call-schedules.overrides.store` |
+| `DELETE` | `/api/teams/{team}/on-call-schedules/{schedule}/overrides/{override}` | `management:write` | `app.teams.on-call-schedules.overrides.destroy` |
+| `GET` | `/api/teams/{team}/escalation-policies` | `management:read` | `app.teams.escalation-policies.index` |
+| `POST` | `/api/teams/{team}/escalation-policies` | `management:write` | `app.teams.escalation-policies.store` |
+| `GET` | `/api/teams/{team}/escalation-policies/{policy}` | `management:read` | `app.teams.escalation-policies.show` |
+| `PATCH` | `/api/teams/{team}/escalation-policies/{policy}` | `management:write` | `app.teams.escalation-policies.update` |
+| `DELETE` | `/api/teams/{team}/escalation-policies/{policy}` | `management:write` | `app.teams.escalation-policies.destroy` |
+| `POST` | `/api/teams/{team}/escalation-policies/{policy}/preview` | `management:read` | `app.teams.escalation-policies.preview` |
 
 #### `notifications`
 

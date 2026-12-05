@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\MonitoringConfig;
 
 use App\Enums\MonitoringType;
+use App\Enums\NotificationChannel;
 use App\Http\Requests\MonitoringRequest;
 use App\Models\Monitoring;
 use App\Models\MonitoringGroup;
@@ -13,6 +14,7 @@ use App\Models\User;
 use App\Services\MonitoringCheckIntervalService;
 use App\Support\MonitoringPayload;
 use BackedEnum;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 
@@ -28,6 +30,7 @@ class MonitoringConfigPlanner
         $document['prune'] ??= false;
         $document['groups'] ??= [];
         $document['monitorings'] ??= [];
+        $document['policies'] ??= [];
         $teamId = $document['team_id'] === null ? null : (string) $document['team_id'];
         /** @var Team|null $team */
         $team = null;
@@ -45,6 +48,105 @@ class MonitoringConfigPlanner
                     throw ValidationException::withMessages(["monitorings.{$index}.groups" => [__('api.config.team_groups_unsupported')]]);
                 }
             }
+        }
+
+        $policyDocuments = array_values($document['policies']);
+        if ($team === null && $policyDocuments !== []) {
+            throw ValidationException::withMessages(['policies' => [__('api.config.invalid_escalation_policy')]]);
+        }
+        $teamPolicies = $team?->escalationPolicies()->with('steps')->get() ?? new \Illuminate\Database\Eloquent\Collection();
+        $policyIds = $teamPolicies->modelKeys();
+        $policyKeyIds = [];
+        $policyKeys = [];
+        $policyOperations = [];
+        foreach ($policyDocuments as $index => $policyDocument) {
+            $key = $policyDocument['key'];
+            if (isset($policyKeys[$key])) {
+                throw ValidationException::withMessages(["policies.{$index}.key" => [__('api.config.invalid_escalation_policy')]]);
+            }
+            $policyKeys[$key] = true;
+            $existingByKey = $teamPolicies->firstWhere('config_key', $key);
+            $existingById = isset($policyDocument['id']) ? $teamPolicies->firstWhere('id', $policyDocument['id']) : null;
+            if (isset($policyDocument['id']) && $existingById === null) {
+                throw ValidationException::withMessages(["policies.{$index}.id" => [__('api.config.invalid_escalation_policy')]]);
+            }
+            if ($existingByKey !== null && $existingById !== null && $existingByKey->id !== $existingById->id) {
+                throw ValidationException::withMessages(["policies.{$index}.id" => [__('api.config.invalid_escalation_policy')]]);
+            }
+            $existing = $existingByKey ?? $existingById;
+            $policyKeyIds[$key] = $existing?->id;
+            $steps = array_map(static fn (array $step): array => [
+                'delay_minutes' => (int) $step['delay_minutes'],
+                'target_type' => $step['target_type'],
+                'target_user_id' => $step['target_user_id'] ?? null,
+                'target_schedule_id' => $step['target_schedule_id'] ?? null,
+                'channel' => $step['channel'] ?? null,
+            ], array_values($policyDocument['steps']));
+            foreach ($steps as $stepIndex => $step) {
+                $path = "policies.{$index}.steps.{$stepIndex}";
+                if ($step['target_type'] === 'user' && blank($step['target_user_id'])) {
+                    throw ValidationException::withMessages(["{$path}.target_user_id" => [__('api.config.invalid_policy_step')]]);
+                }
+                if ($step['target_user_id'] !== null && ! DB::table('team_memberships')->where('team_id', $team->id)->where('user_id', $step['target_user_id'])->exists()) {
+                    throw ValidationException::withMessages(["{$path}.target_user_id" => [__('api.config.invalid_policy_step')]]);
+                }
+                if ($step['target_type'] === 'on_call' && blank($step['target_schedule_id'])) {
+                    throw ValidationException::withMessages(["{$path}.target_schedule_id" => [__('api.config.invalid_policy_step')]]);
+                }
+                if ($step['target_schedule_id'] !== null && ! $team->onCallSchedules()->whereKey($step['target_schedule_id'])->exists()) {
+                    throw ValidationException::withMessages(["{$path}.target_schedule_id" => [__('api.config.invalid_policy_step')]]);
+                }
+                if ($step['target_type'] === 'team_channel' && blank($step['channel'])) {
+                    throw ValidationException::withMessages(["{$path}.channel" => [__('api.config.invalid_policy_step')]]);
+                }
+                if ($step['channel'] !== null && ! in_array($step['channel'], NotificationChannel::values(), true)) {
+                    throw ValidationException::withMessages(["{$path}.channel" => [__('api.config.invalid_policy_step')]]);
+                }
+            }
+            $currentSteps = $existing?->steps->map(static fn ($step): array => [
+                'delay_minutes' => (int) $step->delay_minutes,
+                'target_type' => $step->target_type,
+                'target_user_id' => $step->target_user_id,
+                'target_schedule_id' => $step->target_schedule_id,
+                'channel' => $step->channel,
+            ])->values()->all();
+            $fields = $existing === null ? ['name', 'repeat_count', 'steps'] : array_values(array_filter([
+                $existing->name !== $policyDocument['name'] ? 'name' : null,
+                $existing->config_key !== $key ? 'config_key' : null,
+                (int) $existing->repeat_count !== (int) $policyDocument['repeat_count'] ? 'repeat_count' : null,
+                $currentSteps !== $steps ? 'steps' : null,
+            ]));
+            if ($existing !== null && array_diff($fields, ['config_key']) !== []
+                && DB::table('incident_escalations')->whereIn('escalation_policy_step_id', $existing->steps()->select('id'))->exists()) {
+                throw ValidationException::withMessages(["policies.{$index}" => [__('api.config.policy_has_history')]]);
+            }
+            $policyOperations[] = [
+                'action' => $existing === null ? 'create' : ($fields === [] ? 'unchanged' : 'update'),
+                'type' => 'escalation_policy', 'key' => $key, 'id' => $existing?->id, 'fields' => $fields,
+                'payload' => ['name' => $policyDocument['name'], 'repeat_count' => $policyDocument['repeat_count'], 'config_key' => $key], 'steps' => $steps,
+                'team_id' => $team->id,
+            ];
+        }
+        $resolvePolicyReference = static function (array $row, string $keyField, string $idField, string $path) use ($policyKeyIds, $policyIds): array {
+            $key = $row[$keyField] ?? null;
+            $id = $row[$idField] ?? null;
+            $keyError = $path === '' ? $keyField : "{$path}.{$keyField}";
+            $idError = $path === '' ? $idField : "{$path}.{$idField}";
+            if ($key !== null && ! array_key_exists($key, $policyKeyIds)) {
+                throw ValidationException::withMessages([$keyError => [__('api.config.invalid_escalation_policy')]]);
+            }
+            if ($id !== null && ! in_array((string) $id, array_map('strval', $policyIds), true)) {
+                throw ValidationException::withMessages([$idError => [__('api.config.invalid_escalation_policy')]]);
+            }
+            if ($key !== null && $id !== null && $policyKeyIds[$key] !== null && (string) $policyKeyIds[$key] !== (string) $id) {
+                throw ValidationException::withMessages([$keyError => [__('api.config.invalid_escalation_policy')]]);
+            }
+
+            return ['key' => $key, 'id' => $key !== null ? $policyKeyIds[$key] : $id];
+        };
+        $defaultPolicyReference = $resolvePolicyReference($document, 'default_escalation_policy_key', 'default_escalation_policy_id', '');
+        foreach ($document['monitorings'] as $index => $monitoring) {
+            $resolvePolicyReference($monitoring, 'escalation_policy_key', 'escalation_policy_id', "monitorings.{$index}");
         }
 
         /** @var list<array{key: string, name: string, id?: string|null}> $groupDocuments */
@@ -78,7 +180,17 @@ class MonitoringConfigPlanner
         if ($team === null) {
             $monitorings->load('groups');
         }
-        $operations = [];
+        $operations = $policyOperations;
+        if ($team !== null && (array_key_exists('default_escalation_policy_id', $document) || array_key_exists('default_escalation_policy_key', $document))) {
+            $fields = $defaultPolicyReference['key'] !== null && $defaultPolicyReference['id'] === null
+                || (string) $team->default_escalation_policy_id !== (string) $defaultPolicyReference['id']
+                ? ['default_escalation_policy_id'] : [];
+            $operations[] = [
+                'action' => $fields === [] ? 'unchanged' : 'update',
+                'type' => 'team', 'key' => 'team', 'id' => $team->id, 'fields' => $fields,
+                'payload' => ['default_escalation_policy_id' => $defaultPolicyReference['id']], 'policy_key' => $defaultPolicyReference['key'],
+            ];
+        }
         $documentGroupKeys = [];
         $documentMonitoringKeys = [];
 
@@ -115,7 +227,9 @@ class MonitoringConfigPlanner
             $key = $monitoring['key'];
             $documentMonitoringKeys[] = $key;
             $data = $monitoring;
-            unset($data['key'], $data['id'], $data['groups']);
+            $policyReference = $resolvePolicyReference($monitoring, 'escalation_policy_key', 'escalation_policy_id', "monitorings.{$index}");
+            $escalationPolicyId = $policyReference['id'];
+            unset($data['key'], $data['id'], $data['groups'], $data['escalation_policy_id'], $data['escalation_policy_key']);
             $data['group_ids'] = $groups->whereIn('config_key', $monitoring['groups'])->pluck('id')->all();
 
             $request = MonitoringRequest::create('/api/config/monitoring', 'POST', $data);
@@ -157,9 +271,18 @@ class MonitoringConfigPlanner
                 ? MonitoringPayload::prepareStore($validated)
                 : MonitoringPayload::prepareUpdate($validated, $existing);
             $payload['config_key'] = $key;
+            $policyReferenceChanged = false;
+            if (array_key_exists('escalation_policy_id', $monitoring)) {
+                $payload['escalation_policy_id'] = $escalationPolicyId;
+                $policyReferenceChanged = $existing === null || ($policyReference['key'] !== null && $escalationPolicyId === null)
+                    || (string) $existing->escalation_policy_id !== (string) $escalationPolicyId;
+            }
             $fields = $existing === null
                 ? array_values(array_diff(array_keys($validated), ['group_ids', 'team_id']))
                 : $this->changedFields($payload, $existing, $validated);
+            if ($policyReferenceChanged) {
+                $fields[] = 'escalation_policy_id';
+            }
             $currentGroupKeys = $existing?->groups->where('user_id', $user->id)->map(
                 static fn (MonitoringGroup $group): string => $group->config_key ?? $documentGroupIds->get($group->id, "unkeyed:{$group->id}")
             )->all() ?? [];
@@ -176,7 +299,7 @@ class MonitoringConfigPlanner
                 'action' => $existing === null ? 'create' : ($fields === [] ? 'unchanged' : 'update'),
                 'type' => 'monitoring', 'key' => $key, 'id' => $existing?->id,
                 'fields' => array_values(array_unique($fields)), 'payload' => $payload,
-                'group_keys' => $monitoring['groups'], 'team_id' => $teamId,
+                'group_keys' => $monitoring['groups'], 'team_id' => $teamId, 'policy_key' => $policyReference['key'],
             ];
         }
 
@@ -196,10 +319,10 @@ class MonitoringConfigPlanner
         }
 
         usort($operations, static fn (array $left, array $right): int => [
-            $left['type'] === 'monitoring_group' ? 0 : 1,
+            $left['type'] === 'escalation_policy' ? 0 : ($left['type'] === 'team' ? 1 : ($left['type'] === 'monitoring_group' ? 2 : 3)),
             $left['key'],
         ] <=> [
-            $right['type'] === 'monitoring_group' ? 0 : 1,
+            $right['type'] === 'escalation_policy' ? 0 : ($right['type'] === 'team' ? 1 : ($right['type'] === 'monitoring_group' ? 2 : 3)),
             $right['key'],
         ]);
 

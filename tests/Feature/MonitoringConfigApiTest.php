@@ -7,12 +7,15 @@ namespace Tests\Feature;
 use App\Enums\MonitoringLifecycleStatus;
 use App\Enums\MonitoringType;
 use App\Enums\UserRole;
+use App\Models\Incident;
 use App\Models\Monitoring;
 use App\Models\Package;
 use App\Models\ServerInstance;
 use App\Models\Team;
 use App\Models\TeamMembership;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 class MonitoringConfigApiTest extends TestCase
@@ -252,6 +255,179 @@ class MonitoringConfigApiTest extends TestCase
         $this->assertSame(2, $plan->json('data.summary.update'));
         $this->assertSame(['config_key'], $plan->json('data.changes.0.fields'));
         $this->assertSame(['config_key'], $plan->json('data.changes.1.fields'));
+    }
+
+    public function test_team_config_plans_applies_and_exports_escalation_policy_references(): void
+    {
+        $user = $this->user();
+        $team = Team::factory()->create(['created_by_user_id' => $user->id]);
+        TeamMembership::factory()->admin()->create(['team_id' => $team->id, 'user_id' => $user->id]);
+        $schedule = $team->onCallSchedules()->create(['name' => 'Primary', 'timezone' => 'UTC']);
+        $policy = $team->escalationPolicies()->create(['name' => 'Primary policy', 'repeat_count' => 0]);
+        $policy->steps()->create([
+            'position' => 1, 'delay_minutes' => 0, 'target_type' => 'on_call', 'target_schedule_id' => $schedule->id,
+        ]);
+        $document = $this->document();
+        $document['team_id'] = $team->id;
+        $document['groups'] = [];
+        $document['monitorings'][0]['groups'] = [];
+        $document['policies'] = [[
+            'id' => $policy->id, 'key' => 'primary', 'name' => $policy->name, 'repeat_count' => 0,
+            'steps' => [[
+                'delay_minutes' => 0, 'target_type' => 'on_call', 'target_schedule_id' => $schedule->id,
+            ]],
+        ]];
+        $document['default_escalation_policy_key'] = 'primary';
+        $document['monitorings'][0]['groups'] = [];
+        $document['monitorings'][0]['escalation_policy_key'] = 'primary';
+        $this->withToken($this->token($user));
+
+        $this->postJson('/api/config/plan', $document)->assertOk()
+            ->assertJsonPath('data.summary.create', 1)
+            ->assertJsonPath('data.summary.update', 2);
+        $this->postJson('/api/config/apply', $document)->assertOk();
+
+        $this->assertSame($policy->id, $team->fresh()->default_escalation_policy_id);
+        $this->assertSame($policy->id, Monitoring::query()->where('team_id', $team->id)->sole()->escalation_policy_id);
+        $export = $this->getJson('/api/config/export?team_id=' . $team->id)->assertOk()->json('data');
+        $this->assertSame($policy->id, $export['default_escalation_policy_id']);
+        $this->assertSame('primary', $export['default_escalation_policy_key']);
+        $this->assertSame($policy->id, $export['monitorings'][0]['escalation_policy_id']);
+        $this->assertSame('primary', $export['monitorings'][0]['escalation_policy_key']);
+        $this->assertSame($schedule->id, $export['policies'][0]['steps'][0]['target_schedule_id']);
+        $this->assertSame($schedule->id, $policy->fresh()->steps()->firstOrFail()->target_schedule_id);
+    }
+
+    public function test_team_config_creates_and_exports_escalation_policies_with_schedule_references(): void
+    {
+        $user = $this->user();
+        $team = Team::factory()->create(['created_by_user_id' => $user->id]);
+        TeamMembership::factory()->admin()->create(['team_id' => $team->id, 'user_id' => $user->id]);
+        $schedule = $team->onCallSchedules()->create(['name' => 'Primary', 'timezone' => 'UTC']);
+        $document = $this->document();
+        $document['team_id'] = $team->id;
+        $document['groups'] = [];
+        $document['policies'] = [[
+            'key' => 'primary', 'name' => 'Primary policy', 'repeat_count' => 1,
+            'steps' => [[
+                'delay_minutes' => 5, 'target_type' => 'on_call', 'target_schedule_id' => $schedule->id,
+            ]],
+        ]];
+        $document['default_escalation_policy_key'] = 'primary';
+        $document['monitorings'][0]['groups'] = [];
+        $document['monitorings'][0]['escalation_policy_key'] = 'primary';
+        $this->withToken($this->token($user));
+
+        $this->postJson('/api/config/plan', $document)->assertOk()
+            ->assertJsonPath('data.summary.create', 2)
+            ->assertJsonPath('data.changes.0.type', 'escalation_policy');
+        $this->postJson('/api/config/apply', $document)->assertOk();
+        $policy = $team->escalationPolicies()->with('steps')->sole();
+        $this->assertSame('primary', $policy->config_key);
+        $this->assertSame($policy->id, $team->fresh()->default_escalation_policy_id);
+        $this->assertSame($policy->id, Monitoring::query()->where('team_id', $team->id)->sole()->escalation_policy_id);
+        $this->assertSame($schedule->id, $policy->steps->sole()->target_schedule_id);
+
+        $export = $this->getJson('/api/config/export?team_id=' . $team->id)->assertOk()->json('data');
+        $this->assertSame('primary', $export['policies'][0]['key']);
+        $this->assertSame($schedule->id, $export['policies'][0]['steps'][0]['target_schedule_id']);
+        unset($export['policies'][0]['id']);
+        $this->postJson('/api/config/plan', $export)->assertOk()
+            ->assertJsonPath('data.summary.unchanged', 3);
+    }
+
+    public function test_team_config_rejects_schedule_references_from_another_team(): void
+    {
+        $user = $this->user();
+        $team = Team::factory()->create(['created_by_user_id' => $user->id]);
+        TeamMembership::factory()->admin()->create(['team_id' => $team->id, 'user_id' => $user->id]);
+        $otherTeam = Team::factory()->create();
+        $schedule = $otherTeam->onCallSchedules()->create(['name' => 'Private', 'timezone' => 'UTC']);
+        $document = $this->document();
+        $document['team_id'] = $team->id;
+        $document['groups'] = [];
+        $document['monitorings'][0]['groups'] = [];
+        $document['policies'] = [[
+            'key' => 'primary', 'name' => 'Primary policy', 'repeat_count' => 0,
+            'steps' => [[
+                'delay_minutes' => 0, 'target_type' => 'on_call', 'target_schedule_id' => $schedule->id,
+            ]],
+        ]];
+
+        $this->withToken($this->token($user))->postJson('/api/config/plan', $document)
+            ->assertUnprocessable()->assertJsonValidationErrors('policies.0.steps.0.target_schedule_id');
+    }
+
+    public function test_team_config_does_not_change_policies_with_escalation_history(): void
+    {
+        $user = $this->user();
+        $team = Team::factory()->create(['created_by_user_id' => $user->id]);
+        TeamMembership::factory()->admin()->create(['team_id' => $team->id, 'user_id' => $user->id]);
+        $policy = $team->escalationPolicies()->create(['name' => 'Primary', 'repeat_count' => 0]);
+        $step = $policy->steps()->create(['position' => 1, 'delay_minutes' => 0, 'target_type' => 'team_admins']);
+        $monitoring = Monitoring::factory()->create(['user_id' => null, 'team_id' => $team->id, 'escalation_policy_id' => $policy->id]);
+        $incident = Incident::query()->create(['monitoring_id' => $monitoring->id, 'down_at' => now()]);
+        DB::table('incident_escalations')->insert([
+            'id' => (string) Str::ulid(), 'incident_id' => $incident->id, 'escalation_policy_step_id' => $step->id,
+            'repeat_iteration' => 0, 'scheduled_for' => now(), 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        $document = $this->document();
+        $document['team_id'] = $team->id;
+        $document['groups'] = [];
+        $document['monitorings'][0]['groups'] = [];
+        $document['policies'] = [[
+            'id' => $policy->id, 'key' => 'primary', 'name' => 'Renamed policy', 'repeat_count' => 0,
+            'steps' => [['delay_minutes' => 0, 'target_type' => 'team_admins']],
+        ]];
+
+        $this->withToken($this->token($user))->postJson('/api/config/plan', $document)
+            ->assertUnprocessable()->assertJsonValidationErrors('policies.0');
+    }
+
+    public function test_team_config_adopts_a_policy_key_without_deleting_escalation_history(): void
+    {
+        $user = $this->user();
+        $team = Team::factory()->create(['created_by_user_id' => $user->id]);
+        TeamMembership::factory()->admin()->create(['team_id' => $team->id, 'user_id' => $user->id]);
+        $policy = $team->escalationPolicies()->create(['name' => 'Primary', 'repeat_count' => 0]);
+        $step = $policy->steps()->create(['position' => 1, 'delay_minutes' => 0, 'target_type' => 'team_admins']);
+        $monitoring = Monitoring::factory()->create(['user_id' => null, 'team_id' => $team->id, 'escalation_policy_id' => $policy->id]);
+        $incident = Incident::query()->create(['monitoring_id' => $monitoring->id, 'down_at' => now()]);
+        DB::table('incident_escalations')->insert([
+            'id' => (string) Str::ulid(), 'incident_id' => $incident->id, 'escalation_policy_step_id' => $step->id,
+            'repeat_iteration' => 0, 'scheduled_for' => now(), 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        $document = $this->document();
+        $document['team_id'] = $team->id;
+        $document['groups'] = [];
+        $document['monitorings'][0]['groups'] = [];
+        $document['policies'] = [[
+            'id' => $policy->id, 'key' => 'primary', 'name' => 'Primary', 'repeat_count' => 0,
+            'steps' => [['delay_minutes' => 0, 'target_type' => 'team_admins']],
+        ]];
+
+        $this->withToken($this->token($user))->postJson('/api/config/apply', $document)->assertOk();
+
+        $this->assertDatabaseHas('escalation_policies', ['id' => $policy->id, 'config_key' => 'primary']);
+        $this->assertDatabaseHas('escalation_policy_steps', ['id' => $step->id]);
+        $this->assertDatabaseHas('incident_escalations', ['incident_id' => $incident->id, 'escalation_policy_step_id' => $step->id]);
+    }
+
+    public function test_team_config_rejects_escalation_policy_references_from_another_team(): void
+    {
+        $user = $this->user();
+        $team = Team::factory()->create(['created_by_user_id' => $user->id]);
+        TeamMembership::factory()->admin()->create(['team_id' => $team->id, 'user_id' => $user->id]);
+        $otherTeam = Team::factory()->create();
+        $policy = $otherTeam->escalationPolicies()->create(['name' => 'Private policy', 'repeat_count' => 0]);
+        $document = $this->document();
+        $document['team_id'] = $team->id;
+        $document['groups'] = [];
+        $document['monitorings'][0]['groups'] = [];
+        $document['monitorings'][0]['escalation_policy_id'] = $policy->id;
+
+        $this->withToken($this->token($user))->postJson('/api/config/plan', $document)
+            ->assertUnprocessable()->assertJsonValidationErrors('monitorings.0.escalation_policy_id');
     }
 
     private function user(int $limit = 10): User

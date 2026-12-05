@@ -45,6 +45,11 @@ class OpenApiSpecTest extends TestCase
         $this->assertContains('POST /api/status-pages', $inSpec);
         $this->assertContains('GET /api/metrics', $inSpec);
         $this->assertContains('PATCH /api/profile/notification-settings', $inSpec);
+        $this->assertContains('GET /api/teams/{team}/on-call-schedules', $inSpec);
+        $this->assertContains('POST /api/teams/{team}/on-call-schedules', $inSpec);
+        $this->assertContains('GET /api/teams/{team}/escalation-policies', $inSpec);
+        $this->assertNotContains('GET /api/teams/{team}/my-shifts', $inSpec);
+        $this->assertNotContains('POST /api/teams/{team}/on-call-calendar-link', $inSpec);
     }
 
     public function test_every_api_route_is_either_documented_or_explicitly_excluded(): void

@@ -17,8 +17,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string $team_id
  * @property string $name
  * @property int $repeat_count
+ * @property string|null $config_key
  */
-#[Fillable(['team_id', 'name', 'repeat_count'])]
+#[Fillable(['team_id', 'name', 'repeat_count', 'config_key'])]
 #[Table(name: 'escalation_policies', key: 'id', keyType: 'string')]
 #[WithoutIncrementing]
 class EscalationPolicy extends Model

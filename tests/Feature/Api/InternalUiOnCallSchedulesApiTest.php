@@ -66,16 +66,25 @@ class InternalUiOnCallSchedulesApiTest extends TestCase
             ->assertJsonValidationErrors('layers.0.participants.0');
     }
 
-    public function test_schedule_ui_routes_are_not_exposed_to_scoped_api_keys(): void
+    public function test_on_call_and_escalation_routes_are_available_to_scoped_api_keys_but_calendar_links_are_not(): void
     {
         $admin = User::factory()->create();
         $team = $this->teamWithMembers($admin);
+        $schedule = $team->onCallSchedules()->create(['name' => 'Primary', 'timezone' => 'UTC']);
+        $schedule->layers()->create([
+            'name' => 'Primary layer', 'position' => 1, 'rotation_type' => 'daily', 'handoff_time' => '09:00',
+            'start_date' => '2026-01-01',
+        ])->participants()->create(['user_id' => $admin->id, 'position' => 1]);
         $token = $admin->createToken(
             ApiKeyService::storedName('on-call-scope-test'),
             [ApiKeyAbility::MANAGEMENT_READ->value, ApiKeyAbility::MANAGEMENT_WRITE->value],
         )->plainTextToken;
 
-        $this->withToken($token)->getJson("/api/teams/{$team->id}/on-call-schedules")->assertUnauthorized();
+        $scheduleList = $this->withToken($token)->getJson("/api/teams/{$team->id}/on-call-schedules");
+        $scheduleList->assertOk();
+        $scheduleList->assertJsonPath('data.0.id', $schedule->id);
+        $this->withToken($token)->getJson("/api/teams/{$team->id}/on-call-schedules/{$schedule->id}/current")->assertOk();
+        $this->withToken($token)->getJson("/api/teams/{$team->id}/escalation-policies")->assertOk();
         $this->withToken($token)->postJson("/api/teams/{$team->id}/on-call-calendar-link")->assertUnauthorized();
     }
 
