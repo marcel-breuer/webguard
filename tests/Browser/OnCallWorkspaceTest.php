@@ -38,7 +38,7 @@ it('creates an on-call rotation from the team workspace', function (): void {
     $invalidControls = $page->script('function() { return Array.from(document.querySelector("[role=dialog] form").elements).filter((element) => element.willValidate && !element.checkValidity()).map((element) => ({ name: element.name, type: element.type, message: element.validationMessage })); }');
     fwrite(STDERR, "oncall: checked form validity\n");
     expect($invalidControls)->toBeEmpty();
-    $dialog->getByRole('button', ['name' => 'Create schedule'])->click();
+    $dialog->getByRole('button', ['name' => 'Create schedule'])->click(['noWaitAfter' => true]);
 
     BrowserWorld::waitForText($page, 'Primary rotation');
     expect(OnCallSchedule::query()->where('team_id', $team->id)->where('name', 'Primary rotation')->exists())->toBeTrue();
