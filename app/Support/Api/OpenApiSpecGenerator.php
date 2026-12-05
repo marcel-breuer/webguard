@@ -43,6 +43,18 @@ final class OpenApiSpecGenerator
 
     private const WRITE_ABILITY = 'management:write';
 
+    /**
+     * Operations whose success body is plain text instead of the JSON envelope.
+     *
+     * @var array<string, array<string, array{schema: array{type: string}}>>
+     */
+    private const TEXT_RESPONSE_MEDIA_TYPES = [
+        'app.metrics.index' => [
+            'text/plain; version=0.0.4' => ['schema' => ['type' => 'string']],
+            'application/openmetrics-text; version=1.0.0' => ['schema' => ['type' => 'string']],
+        ],
+    ];
+
     public function __construct(private readonly Router $router) {}
 
     /**
@@ -214,8 +226,10 @@ final class OpenApiSpecGenerator
             $operation['parameters'] = $parameters;
         }
 
+        $successContent = self::TEXT_RESPONSE_MEDIA_TYPES[(string) $route->getName()] ?? ['application/json' => ['schema' => ['$ref' => '#/components/schemas/Object']]];
+
         $operation['responses'] = [
-            '2XX' => ['description' => 'Successful response.', 'content' => ['application/json' => ['schema' => ['$ref' => '#/components/schemas/Object']]]],
+            '2XX' => ['description' => 'Successful response.', 'content' => $successContent],
             '401' => ['$ref' => '#/components/responses/Unauthorized'],
             '403' => ['$ref' => '#/components/responses/Forbidden'],
             '404' => ['$ref' => '#/components/responses/NotFound'],

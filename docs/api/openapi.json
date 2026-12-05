@@ -35,6 +35,9 @@
             "name": "maintenance"
         },
         {
+            "name": "metrics"
+        },
+        {
             "name": "monitoring-groups"
         },
         {
@@ -1809,6 +1812,48 @@
                             "application/json": {
                                 "schema": {
                                     "$ref": "#/components/schemas/Object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthorized"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationFailed"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/TooManyRequests"
+                    }
+                }
+            }
+        },
+        "/api/metrics": {
+            "get": {
+                "operationId": "app.metrics.index",
+                "summary": "List metrics",
+                "tags": [
+                    "metrics"
+                ],
+                "x-required-ability": "management:read",
+                "responses": {
+                    "2XX": {
+                        "description": "Successful response.",
+                        "content": {
+                            "text/plain; version=0.0.4": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            },
+                            "application/openmetrics-text; version=1.0.0": {
+                                "schema": {
+                                    "type": "string"
                                 }
                             }
                         }

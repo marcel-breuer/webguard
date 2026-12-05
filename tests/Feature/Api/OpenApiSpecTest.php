@@ -43,6 +43,7 @@ class OpenApiSpecTest extends TestCase
         $this->assertSame($documented, $inSpec, 'Routes and docs/api/openapi.json drifted. Run `php artisan openapi:generate`.');
         $this->assertContains('POST /api/monitorings', $inSpec);
         $this->assertContains('POST /api/status-pages', $inSpec);
+        $this->assertContains('GET /api/metrics', $inSpec);
         $this->assertContains('PATCH /api/profile/notification-settings', $inSpec);
     }
 
@@ -69,6 +70,9 @@ class OpenApiSpecTest extends TestCase
         $this->assertSame('3.1.0', $spec['openapi']);
         $this->assertNotEmpty($spec['info']['title']);
         $this->assertArrayHasKey('bearerAuth', $spec['components']['securitySchemes']);
+        $metricsContent = $spec['paths']['/api/metrics']['get']['responses']['2XX']['content'];
+        $this->assertArrayHasKey('text/plain; version=0.0.4', $metricsContent);
+        $this->assertArrayHasKey('application/openmetrics-text; version=1.0.0', $metricsContent);
 
         $operationIds = [];
         $tags = array_column($spec['tags'], 'name');

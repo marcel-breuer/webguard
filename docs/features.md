@@ -30,6 +30,7 @@ WebGuard helps teams observe public websites, operational tasks, certificates, d
 - **SLA reporting:** set a monthly uptime target for a monitoring group, download its previous calendar month's CSV report, and optionally email the report to the verified group owner on the first of each month. Unknown monitoring time is excluded from the measured uptime denominator; planned maintenance is excluded from reported totals.
 - **Admin panel:** manage users, subscription packages, and API usage logs.
 - **REST API:** everything the management UI can do is available through a token-authenticated REST API with scoped `management:read` / `management:write` keys, rate limiting, and a checked-in OpenAPI contract. See the [REST API guide](api/rest-api.md).
+- **Prometheus and Grafana:** pull account-scoped monitoring metrics using a `management:read` token. See the [Prometheus and Grafana guide](integrations/prometheus-grafana.md).
 - **MCP server:** connect AI assistants and agents to WebGuard over the Model Context Protocol with read and write tools, resources, and prompts that reuse the REST authorization. See the [MCP guide](mcp.md).
 - **Mobile app:** use the implemented WebGuard mobile app from the separate [WebGuard App Repository](https://github.com/marcel-breuer/webguard-app).
 - **SLA badge:** display website monitoring status on external sites with a compact SLA badge that shows live status, uptime proof, and public trust context.

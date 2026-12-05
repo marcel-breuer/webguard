@@ -28,7 +28,7 @@ keep full CSRF protection.
 
 | Ability | Grants |
 | --- | --- |
-| `management:read` | `GET` on monitorings, monitoring groups, status pages, incidents, maintenance, teams, notifications, notification settings, and the dashboard; also `POST /api/config/plan`. |
+| `management:read` | `GET` on monitorings, metrics, monitoring groups, status pages, incidents, maintenance, teams, notifications, notification settings, and the dashboard; also `POST /api/config/plan`. |
 | `management:write` | `POST`, `PUT`, `PATCH`, and `DELETE` on the same resources. Does not include read access: grant both for full automation. |
 | `analytics:read` | Only the read-only monitoring analytics routes (`/api/monitorings/{monitoring}/analytics`, `status`, `uptime-downtime`, `response-times`, `checks`, `incidents`, `heatmap`, `ssl`, `uptime-calendar`) and the MCP analytics tools. |
 | `server-health:write` | Only the bearer server health ingestion endpoint. |
@@ -51,7 +51,7 @@ limits apply when creating monitorings. Authorization never depends on how the r
 ## Conventions
 
 - **Format.** JSON in, JSON out. Send `Accept: application/json`; errors under `/api/*` are rendered
-  as JSON even without it.
+  as JSON even without it. `GET /api/metrics` returns Prometheus or OpenMetrics text.
 - **Resource naming.** Plural, kebab-case collections (`/api/status-pages`), identifiers in the path,
   sub-resources nested (`/api/status-pages/{id}/incidents/{incident}/updates`). The path set is the
   `v1` contract; changes are additive (see the [compatibility policy](external-v1.md)).
@@ -170,6 +170,14 @@ scoped key ability that is required; `unscoped` routes need a browser session or
 | `GET` | `/api/monitorings/{monitoring}/uptime-calendar` | `analytics:read|management:read` | `app.monitorings.analytics.uptime-calendar` |
 | `GET` | `/api/monitorings/{monitoring}/uptime-downtime` | `analytics:read|management:read` | `app.monitorings.analytics.uptime-downtime` |
 | `GET` | `/api/monitorings/{monitoring}/uptime-downtime-summary` | `analytics:read|management:read` | `app.monitorings.analytics.uptime-downtime-summary` |
+
+#### `metrics`
+
+| Method | Path | Ability | Operation |
+| --- | --- | --- | --- |
+| `GET` | `/api/metrics` | `management:read` | `app.metrics.index` |
+
+`GET /api/metrics` returns account-scoped Prometheus metrics as `text/plain; version=0.0.4` by default. Set `Accept: application/openmetrics-text; version=1.0.0` to receive OpenMetrics with its `# EOF` terminator. It uses the standard per-user API rate limit. See the [Prometheus and Grafana guide](../integrations/prometheus-grafana.md) for scraping and dashboard setup.
 
 #### `monitoring-config`
 

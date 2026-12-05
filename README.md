@@ -38,7 +38,7 @@ Run tests in Docker with `docker compose -f docker-compose.yml -f docker-compose
 - [Architecture and technology stack](docs/architecture.md)
 - [Installation, Docker, and operations](docs/installation.md)
 - [SvelteKit production cutover](docs/operations/sveltekit-cutover.md)
-- [REST API guide](docs/api/rest-api.md) and [OpenAPI contract](docs/api/openapi.json)
+- [REST API guide](docs/api/rest-api.md), [OpenAPI contract](docs/api/openapi.json), and [Prometheus and Grafana integration](docs/integrations/prometheus-grafana.md)
 - [MCP server for AI agents](docs/mcp.md)
 - [Monitoring as code](docs/monitoring-as-code.md)
 - [Test concept](docs/test-concept.md)

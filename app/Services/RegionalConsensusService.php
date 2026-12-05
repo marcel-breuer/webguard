@@ -22,10 +22,28 @@ class RegionalConsensusService
     public function snapshot(Monitoring $monitoring, bool $includeUnavailableEvidence = false): array
     {
         $locations = $monitoring->preferredLocationCodes();
+
+        return $this->snapshotFromLatestResponses(
+            $monitoring,
+            $this->latestResponsesByLocation($monitoring, $locations),
+            $includeUnavailableEvidence,
+        );
+    }
+
+    /**
+     * Builds the snapshot from already loaded latest responses so batch readers avoid one query per monitoring.
+     *
+     * @param  Collection<string, MonitoringResponse>  $latestResponsesByLocation  latest response keyed by location code
+     * @return array{status: RegionalConsensusStatus, total_locations: int, reporting_locations: int, required_failures: int, affected_locations: list<string>, locations: list<array{code: string, status: string, checked_at: string|null, availability?: string}>}
+     */
+    public function snapshotFromLatestResponses(Monitoring $monitoring, Collection $latestResponsesByLocation, bool $includeUnavailableEvidence = false): array
+    {
+        $locations = $monitoring->preferredLocationCodes();
         $requiredFailures = intdiv(count($locations), 2) + 1;
         $freshAfter = Date::now()->subMinutes(max(1, (int) config('monitoring.regional_consensus_freshness_minutes', 10)));
 
-        $latestByLocation = $this->latestResponsesByLocation($monitoring, $locations);
+        // toBase(): Eloquent collections filter only() by model key instead of array key.
+        $latestByLocation = $latestResponsesByLocation->toBase()->only($locations);
         $reportingByLocation = $latestByLocation
             ->filter(static fn (MonitoringResponse $monitoringResponse): bool => $monitoringResponse->created_at->gte($freshAfter));
 

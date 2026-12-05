@@ -30,6 +30,7 @@ use App\Http\Controllers\Api\Internal\Ui\StatusPageManagementController;
 use App\Http\Controllers\Api\Internal\Ui\TeamIndexController;
 use App\Http\Controllers\Api\Internal\Ui\TeamStoreController;
 use App\Http\Controllers\Api\Internal\Ui\TeamWorkspaceController;
+use App\Http\Controllers\Api\Metrics\PrometheusMetricsController;
 use App\Http\Controllers\Api\Mobile\MobileMaintenanceController;
 use App\Http\Controllers\Api\Mobile\MobileMonitoringGroupController;
 use App\Http\Controllers\Api\Mobile\MobileMonitoringNotificationPreferenceController;
@@ -154,6 +155,7 @@ Route::middleware(MeasureInternalUiRequest::class)->group(function (): void {
         Route::patch('/maintenance/recurring/{maintenanceWindow}', [MobileMaintenanceController::class, 'updateRecurring'])->name('maintenance.recurring.update');
         Route::delete('/maintenance/one-off/{monitoring}', [MobileMaintenanceController::class, 'cancelOneOff'])->name('maintenance.one-off.destroy');
         Route::get('/dashboard', DashboardController::class)->name('dashboard');
+        Route::get('/metrics', PrometheusMetricsController::class)->name('metrics.index');
         Route::get('/incidents/analytics', IncidentAnalyticsController::class)->name('incidents.analytics');
         Route::get('/incidents/open/diagnoses', [IncidentDiagnosisController::class, 'open'])->name('incidents.diagnoses.open');
         Route::get('/incidents/{incident}/diagnosis', [IncidentDiagnosisController::class, 'show'])->name('incidents.diagnosis.show');
