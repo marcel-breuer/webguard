@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Models\MaintenanceWindow;
 use App\Models\Monitoring;
 use App\Models\MonitoringGroup;
 use Carbon\Carbon;

@@ -118,12 +118,14 @@ class RawAvailabilityCalculator
             })
             ->select(['monitoring_id', 'status', 'http_status_code', 'server_health_metrics', 'vital_values', 'created_at'])
             ->selectRaw('ROW_NUMBER() OVER (PARTITION BY monitoring_id ORDER BY created_at DESC, id DESC) as response_rank');
+        /** @var array<string, object{monitoring_id:string,created_at:string,status:string|null,http_status_code:int|null,server_health_metrics:string|null,vital_values:string|null}> $responsesAtStart */
         $responsesAtStart = DB::query()->fromSub($rankedAtStart, 'ranked_responses')
             ->where('response_rank', 1)
             ->get()
             ->keyBy(static fn (object $row): string => (string) $row->monitoring_id)
             ->all();
 
+        /** @var iterable<object{monitoring_id:string,created_at:string,status:string|null,http_status_code:int|null,server_health_metrics:string|null,vital_values:string|null}> $responses */
         $responses = DB::table($table)
             ->where(static function ($query) use ($startsById, $endDate): void {
                 foreach ($startsById as $monitoringId => $timestamp) {

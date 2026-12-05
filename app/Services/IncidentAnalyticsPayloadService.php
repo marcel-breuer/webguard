@@ -8,6 +8,7 @@ use App\Enums\IncidentCustomerImpact;
 use App\Enums\IncidentSeverity;
 use App\Enums\IncidentType;
 use App\Enums\MonitoringStatus;
+use App\Enums\RegionalConsensusStatus;
 use App\Enums\StatusPageComponentSource;
 use App\Models\Incident;
 use App\Models\Monitoring;
@@ -251,6 +252,11 @@ final class IncidentAnalyticsPayloadService
      * @param  Collection<int, Monitoring>  $monitorings
      * @return array{total:int,healthy:int,down:int,attention:int,state:string}
      */
+    /**
+     * @param  Collection<int, Monitoring>  $monitorings
+     * @param  Collection<string, array{status:RegionalConsensusStatus,total_locations:int,reporting_locations:int,required_failures:int,affected_locations:list<string>,locations:list<array{code:string,status:string,checked_at:string|null,availability?:string}>}>  $consensusByMonitoring
+     * @return array{total:int,healthy:int,down:int,attention:int,state:string}
+     */
     private function summarizeMonitorings(Collection $monitorings, Collection $consensusByMonitoring): array
     {
         $states = $monitorings->map(fn (Monitoring $monitoring): string => $this->monitoringState($monitoring, $consensusByMonitoring->get($monitoring->id)));
@@ -267,6 +273,9 @@ final class IncidentAnalyticsPayloadService
         ];
     }
 
+    /**
+     * @param  array{status:RegionalConsensusStatus,total_locations:int,reporting_locations:int,required_failures:int,affected_locations:list<string>,locations:list<array{code:string,status:string,checked_at:string|null,availability?:string}>}|null  $consensus
+     */
     private function monitoringState(Monitoring $monitoring, ?array $consensus): string
     {
         if ($monitoring->isPaused()) {

@@ -11,6 +11,7 @@ use App\Models\MonitoringResponse;
 use App\Models\Package;
 use App\Models\User;
 use App\Queries\MonitoringOverviewQuery;
+use App\Services\MaintenanceWindowService;
 use App\Services\MonitoringOverviewService;
 use App\Services\MonitoringStateResolver;
 use App\Services\OperationsOverviewCache;
@@ -97,6 +98,7 @@ class MobileOverviewApiTest extends TestCase
             resolve(MonitoringOverviewQuery::class),
             resolve(MonitoringStateResolver::class),
             resolve(OperationsOverviewCache::class),
+            resolve(MaintenanceWindowService::class),
         ])->makePartial();
         $overviewService->shouldReceive('overview')->once()->passthru();
         $this->app->instance(MonitoringOverviewService::class, $overviewService);

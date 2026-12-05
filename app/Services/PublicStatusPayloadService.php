@@ -6,10 +6,10 @@ namespace App\Services;
 
 use App\Enums\MonitoringStatus;
 use App\Enums\MonitoringType;
+use App\Enums\RegionalConsensusStatus;
 use App\Enums\StatusPageComponentSource;
 use App\Models\Incident;
 use App\Models\Monitoring;
-use App\Services\MaintenanceWindowService;
 use App\Models\StatusPage;
 use App\Models\StatusPageComponent;
 use App\Support\PublicStatusResourceResolver;
@@ -156,6 +156,9 @@ class PublicStatusPayloadService
         ];
     }
 
+    /**
+     * @param  array{status:RegionalConsensusStatus,total_locations:int,reporting_locations:int,required_failures:int,affected_locations:list<string>,locations:list<array{code:string,status:string,checked_at:string|null,availability?:string}>}|null  $consensus
+     */
     private function monitoringStatus(Monitoring $monitoring, ?array $consensus): string
     {
         $statusSince = $this->monitoringStatusService->getStatusSince($monitoring, $consensus);
