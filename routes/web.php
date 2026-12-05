@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Http\Controllers\HeartbeatPingController;
 use App\Http\Controllers\IncidentAcknowledgementController;
 use App\Http\Controllers\LegacyPublicStatusPageController;
+use App\Http\Controllers\OnCallCalendarController;
 use App\Http\Controllers\PublicCrawlerPolicyController;
 use App\Http\Controllers\PublicStatusSubscriptionController;
 use App\Http\Controllers\TeamInvitationAcceptController;
@@ -21,6 +22,10 @@ Route::match(['get', 'post'], '/heartbeat/{token}', HeartbeatPingController::cla
 Route::permanentRedirect('/api/docs', '/api/reference')->name('api.docs.redirect');
 Route::get('/team-invitations/{token}/accept', TeamInvitationAcceptController::class)
     ->name('team-invitations.accept');
+
+Route::get('/api/on-call-calendar/{team}/{user}', OnCallCalendarController::class)
+    ->middleware(['signed', 'throttle:10,1'])
+    ->name('on-call.calendar');
 
 Route::get('/incidents/{incident}/acknowledge/{recipient}', [IncidentAcknowledgementController::class, 'show'])
     ->middleware('signed')
