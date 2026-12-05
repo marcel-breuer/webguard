@@ -36,6 +36,7 @@ use Spatie\Activitylog\Support\LogOptions;
 #[Fillable([
     'user_id',
     'team_id',
+    'escalation_policy_id',
     'created_by_user_id',
     'config_key',
     'name',

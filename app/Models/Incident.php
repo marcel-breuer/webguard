@@ -34,6 +34,11 @@ use Illuminate\Support\Carbon;
  * @property IncidentCustomerImpact|null $customer_impact
  * @property array<string, mixed>|null $diagnosis_snapshot
  * @property Carbon|null $diagnosed_at
+ * @property string|null $escalation_policy_id
+ * @property int $escalation_step
+ * @property int $escalation_iteration
+ * @property Carbon|null $next_escalation_at
+ * @property Carbon|null $escalation_stopped_at
  * @property Carbon $created_at
  * @property Carbon $updated_at
  * @property-read Monitoring $monitoring
@@ -56,6 +61,11 @@ use Illuminate\Support\Carbon;
     'up_at',
     'acknowledged_at',
     'acknowledged_by',
+    'escalation_policy_id',
+    'escalation_step',
+    'escalation_iteration',
+    'next_escalation_at',
+    'escalation_stopped_at',
 
 ])]
 class Incident extends Model
@@ -129,6 +139,8 @@ class Incident extends Model
             'down_at' => 'datetime',
             'up_at' => 'datetime',
             'acknowledged_at' => 'datetime',
+            'next_escalation_at' => 'datetime',
+            'escalation_stopped_at' => 'datetime',
             'created_at' => 'datetime',
             'updated_at' => 'datetime',
         ];

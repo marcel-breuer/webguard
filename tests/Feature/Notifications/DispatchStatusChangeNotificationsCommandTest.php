@@ -8,6 +8,7 @@ use App\Enums\NotificationDeliveryStatus;
 use App\Enums\NotificationEventType;
 use App\Enums\NotificationType;
 use App\Mail\PublicStatusPageStatusUpdateMail;
+use App\Models\Incident;
 use App\Models\Monitoring;
 use App\Models\MonitoringNotification;
 use App\Models\Package;
@@ -294,6 +295,55 @@ class DispatchStatusChangeNotificationsCommandTest extends TestCase
         Mail::assertNotSent(PublicStatusPageStatusUpdateMail::class, fn (PublicStatusPageStatusUpdateMail $mail): bool => $mail->hasTo('pending@example.com'));
         Mail::assertSent(PublicStatusPageStatusUpdateMail::class, 1);
         Http::assertNothingSent();
+    }
+
+    public function test_escalations_do_not_send_repeat_emails_to_public_status_subscribers(): void
+    {
+        Mail::fake();
+
+        Package::factory()->create();
+        $user = User::factory()->create([
+            'notification_channels' => [
+                'slack' => [
+                    'enabled' => true,
+                    'webhook_url' => 'https://hooks.slack.test/services/test',
+                ],
+            ],
+        ]);
+        $monitoring = Monitoring::factory()->for($user)->create([
+            'notification_on_failure' => true,
+            'notification_channels' => ['slack'],
+            'public_label_enabled' => true,
+        ]);
+        $incident = Incident::query()->create(['monitoring_id' => $monitoring->id, 'down_at' => now()]);
+        MonitoringNotification::query()->where('monitoring_id', $monitoring->id)->update(['sent' => true]);
+        StatusPageSubscription::query()->create([
+            'status_page_id' => null,
+            'monitoring_id' => $monitoring->id,
+            'email' => 'verified@example.com',
+            'confirmation_token_hash' => null,
+            'unsubscribe_token' => 'verified-token',
+            'verified_at' => Date::now(),
+        ]);
+        $notification = MonitoringNotification::query()->create([
+            'monitoring_id' => $monitoring->id,
+            'type' => NotificationType::STATUS_CHANGE,
+            'message' => 'DOWN',
+            'metadata' => [
+                'incident_id' => $incident->id,
+                'escalation_step' => 1,
+                'escalation_target_user_ids' => [$user->id],
+            ],
+            'read' => false,
+            'sent' => false,
+        ]);
+
+        Http::fake(['https://hooks.slack.test/*' => Http::response(['ok' => true], 200)]);
+        Artisan::call('notifications:dispatch-status-changes');
+
+        $this->assertTrue($notification->refresh()->sent);
+        Http::assertSent(fn ($request): bool => $request->url() === 'https://hooks.slack.test/services/test');
+        Mail::assertNothingSent();
     }
 
     public function test_dispatches_status_change_email_to_verified_public_component_status_page_subscribers(): void

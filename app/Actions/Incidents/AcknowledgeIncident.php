@@ -47,6 +47,8 @@ final class AcknowledgeIncident
             $incident->forceFill($acknowledge ? [
                 'acknowledged_at' => $occurredAt,
                 'acknowledged_by' => $user->getKey(),
+                'next_escalation_at' => null,
+                'escalation_stopped_at' => $occurredAt,
             ] : [
                 'acknowledged_at' => null,
                 'acknowledged_by' => null,
