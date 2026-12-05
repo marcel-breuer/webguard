@@ -16,7 +16,7 @@ use App\Models\MonitoringResponse;
 use App\Models\MonitoringResponseArchived;
 use App\Models\MonitoringSslResult;
 use App\Models\StatusPageComponent;
-use App\Models\StatusPageSubscriber;
+use App\Models\StatusPageSubscription;
 use App\Models\Team;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
@@ -171,11 +171,11 @@ trait HasMonitoringRelations
     }
 
     /**
-     * @return HasMany<StatusPageSubscriber, $this>
+     * @return HasMany<StatusPageSubscription, $this>
      */
-    public function statusPageSubscribers(): HasMany
+    public function statusPageSubscriptions(): HasMany
     {
-        return $this->hasMany(StatusPageSubscriber::class);
+        return $this->hasMany(StatusPageSubscription::class);
     }
 
     /**

@@ -7,7 +7,6 @@ namespace App\Console\Commands\Notifications;
 use App\Enums\NotificationEventType;
 use App\Enums\NotificationType;
 use App\Mail\PublicStatusPageStatusUpdateMail;
-use App\Mail\StatusPageStatusUpdateMail;
 use App\Models\Monitoring;
 use App\Models\MonitoringNotification;
 use App\Models\StatusPage;
@@ -70,7 +69,7 @@ class DispatchStatusChangeNotificationsCommand extends Command
                 && ($performanceMetadata['alert_kind'] ?? null) === 'historical_response_time';
 
             if (! $isPerformanceNotification) {
-                $this->dispatchStatusPageSubscriberEmails($monitoring, $notification, $identifier);
+                $this->dispatchPublicStatusSubscriberEmails($monitoring, $notification, $identifier);
             }
 
             if (is_array($regionalConsensus)) {
@@ -171,35 +170,23 @@ class DispatchStatusChangeNotificationsCommand extends Command
         ]);
     }
 
-    private function dispatchStatusPageSubscriberEmails(
-        Monitoring $monitoring,
-        MonitoringNotification $monitoringNotification,
-        string $status
-    ): void {
-        if (! $monitoring->public_label_enabled || ! in_array($status, ['down', 'up'], true)) {
-            $this->dispatchPublicStatusPageSubscriberEmails($monitoring, $monitoringNotification, $status);
-
-            return;
-        }
-
-        $monitoring->statusPageSubscribers()
-            ->verified()
-            ->each(function ($subscriber) use ($monitoringNotification, $status): void {
-                Mail::to($subscriber->email)->send(
-                    new StatusPageStatusUpdateMail($subscriber, $monitoringNotification, $status)
-                );
-            });
-
-        $this->dispatchPublicStatusPageSubscriberEmails($monitoring, $monitoringNotification, $status);
-    }
-
-    private function dispatchPublicStatusPageSubscriberEmails(
+    private function dispatchPublicStatusSubscriberEmails(
         Monitoring $monitoring,
         MonitoringNotification $monitoringNotification,
         string $status
     ): void {
         if (! in_array($status, ['down', 'up'], true)) {
             return;
+        }
+
+        if ($monitoring->public_label_enabled) {
+            $monitoring->statusPageSubscriptions()
+                ->verified()
+                ->each(function ($subscription) use ($monitoring, $monitoringNotification, $status): void {
+                    Mail::to($subscription->email)->send(
+                        new PublicStatusPageStatusUpdateMail($subscription, $monitoring, $monitoringNotification, $status)
+                    );
+                });
         }
 
         StatusPage::query()

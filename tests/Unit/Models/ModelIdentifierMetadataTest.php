@@ -18,7 +18,6 @@ use App\Models\Package;
 use App\Models\ServerInstance;
 use App\Models\StatusPage;
 use App\Models\StatusPageComponent;
-use App\Models\StatusPageSubscriber;
 use Illuminate\Database\Eloquent\Model;
 use ReflectionClass;
 use Tests\TestCase;
@@ -45,7 +44,6 @@ class ModelIdentifierMetadataTest extends TestCase
             'server instance' => [ServerInstance::class],
             'status page' => [StatusPage::class],
             'status page component' => [StatusPageComponent::class],
-            'status page subscriber' => [StatusPageSubscriber::class],
         ];
     }
 

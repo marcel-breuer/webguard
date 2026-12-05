@@ -10,15 +10,12 @@ use App\Mail\PublicStatusPageAnnouncementMail;
 use App\Mail\PublicStatusPageMaintenanceScheduledMail;
 use App\Mail\PublicStatusPageStatusUpdateMail;
 use App\Mail\PublicStatusPageSubscriptionConfirmationMail;
-use App\Mail\StatusPageStatusUpdateMail;
-use App\Mail\StatusPageSubscriptionConfirmationMail;
 use App\Mail\TeamInvitationMail;
 use App\Models\Monitoring;
 use App\Models\MonitoringNotification;
 use App\Models\Package;
 use App\Models\StatusPage;
 use App\Models\StatusPageAnnouncement;
-use App\Models\StatusPageSubscriber;
 use App\Models\StatusPageSubscription;
 use App\Models\Team;
 use App\Models\TeamInvitation;
@@ -85,72 +82,6 @@ class MailableContractTest extends TestCase
         $rendered = (new TeamInvitationMail($teamInvitation, 'invite-token'))->render();
 
         $this->assertStringContainsString('Diese Einladung läuft am 01.01.2027 um 16:53 Uhr ab.', $rendered);
-    }
-
-    public function test_status_page_subscription_confirmation_mail_exposes_confirmation_contract(): void
-    {
-        $monitoring = Monitoring::factory()->for(User::factory())->create([
-            'name' => 'Public API',
-            'public_label_enabled' => true,
-        ]);
-        $statusPageSubscriber = StatusPageSubscriber::query()->create([
-            'monitoring_id' => $monitoring->id,
-            'email' => 'subscriber@example.com',
-            'confirmation_token_hash' => StatusPageSubscriber::hashToken('confirm-token'),
-            'unsubscribe_token' => 'unsubscribe-token',
-        ]);
-
-        $statusPageSubscriptionConfirmationMail = new StatusPageSubscriptionConfirmationMail($statusPageSubscriber, 'confirm-token');
-
-        $this->assertSame(__('mail.status_page_subscription_confirmation.subject', ['monitoringName' => 'Public API']), $statusPageSubscriptionConfirmationMail->envelope()->subject);
-        $this->assertSame('mail.status-page-subscription-confirmation', $statusPageSubscriptionConfirmationMail->content()->view);
-        $this->assertSame($statusPageSubscriber->id, $statusPageSubscriptionConfirmationMail->content()->with['subscriber']->id);
-        $this->assertSame($monitoring->id, $statusPageSubscriptionConfirmationMail->content()->with['monitoring']->id);
-        $this->assertSame(
-            route('public-status-pages.subscribers.confirm', ['statusPage' => $monitoring, 'token' => 'confirm-token']),
-            $statusPageSubscriptionConfirmationMail->content()->with['confirmUrl']
-        );
-        $this->assertSame([], $statusPageSubscriptionConfirmationMail->attachments());
-    }
-
-    public function test_status_page_status_update_mail_exposes_status_and_unsubscribe_contract(): void
-    {
-        $monitoring = Monitoring::factory()->for(User::factory())->create([
-            'name' => 'Public API',
-            'public_label_enabled' => true,
-        ]);
-        $statusPageSubscriber = StatusPageSubscriber::query()->create([
-            'monitoring_id' => $monitoring->id,
-            'email' => 'subscriber@example.com',
-            'confirmation_token_hash' => null,
-            'unsubscribe_token' => 'unsubscribe-token',
-            'verified_at' => now(),
-        ]);
-        $monitoringNotification = MonitoringNotification::query()->create([
-            'monitoring_id' => $monitoring->id,
-            'type' => NotificationType::STATUS_CHANGE,
-            'message' => 'Monitoring is down',
-            'read' => false,
-            'sent' => true,
-        ]);
-
-        $statusPageStatusUpdateMail = new StatusPageStatusUpdateMail($statusPageSubscriber, $monitoringNotification, 'down');
-
-        $this->assertSame(__('mail.status_page_status_update.subject', [
-            'monitoringName' => 'Public API',
-            'status' => 'DOWN',
-        ]), $statusPageStatusUpdateMail->envelope()->subject);
-        $this->assertSame('mail.status-page-status-update', $statusPageStatusUpdateMail->content()->view);
-        $this->assertSame($monitoring->id, $statusPageStatusUpdateMail->content()->with['monitoring']->id);
-        $this->assertSame($monitoringNotification->id, $statusPageStatusUpdateMail->content()->with['notification']->id);
-        $this->assertSame('down', $statusPageStatusUpdateMail->content()->with['status']);
-        $this->assertSame('DOWN', $statusPageStatusUpdateMail->content()->with['statusLabel']);
-        $this->assertSame(route('public-status-pages.show', $monitoring), $statusPageStatusUpdateMail->content()->with['statusPageUrl']);
-        $this->assertSame(
-            route('public-status-pages.subscribers.unsubscribe', ['statusPage' => $monitoring, 'token' => 'unsubscribe-token']),
-            $statusPageStatusUpdateMail->content()->with['unsubscribeUrl']
-        );
-        $this->assertSame([], $statusPageStatusUpdateMail->attachments());
     }
 
     public function test_public_status_page_subscription_confirmation_mail_exposes_confirmation_contract(): void
@@ -227,6 +158,49 @@ class MailableContractTest extends TestCase
             'token' => 'unsubscribe-token',
         ]), $publicStatusPageStatusUpdateMail->content()->with['unsubscribeUrl']);
         $this->assertSame([], $publicStatusPageStatusUpdateMail->attachments());
+    }
+
+    public function test_status_page_mails_for_monitoring_scoped_subscriptions_link_to_the_public_monitoring_page(): void
+    {
+        $monitoring = Monitoring::factory()->for(User::factory())->create([
+            'name' => 'Public API',
+            'public_label_enabled' => true,
+        ]);
+        $statusPageSubscription = StatusPageSubscription::query()->create([
+            'monitoring_id' => $monitoring->id,
+            'email' => 'subscriber@example.com',
+            'confirmation_token_hash' => StatusPageSubscription::hashToken('confirm-token'),
+            'unsubscribe_token' => 'unsubscribe-token',
+        ]);
+        $monitoringNotification = MonitoringNotification::query()->create([
+            'monitoring_id' => $monitoring->id,
+            'type' => NotificationType::STATUS_CHANGE,
+            'message' => 'Monitoring is down',
+            'read' => false,
+            'sent' => true,
+        ]);
+
+        $confirmationMail = new PublicStatusPageSubscriptionConfirmationMail($statusPageSubscription, 'confirm-token');
+        $statusUpdateMail = new PublicStatusPageStatusUpdateMail($statusPageSubscription, $monitoring, $monitoringNotification, 'down');
+
+        $this->assertSame(__('mail.public_status_page_subscription_confirmation.subject', ['statusPageName' => 'Public API']), $confirmationMail->envelope()->subject);
+        $this->assertSame(route('public-status-pages.subscribers.confirm', [
+            'statusPage' => $monitoring,
+            'token' => 'confirm-token',
+        ]), $confirmationMail->content()->with['confirmUrl']);
+        $this->assertStringContainsString('Public API', $confirmationMail->render());
+
+        $this->assertSame(__('mail.public_status_page_status_update.subject', [
+            'statusPageName' => 'Public API',
+            'monitoringName' => 'Public API',
+            'status' => 'DOWN',
+        ]), $statusUpdateMail->envelope()->subject);
+        $this->assertSame(route('public-status-pages.show', $monitoring), $statusUpdateMail->content()->with['statusPageUrl']);
+        $this->assertSame(route('public-status-pages.subscribers.unsubscribe', [
+            'statusPage' => $monitoring,
+            'token' => 'unsubscribe-token',
+        ]), $statusUpdateMail->content()->with['unsubscribeUrl']);
+        $this->assertStringContainsString('/status/' . $monitoring->id . '/subscribers/unsubscribe/unsubscribe-token', $statusUpdateMail->render());
     }
 
     public function test_public_status_page_maintenance_scheduled_mail_exposes_schedule_and_unsubscribe_contract(): void

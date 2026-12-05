@@ -8,12 +8,10 @@ use App\Enums\NotificationDeliveryStatus;
 use App\Enums\NotificationEventType;
 use App\Enums\NotificationType;
 use App\Mail\PublicStatusPageStatusUpdateMail;
-use App\Mail\StatusPageStatusUpdateMail;
 use App\Models\Monitoring;
 use App\Models\MonitoringNotification;
 use App\Models\Package;
 use App\Models\StatusPage;
-use App\Models\StatusPageSubscriber;
 use App\Models\StatusPageSubscription;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -256,17 +254,19 @@ class DispatchStatusChangeNotificationsCommandTest extends TestCase
             'public_label_enabled' => true,
         ]);
 
-        $statusPageSubscriber = StatusPageSubscriber::query()->create([
+        $statusPageSubscriber = StatusPageSubscription::query()->create([
+            'status_page_id' => null,
             'monitoring_id' => $monitoring->id,
             'email' => 'verified@example.com',
             'confirmation_token_hash' => null,
             'unsubscribe_token' => 'verified-token',
             'verified_at' => Date::now(),
         ]);
-        StatusPageSubscriber::query()->create([
+        StatusPageSubscription::query()->create([
+            'status_page_id' => null,
             'monitoring_id' => $monitoring->id,
             'email' => 'pending@example.com',
-            'confirmation_token_hash' => StatusPageSubscriber::hashToken('pending-token'),
+            'confirmation_token_hash' => StatusPageSubscription::hashToken('pending-token'),
             'unsubscribe_token' => 'pending-token',
             'verified_at' => null,
         ]);
@@ -286,12 +286,13 @@ class DispatchStatusChangeNotificationsCommandTest extends TestCase
         $monitoringNotification->refresh();
         $this->assertTrue($monitoringNotification->sent);
 
-        Mail::assertSent(StatusPageStatusUpdateMail::class, function (StatusPageStatusUpdateMail $statusPageStatusUpdateMail) use ($statusPageSubscriber): bool {
-            return $statusPageStatusUpdateMail->hasTo('verified@example.com')
-                && $statusPageStatusUpdateMail->subscriber->is($statusPageSubscriber)
-                && $statusPageStatusUpdateMail->status === 'down';
+        Mail::assertSent(PublicStatusPageStatusUpdateMail::class, function (PublicStatusPageStatusUpdateMail $mail) use ($statusPageSubscriber): bool {
+            return $mail->hasTo('verified@example.com')
+                && $mail->subscription->is($statusPageSubscriber)
+                && $mail->status === 'down';
         });
-        Mail::assertNotSent(StatusPageStatusUpdateMail::class, fn (StatusPageStatusUpdateMail $statusPageStatusUpdateMail): bool => $statusPageStatusUpdateMail->hasTo('pending@example.com'));
+        Mail::assertNotSent(PublicStatusPageStatusUpdateMail::class, fn (PublicStatusPageStatusUpdateMail $mail): bool => $mail->hasTo('pending@example.com'));
+        Mail::assertSent(PublicStatusPageStatusUpdateMail::class, 1);
         Http::assertNothingSent();
     }
 
@@ -369,8 +370,84 @@ class DispatchStatusChangeNotificationsCommandTest extends TestCase
                 && $publicStatusPageStatusUpdateMail->monitoring->is($monitoring)
                 && $publicStatusPageStatusUpdateMail->status === 'down';
         });
+        Mail::assertSent(PublicStatusPageStatusUpdateMail::class, 1);
         Mail::assertNotSent(PublicStatusPageStatusUpdateMail::class, fn (PublicStatusPageStatusUpdateMail $publicStatusPageStatusUpdateMail): bool => $publicStatusPageStatusUpdateMail->hasTo('pending@example.com'));
         Mail::assertNotSent(PublicStatusPageStatusUpdateMail::class, fn (PublicStatusPageStatusUpdateMail $publicStatusPageStatusUpdateMail): bool => $publicStatusPageStatusUpdateMail->hasTo('outside@example.com'));
         Http::assertNothingSent();
+    }
+
+    public function test_dispatches_exactly_one_status_change_email_per_monitoring_and_status_page_subscription(): void
+    {
+        Mail::fake();
+        Http::fake();
+
+        Package::factory()->create();
+        $user = User::factory()->create();
+        $monitoring = Monitoring::factory()->for($user)->create([
+            'notification_on_failure' => false,
+            'public_label_enabled' => true,
+        ]);
+        $statusPage = StatusPage::query()->create([
+            'user_id' => $user->id,
+            'name' => 'Acme Status',
+            'slug' => 'acme-status',
+            'is_public' => true,
+        ]);
+        $statusPage->components()->create(['name' => 'API', 'position' => 0])->monitorings()->attach($monitoring->id, ['position' => 0]);
+
+        $monitoringSubscription = StatusPageSubscription::query()->create([
+            'monitoring_id' => $monitoring->id,
+            'email' => 'shared@example.com',
+            'unsubscribe_token' => 'monitoring-token',
+            'verified_at' => Date::now(),
+        ]);
+        $statusPageSubscription = StatusPageSubscription::query()->create([
+            'status_page_id' => $statusPage->id,
+            'email' => 'shared@example.com',
+            'unsubscribe_token' => 'status-page-token',
+            'verified_at' => Date::now(),
+        ]);
+        MonitoringNotification::query()->create([
+            'monitoring_id' => $monitoring->id,
+            'type' => NotificationType::STATUS_CHANGE,
+            'message' => 'DOWN',
+            'read' => false,
+            'sent' => false,
+        ]);
+
+        Artisan::call('notifications:dispatch-status-changes');
+
+        Mail::assertSent(PublicStatusPageStatusUpdateMail::class, 2);
+        Mail::assertSent(PublicStatusPageStatusUpdateMail::class, fn (PublicStatusPageStatusUpdateMail $mail): bool => $mail->subscription->is($monitoringSubscription));
+        Mail::assertSent(PublicStatusPageStatusUpdateMail::class, fn (PublicStatusPageStatusUpdateMail $mail): bool => $mail->subscription->is($statusPageSubscription));
+    }
+
+    public function test_does_not_email_monitoring_subscribers_when_the_public_monitoring_page_is_disabled(): void
+    {
+        Mail::fake();
+        Http::fake();
+
+        Package::factory()->create();
+        $monitoring = Monitoring::factory()->for(User::factory())->create([
+            'notification_on_failure' => false,
+            'public_label_enabled' => false,
+        ]);
+        StatusPageSubscription::query()->create([
+            'monitoring_id' => $monitoring->id,
+            'email' => 'verified@example.com',
+            'unsubscribe_token' => 'monitoring-token',
+            'verified_at' => Date::now(),
+        ]);
+        MonitoringNotification::query()->create([
+            'monitoring_id' => $monitoring->id,
+            'type' => NotificationType::STATUS_CHANGE,
+            'message' => 'DOWN',
+            'read' => false,
+            'sent' => false,
+        ]);
+
+        Artisan::call('notifications:dispatch-status-changes');
+
+        Mail::assertNothingSent();
     }
 }

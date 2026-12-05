@@ -6,7 +6,7 @@
 @section('content')
     <p>{{ __('mail.public_status_page_subscription_confirmation.greeting') }}</p>
 
-    <p>{{ __('mail.public_status_page_subscription_confirmation.intro', ['statusPageName' => $statusPage->name]) }}</p>
+    <p>{{ __('mail.public_status_page_subscription_confirmation.intro', ['statusPageName' => $statusPageName]) }}</p>
 
     <p>{{ __('mail.public_status_page_subscription_confirmation.action_text') }}</p>
 

@@ -689,8 +689,9 @@ class DemoScreenshotSeeder extends Seeder
         }
 
         foreach (['campaign-hub', 'payment-api'] as $index => $monitoringKey) {
-            DB::table('status_page_subscribers')->insert([
+            DB::table('status_page_subscriptions')->insert([
                 'id' => $this->id('monitoring-subscriber:' . $index),
+                'status_page_id' => null,
                 'monitoring_id' => $this->monitoringIds[$monitoringKey],
                 'email' => $index === 0 ? 'campaign-reader@example.test' : 'payments-reader@example.test',
                 'confirmation_token_hash' => null,

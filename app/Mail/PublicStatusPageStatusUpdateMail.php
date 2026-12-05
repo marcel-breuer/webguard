@@ -30,7 +30,7 @@ class PublicStatusPageStatusUpdateMail extends Mailable
     {
         return new Envelope(
             subject: __('mail.public_status_page_status_update.subject', [
-                'statusPageName' => $this->subscription->statusPage->name,
+                'statusPageName' => $this->subscription->statusPageResource()->name,
                 'monitoringName' => $this->monitoring->name,
                 'status' => mb_strtoupper($this->status),
             ]),
@@ -43,13 +43,14 @@ class PublicStatusPageStatusUpdateMail extends Mailable
             view: 'mail.public-status-page-status-update',
             with: [
                 'statusPage' => $this->subscription->statusPage,
+                'statusPageName' => $this->subscription->statusPageResource()->name,
                 'monitoring' => $this->monitoring,
                 'notification' => $this->notification,
                 'status' => $this->status,
                 'statusLabel' => mb_strtoupper($this->status),
-                'statusPageUrl' => route('public-status-pages.show', $this->subscription->statusPage),
+                'statusPageUrl' => route('public-status-pages.show', $this->subscription->statusPageResource()),
                 'unsubscribeUrl' => route('public-status-pages.subscribers.unsubscribe', [
-                    'statusPage' => $this->subscription->statusPage,
+                    'statusPage' => $this->subscription->statusPageResource(),
                     'token' => $this->subscription->unsubscribe_token,
                 ]),
             ],

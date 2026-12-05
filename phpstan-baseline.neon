@@ -283,30 +283,6 @@ parameters:
 			path: app/Mail/PublicStatusPageMaintenanceScheduledMail.php
 
 		-
-			message: '#^Cannot access property \$name on App\\Models\\StatusPage\|null\.$#'
-			identifier: property.nonObject
-			count: 1
-			path: app/Mail/PublicStatusPageStatusUpdateMail.php
-
-		-
-			message: '#^Cannot access property \$name on App\\Models\\StatusPage\|null\.$#'
-			identifier: property.nonObject
-			count: 1
-			path: app/Mail/PublicStatusPageSubscriptionConfirmationMail.php
-
-		-
-			message: '#^Cannot access property \$name on App\\Models\\Monitoring\|null\.$#'
-			identifier: property.nonObject
-			count: 1
-			path: app/Mail/StatusPageStatusUpdateMail.php
-
-		-
-			message: '#^Cannot access property \$name on App\\Models\\Monitoring\|null\.$#'
-			identifier: property.nonObject
-			count: 1
-			path: app/Mail/StatusPageSubscriptionConfirmationMail.php
-
-		-
 			message: '#^Cannot access property \$name on App\\Models\\Team\|null\.$#'
 			identifier: property.nonObject
 			count: 1
