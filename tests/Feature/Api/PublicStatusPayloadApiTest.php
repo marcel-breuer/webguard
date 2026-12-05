@@ -6,14 +6,12 @@ namespace Tests\Feature\Api;
 
 use App\Enums\MonitoringStatus;
 use App\Mail\PublicStatusPageSubscriptionConfirmationMail;
-use App\Mail\StatusPageSubscriptionConfirmationMail;
 use App\Models\Incident;
 use App\Models\Monitoring;
 use App\Models\MonitoringResponse;
 use App\Models\Package;
 use App\Models\StatusPage;
 use App\Models\StatusPageAnnouncement;
-use App\Models\StatusPageSubscriber;
 use App\Models\StatusPageSubscription;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -212,11 +210,12 @@ class PublicStatusPayloadApiTest extends TestCase
         $this->postJson(route('public.status.subscribers.store', $monitoring), ['email' => 'Customer@Example.test'])->assertAccepted()
             ->assertJsonPath('data.message', 'Check your inbox to confirm your subscription.');
 
-        $this->assertDatabaseHas('status_page_subscribers', [
+        $this->assertDatabaseHas('status_page_subscriptions', [
+            'status_page_id' => null,
             'monitoring_id' => $monitoring->id,
             'email' => 'customer@example.test',
         ]);
-        Mail::assertSent(StatusPageSubscriptionConfirmationMail::class);
+        Mail::assertSent(PublicStatusPageSubscriptionConfirmationMail::class);
     }
 
     public function test_public_status_page_confirmation_endpoint_verifies_a_pending_subscription(): void
@@ -248,10 +247,11 @@ class PublicStatusPayloadApiTest extends TestCase
     public function test_public_monitoring_confirmation_endpoint_verifies_a_pending_subscription(): void
     {
         $monitoring = Monitoring::factory()->for($this->user())->create(['public_label_enabled' => true]);
-        $statusPageSubscriber = StatusPageSubscriber::query()->create([
+        $statusPageSubscriber = StatusPageSubscription::query()->create([
+            'status_page_id' => null,
             'monitoring_id' => $monitoring->id,
             'email' => 'customer@example.test',
-            'confirmation_token_hash' => StatusPageSubscriber::hashToken('confirmation-token'),
+            'confirmation_token_hash' => StatusPageSubscription::hashToken('confirmation-token'),
             'unsubscribe_token' => 'unsubscribe-token',
         ]);
 
@@ -319,7 +319,8 @@ class PublicStatusPayloadApiTest extends TestCase
     {
         $user = $this->user();
         $monitoring = Monitoring::factory()->for($user)->create(['public_label_enabled' => false]);
-        $statusPageSubscriber = StatusPageSubscriber::query()->create([
+        $statusPageSubscriber = StatusPageSubscription::query()->create([
+            'status_page_id' => null,
             'monitoring_id' => $monitoring->id,
             'email' => 'customer@example.test',
             'unsubscribe_token' => 'unsubscribe-token',
@@ -333,7 +334,7 @@ class PublicStatusPayloadApiTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.is_public', false);
 
-        $this->assertDatabaseMissing('status_page_subscribers', ['id' => $statusPageSubscriber->id]);
+        $this->assertDatabaseMissing('status_page_subscriptions', ['id' => $statusPageSubscriber->id]);
     }
 
     public function test_public_unsubscribe_endpoint_requires_the_email_bound_to_the_token(): void

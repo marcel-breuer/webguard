@@ -15,9 +15,11 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\Date;
+use LogicException;
 
 #[Fillable([
     'status_page_id',
+    'monitoring_id',
     'email',
     'confirmation_token_hash',
     'unsubscribe_token',
@@ -43,6 +45,19 @@ class StatusPageSubscription extends Model
     public function statusPage(): BelongsTo
     {
         return $this->belongsTo(StatusPage::class);
+    }
+
+    /**
+     * @return BelongsTo<Monitoring, $this>
+     */
+    public function monitoring(): BelongsTo
+    {
+        return $this->belongsTo(Monitoring::class);
+    }
+
+    public function statusPageResource(): StatusPage|Monitoring
+    {
+        return $this->statusPage ?? $this->monitoring ?? throw new LogicException('The status page subscription has no owner.');
     }
 
     public function markVerified(): void

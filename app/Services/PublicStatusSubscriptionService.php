@@ -5,10 +5,8 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Mail\PublicStatusPageSubscriptionConfirmationMail;
-use App\Mail\StatusPageSubscriptionConfirmationMail;
 use App\Models\Monitoring;
 use App\Models\StatusPage;
-use App\Models\StatusPageSubscriber;
 use App\Models\StatusPageSubscription;
 use App\Support\PublicStatusResourceResolver;
 use Illuminate\Support\Facades\Mail;
@@ -47,7 +45,7 @@ class PublicStatusSubscriptionService
 
         $monitoring = Monitoring::query()->findOrFail($identifier);
 
-        $monitoring->statusPageSubscribers()
+        $monitoring->statusPageSubscriptions()
             ->where('email', Str::lower($email))
             ->where('unsubscribe_token', $token)
             ->firstOrFail()
@@ -73,8 +71,8 @@ class PublicStatusSubscriptionService
 
         abort_unless($resource->public_label_enabled, 404);
 
-        $resource->statusPageSubscribers()
-            ->where('confirmation_token_hash', StatusPageSubscriber::hashToken($token))
+        $resource->statusPageSubscriptions()
+            ->where('confirmation_token_hash', StatusPageSubscription::hashToken($token))
             ->firstOrFail()
             ->markVerified();
 
@@ -106,22 +104,22 @@ class PublicStatusSubscriptionService
     private function subscribeToMonitoring(Monitoring $monitoring, string $email): void
     {
         abort_unless($monitoring->public_label_enabled, 404);
-        $statusPageSubscriber = StatusPageSubscriber::query()->firstOrNew([
+        $statusPageSubscription = StatusPageSubscription::query()->firstOrNew([
             'monitoring_id' => $monitoring->id,
             'email' => Str::lower($email),
         ]);
 
-        if ($statusPageSubscriber->exists && $statusPageSubscriber->isVerified()) {
+        if ($statusPageSubscription->exists && $statusPageSubscription->isVerified()) {
             return;
         }
 
         $confirmationToken = Str::random(48);
-        $statusPageSubscriber->forceFill([
-            'confirmation_token_hash' => StatusPageSubscriber::hashToken($confirmationToken),
+        $statusPageSubscription->forceFill([
+            'confirmation_token_hash' => StatusPageSubscription::hashToken($confirmationToken),
             'unsubscribe_token' => Str::random(48),
             'verified_at' => null,
         ])->save();
 
-        Mail::to($statusPageSubscriber->email)->send(new StatusPageSubscriptionConfirmationMail($statusPageSubscriber, $confirmationToken));
+        Mail::to($statusPageSubscription->email)->send(new PublicStatusPageSubscriptionConfirmationMail($statusPageSubscription, $confirmationToken));
     }
 }

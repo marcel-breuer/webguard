@@ -6,7 +6,7 @@
 @section('content')
     <p>{{ __('mail.public_status_page_status_update.greeting') }}</p>
 
-    <p>{{ __('mail.public_status_page_status_update.intro', ['statusPageName' => $statusPage->name]) }}</p>
+    <p>{{ __('mail.public_status_page_status_update.intro', ['statusPageName' => $statusPageName]) }}</p>
 
     <p>{{ __('mail.public_status_page_status_update.monitoring_status', [
         'monitoringName' => $monitoring->name,

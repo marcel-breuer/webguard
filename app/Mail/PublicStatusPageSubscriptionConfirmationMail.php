@@ -23,7 +23,7 @@ class PublicStatusPageSubscriptionConfirmationMail extends Mailable
     {
         return new Envelope(
             subject: __('mail.public_status_page_subscription_confirmation.subject', [
-                'statusPageName' => $this->subscription->statusPage->name,
+                'statusPageName' => $this->subscription->statusPageResource()->name,
             ]),
         );
     }
@@ -35,8 +35,9 @@ class PublicStatusPageSubscriptionConfirmationMail extends Mailable
             with: [
                 'subscription' => $this->subscription,
                 'statusPage' => $this->subscription->statusPage,
+                'statusPageName' => $this->subscription->statusPageResource()->name,
                 'confirmUrl' => route('public-status-pages.subscribers.confirm', [
-                    'statusPage' => $this->subscription->statusPage,
+                    'statusPage' => $this->subscription->statusPageResource(),
                     'token' => $this->token,
                 ]),
             ],
