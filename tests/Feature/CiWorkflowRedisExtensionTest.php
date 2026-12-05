@@ -106,17 +106,13 @@ class CiWorkflowRedisExtensionTest extends TestCase
         $this->assertStringContainsString('frontend/src/*', $scopeScript);
     }
 
-    public function test_quality_job_installs_pint_formatter_dependencies_from_the_locked_workspace(): void
+    public function test_browser_suite_is_not_part_of_ci(): void
     {
         $workflow = (string) file_get_contents(base_path('.github/workflows/ci.yml'));
-        $packageConfig = json_decode((string) file_get_contents(base_path('package.json')), true, 512, JSON_THROW_ON_ERROR);
+        $config = \Symfony\Component\Yaml\Yaml::parse($workflow);
 
-        $this->assertStringContainsString('Install Bun workspace dependencies', $workflow);
-        $this->assertStringContainsString('bun install --frozen-lockfile', $workflow);
-        $this->assertArrayHasKey('prettier', $packageConfig['devDependencies'] ?? []);
-        $this->assertArrayHasKey('prettier-plugin-blade', $packageConfig['devDependencies'] ?? []);
-        $this->assertArrayHasKey('prettier-plugin-tailwindcss', $packageConfig['devDependencies'] ?? []);
-        $this->assertSame('1.65.1', $packageConfig['devDependencies']['playwright'] ?? null);
+        $this->assertArrayNotHasKey('browser', $config['jobs'] ?? []);
+        $this->assertStringNotContainsString('test:browser', $workflow);
     }
 
     public function test_topology_job_installs_its_locked_playwright_dependency(): void

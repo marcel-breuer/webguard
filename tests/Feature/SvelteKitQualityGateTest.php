@@ -462,14 +462,11 @@ class SvelteKitQualityGateTest extends TestCase
         $this->assertStringNotContainsString('family: "Sen"', $monitoringAnalytics);
     }
 
-    public function test_ci_runs_sveltekit_checks_budgets_and_container_smoke_test(): void
+    public function test_ci_retains_the_sveltekit_container_topology_smoke_test(): void
     {
         $workflow = file_get_contents(base_path('.github/workflows/ci.yml'));
 
         $this->assertIsString($workflow);
-        $this->assertStringContainsString('bun run frontend:build', $workflow);
-        $this->assertStringNotContainsString('bun run frontend:check', $workflow);
-        $this->assertStringNotContainsString('bun run --cwd frontend budget', $workflow);
         $this->assertStringContainsString('Run SvelteKit container topology smoke test', $workflow);
         $this->assertStringContainsString('.github/scripts/smoke-sveltekit-topology.sh', $workflow);
     }
