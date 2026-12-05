@@ -38,6 +38,18 @@ final class MonitoringStateResolver
         return $this->monitoringHealthEvaluator->availabilityFor($monitoring, $latestResponse)->value;
     }
 
+    /**
+     * Minutes after which the latest result no longer describes the current state.
+     */
+    public function freshnessMinutes(Monitoring $monitoring): int
+    {
+        $intervalMinutes = $monitoring->isHeartbeat()
+            ? ((int) ($monitoring->heartbeat_interval_minutes ?? 0) + (int) ($monitoring->heartbeat_grace_minutes ?? 0))
+            : intdiv($this->monitoringCheckIntervalService->secondsFor($monitoring), 60);
+
+        return max(10, $intervalMinutes * 3);
+    }
+
     private function isStale(Monitoring $monitoring): bool
     {
         $latestResponse = $monitoring->latestResponseResult;
@@ -45,10 +57,6 @@ final class MonitoringStateResolver
             return false;
         }
 
-        $intervalMinutes = $monitoring->isHeartbeat()
-            ? ((int) ($monitoring->heartbeat_interval_minutes ?? 0) + (int) ($monitoring->heartbeat_grace_minutes ?? 0))
-            : intdiv($this->monitoringCheckIntervalService->secondsFor($monitoring), 60);
-
-        return $latestResponse->created_at->lt(Date::now()->subMinutes(max(10, $intervalMinutes * 3)));
+        return $latestResponse->created_at->lt(Date::now()->subMinutes($this->freshnessMinutes($monitoring)));
     }
 }

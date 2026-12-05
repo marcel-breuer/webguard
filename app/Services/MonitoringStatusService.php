@@ -6,7 +6,6 @@ namespace App\Services;
 
 use App\Enums\MonitoringStatus;
 use App\Enums\MonitoringType;
-use App\Enums\RegionalConsensusStatus;
 use App\Models\Monitoring;
 use Illuminate\Support\Facades\Date;
 
@@ -29,7 +28,7 @@ class MonitoringStatusService
             $snapshot = $this->regionalConsensusService->snapshot($monitoring);
 
             return [
-                'status' => $this->monitoringStatus($snapshot['status']),
+                'status' => $snapshot['status']->monitoringStatus(),
                 'since' => $monitoring->latestResponseResult?->created_at->toIso8601String(),
             ];
         }
@@ -94,7 +93,7 @@ class MonitoringStatusService
             $snapshot = $this->regionalConsensusService->snapshot($monitoring);
 
             return [
-                'status' => $this->monitoringStatus($snapshot['status']),
+                'status' => $snapshot['status']->monitoringStatus(),
                 'checked_at' => $latest?->updated_at->toIso8601String(),
                 'next' => $latest
                     ? $latest->updated_at->addSeconds($cronjobInterval)->toIso8601String()
@@ -111,14 +110,5 @@ class MonitoringStatusService
                 : Date::now()->addSeconds($initialWebsiteCheck ? MonitoringCheckIntervalService::INSTANCE_POLL_INTERVAL_SECONDS : $cronjobInterval)->toIso8601String(),
             'interval' => $cronjobInterval,
         ];
-    }
-
-    private function monitoringStatus(RegionalConsensusStatus $regionalConsensusStatus): MonitoringStatus
-    {
-        return match ($regionalConsensusStatus) {
-            RegionalConsensusStatus::HEALTHY => MonitoringStatus::UP,
-            RegionalConsensusStatus::REGIONAL, RegionalConsensusStatus::GLOBAL => MonitoringStatus::DOWN,
-            default => MonitoringStatus::UNKNOWN,
-        };
     }
 }

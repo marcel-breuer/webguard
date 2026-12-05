@@ -25,6 +25,7 @@ final class ExternalApiSurface
         'config.',
         'incidents.',
         'maintenance.',
+        'metrics.',
         'monitoring-groups.',
         'monitorings.',
         'notifications.',
