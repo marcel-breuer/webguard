@@ -22,15 +22,15 @@ it('creates an on-call rotation from the team workspace', function (): void {
     fwrite(STDERR, "oncall: create dialog opened\n");
     $dialog = $inner->locator('[role="dialog"]');
     $dialog->getByLabel('Schedule name')->fill('Primary rotation');
-    fwrite(STDERR, "oncall: name filled\n");
     $dialog->getByLabel('Timezone')->fill('UTC');
-    fwrite(STDERR, "oncall: timezone filled\n");
+    $dialog->getByLabel('Layer name')->fill('Primary layer');
+    $dialog->getByLabel('Handoff time')->fill('09:00');
+    $dialog->getByLabel('Rotation starts')->fill(now()->toDateString());
     $dialog->getByLabel('Participants')->click();
-    fwrite(STDERR, "oncall: participants opened\n");
     $inner->getByRole('option', ['name' => $admin->name])->click();
-    fwrite(STDERR, "oncall: participant selected\n");
+    $invalidControls = $inner->script('function() { return Array.from(document.querySelector("[role=dialog] form").elements).filter((element) => element.willValidate && !element.checkValidity()).map((element) => ({ name: element.name, type: element.type, message: element.validationMessage })); }');
+    expect($invalidControls)->toBeEmpty();
     $dialog->getByRole('button', ['name' => 'Create schedule'])->click();
-    fwrite(STDERR, "oncall: submit clicked\n");
 
     BrowserWorld::waitForText($page, 'Primary rotation');
     expect(OnCallSchedule::query()->where('team_id', $team->id)->where('name', 'Primary rotation')->exists())->toBeTrue();
