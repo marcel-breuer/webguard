@@ -13,6 +13,7 @@ Read the applicable `AGENTS.md` first. Identify relevant skills, read only those
 | Database Change | Change schema, migrations, models, or factories | Persistence behavior changes | `database-change/SKILL.md` |
 | API Change | Change REST or internal instance contracts | API routes, controllers, requests, resources, or auth change | `api-change/SKILL.md` |
 | Frontend Change | Change Blade, TypeScript, CSS, or assets | UI, frontend behavior, localization, or build inputs change | `frontend-change/SKILL.md` |
+| Unslop | Improve UI visual design | New UI views, redesigns, or focused UI reviews | `unslop/SKILL.md` |
 | Security Review | Assess security risk | The task asks for a security review or hardening | `security-review/SKILL.md` |
 | Documentation Change | Update repository docs | Setup, usage, testing, deployment, or behavior docs change | `documentation-change/SKILL.md` |
 | CI/CD Change | Change GitHub workflows or release automation | CI, tag, dependency update, or workflow files change | `ci-cd-change/SKILL.md` |
@@ -20,4 +21,4 @@ Read the applicable `AGENTS.md` first. Identify relevant skills, read only those
 
 ## UI review
 
-Use `$unslop` for new UI views, redesigns, and focused UI reviews. Codex discovers the project skill at `.agents/skills/unslop/SKILL.md`; it was copied from [heydamir/unslop](https://github.com/heydamir/unslop/tree/a6f121eee5f29c2f74976b75456feae8b66afb3a/skills/unslop) at revision `a6f121eee5f29c2f74976b75456feae8b66afb3a`. The skill is licensed CC BY 4.0; retain its attribution to Damir Sokolovsky and the upstream repository when adapting it.
+The `$unslop` skill lives at `.agent/skills/unslop/SKILL.md`. It was copied from [heydamir/unslop](https://github.com/heydamir/unslop/tree/a6f121eee5f29c2f74976b75456feae8b66afb3a/skills/unslop) at revision `a6f121eee5f29c2f74976b75456feae8b66afb3a` and is licensed CC BY 4.0; retain its attribution to Damir Sokolovsky and the upstream repository when adapting it.
