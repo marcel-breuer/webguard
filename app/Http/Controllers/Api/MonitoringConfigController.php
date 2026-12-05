@@ -93,8 +93,9 @@ class MonitoringConfigController extends Controller
             $key = $this->uniqueKey($monitoring->config_key, $monitoring->name, 'monitoring', $monitoringKeys);
             $monitoringKeys[$key] = true;
             $document = ['id' => $monitoring->id, 'key' => $key];
-            $document['escalation_policy_id'] = $monitoring->escalation_policy_id;
-            $document['escalation_policy_key'] = $policyKeysById[$monitoring->escalation_policy_id] ?? null;
+            $policyId = $monitoring->escalation_policy_id;
+            $document['escalation_policy_id'] = $policyId;
+            $document['escalation_policy_key'] = $policyId === null ? null : ($policyKeysById[$policyId] ?? null);
             $typeFields = match ($monitoring->type) {
                 MonitoringType::HTTP => ['target', 'timeout', 'check_interval_minutes', 'http_method', 'expected_http_statuses', 'http_headers', 'http_body', 'auth_username', 'response_time_threshold_ms', 'response_time_confirmation_threshold', 'response_time_degradation_percent'],
                 MonitoringType::KEYWORD => ['target', 'keyword', 'timeout', 'check_interval_minutes', 'http_method', 'expected_http_statuses', 'http_headers', 'http_body', 'auth_username', 'response_time_threshold_ms', 'response_time_confirmation_threshold', 'response_time_degradation_percent'],

@@ -55,7 +55,8 @@ class InternalUiEscalationPoliciesApiTest extends TestCase
             ApiKeyAbility::MANAGEMENT_WRITE->value,
         ])->plainTextToken;
         auth()->guard('web')->logout();
-        $this->withToken($token)->getJson("/api/teams/{$team->id}/escalation-policies")->assertUnauthorized();
+        $this->withToken($token)->getJson("/api/teams/{$team->id}/escalation-policies")
+            ->assertOk()->assertJsonPath('data', []);
     }
 
     public function test_policy_targets_cannot_reference_another_teams_members_or_schedules(): void

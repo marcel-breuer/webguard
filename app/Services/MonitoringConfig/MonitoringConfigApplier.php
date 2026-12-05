@@ -30,7 +30,7 @@ class MonitoringConfigApplier
                 }
                 $policyId = $operation['id'];
                 if ($operation['action'] === 'create') {
-                    $policy = Team::query()->findOrFail($operation['team_id'])->escalationPolicies()->create($operation['payload']);
+                    $policy = Team::query()->whereKey($operation['team_id'])->firstOrFail()->escalationPolicies()->create($operation['payload']);
                     $this->replacePolicySteps($policy, $operation['steps']);
                     $policyId = $policy->id;
                     $this->setId($plan, 'escalation_policy', $operation['key'], $policyId);
