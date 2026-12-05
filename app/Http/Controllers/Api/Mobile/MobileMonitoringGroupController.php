@@ -83,7 +83,7 @@ class MobileMonitoringGroupController extends Controller
             ->with('team:id,name')
             ->orderBy('name')
             ->get(['id', 'team_id', 'name'])
-            ->map(static fn (EscalationPolicy $policy): array => ['id' => $policy->id, 'name' => $policy->name, 'team_name' => $policy->team->name])
+            ->map(static fn (EscalationPolicy $policy): array => ['id' => $policy->id, 'name' => $policy->name, 'team_name' => $policy->team?->name ?? ''])
             ->values();
 
         return response()->json($response);

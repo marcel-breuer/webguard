@@ -82,9 +82,9 @@ final class MonitoringDetailDataController extends Controller
                     'can_acknowledge' => $canAcknowledge && $incident !== null && $incident->up_at === null && $incident->acknowledged_at === null,
                 ],
                 'escalation' => [
-                    'step' => $incident?->escalation_step ?? 0,
+                    'step' => $incident?->escalation_step,
                     'step_count' => $incident?->escalationPolicy?->steps->count() ?? 0,
-                    'iteration' => $incident?->escalation_iteration ?? 0,
+                    'iteration' => $incident?->escalation_iteration,
                     'next_at' => $incident?->next_escalation_at?->toIso8601String(),
                 ],
             ];
