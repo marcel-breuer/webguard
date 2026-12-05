@@ -384,6 +384,35 @@ class MonitoringConfigApiTest extends TestCase
             ->assertUnprocessable()->assertJsonValidationErrors('policies.0');
     }
 
+    public function test_team_config_adopts_a_policy_key_without_deleting_escalation_history(): void
+    {
+        $user = $this->user();
+        $team = Team::factory()->create(['created_by_user_id' => $user->id]);
+        TeamMembership::factory()->admin()->create(['team_id' => $team->id, 'user_id' => $user->id]);
+        $policy = $team->escalationPolicies()->create(['name' => 'Primary', 'repeat_count' => 0]);
+        $step = $policy->steps()->create(['position' => 1, 'delay_minutes' => 0, 'target_type' => 'team_admins']);
+        $monitoring = Monitoring::factory()->create(['user_id' => null, 'team_id' => $team->id, 'escalation_policy_id' => $policy->id]);
+        $incident = Incident::query()->create(['monitoring_id' => $monitoring->id, 'down_at' => now()]);
+        DB::table('incident_escalations')->insert([
+            'id' => (string) Str::ulid(), 'incident_id' => $incident->id, 'escalation_policy_step_id' => $step->id,
+            'repeat_iteration' => 0, 'scheduled_for' => now(), 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        $document = $this->document();
+        $document['team_id'] = $team->id;
+        $document['groups'] = [];
+        $document['monitorings'][0]['groups'] = [];
+        $document['policies'] = [[
+            'id' => $policy->id, 'key' => 'primary', 'name' => 'Primary', 'repeat_count' => 0,
+            'steps' => [['delay_minutes' => 0, 'target_type' => 'team_admins']],
+        ]];
+
+        $this->withToken($this->token($user))->postJson('/api/config/apply', $document)->assertOk();
+
+        $this->assertDatabaseHas('escalation_policies', ['id' => $policy->id, 'config_key' => 'primary']);
+        $this->assertDatabaseHas('escalation_policy_steps', ['id' => $step->id]);
+        $this->assertDatabaseHas('incident_escalations', ['incident_id' => $incident->id, 'escalation_policy_step_id' => $step->id]);
+    }
+
     public function test_team_config_rejects_escalation_policy_references_from_another_team(): void
     {
         $user = $this->user();

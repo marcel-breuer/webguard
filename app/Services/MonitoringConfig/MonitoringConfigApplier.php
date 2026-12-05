@@ -37,7 +37,9 @@ class MonitoringConfigApplier
                 } elseif ($operation['action'] === 'update') {
                     $policy = EscalationPolicy::query()->where('team_id', $operation['team_id'])->whereKey($policyId)->firstOrFail();
                     $policy->update($operation['payload']);
-                    $this->replacePolicySteps($policy, $operation['steps']);
+                    if (in_array('steps', $operation['fields'], true)) {
+                        $this->replacePolicySteps($policy, $operation['steps']);
+                    }
                 }
                 $policyIds[$operation['key']] = $policyId;
             }
