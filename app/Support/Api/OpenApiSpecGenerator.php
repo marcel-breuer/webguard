@@ -167,6 +167,10 @@ final class OpenApiSpecGenerator
             return 'First-party incident detail workspace; not part of the token API.';
         }
 
+        if (str_starts_with($name, 'app.teams.on-call-schedules.') || in_array($name, ['app.teams.my-shifts', 'app.teams.on-call-calendar-link'], true)) {
+            return 'First-party on-call schedule UI; REST API support follows in #1167.';
+        }
+
         return $this->reasonFor($relative);
     }
 

@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Api;
 
+use App\Enums\ApiKeyAbility;
 use App\Enums\TeamRole;
 use App\Models\OnCallSchedule;
 use App\Models\Package;
 use App\Models\Team;
 use App\Models\User;
+use App\Services\ApiKeyService;
 use App\Services\Teams\OnCallScheduleResolver;
 use App\Services\Teams\TeamMembershipService;
 use Carbon\Carbon;
@@ -62,6 +64,19 @@ class InternalUiOnCallSchedulesApiTest extends TestCase
         $this->actingAs($admin)->postJson("/api/teams/{$team->id}/on-call-schedules", $this->schedulePayload([$outsider->id]))
             ->assertUnprocessable()
             ->assertJsonValidationErrors('layers.0.participants.0');
+    }
+
+    public function test_schedule_ui_routes_are_not_exposed_to_scoped_api_keys(): void
+    {
+        $admin = User::factory()->create();
+        $team = $this->teamWithMembers($admin);
+        $token = $admin->createToken(
+            ApiKeyService::storedName('on-call-scope-test'),
+            [ApiKeyAbility::MANAGEMENT_READ->value, ApiKeyAbility::MANAGEMENT_WRITE->value],
+        )->plainTextToken;
+
+        $this->withToken($token)->getJson("/api/teams/{$team->id}/on-call-schedules")->assertUnauthorized();
+        $this->withToken($token)->postJson("/api/teams/{$team->id}/on-call-calendar-link")->assertUnauthorized();
     }
 
     public function test_resolver_applies_layer_order_rotation_override_and_membership(): void

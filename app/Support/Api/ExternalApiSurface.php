@@ -44,6 +44,10 @@ final class ExternalApiSurface
 
         $relative = mb_substr($name, 4);
 
+        if (str_starts_with($relative, 'teams.on-call-schedules.') || in_array($relative, ['teams.my-shifts', 'teams.on-call-calendar-link'], true)) {
+            return false;
+        }
+
         foreach (self::MANAGEMENT_PREFIXES as $prefix) {
             if ($relative === $prefix || str_starts_with($relative, $prefix)) {
                 return true;
