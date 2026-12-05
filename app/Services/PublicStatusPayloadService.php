@@ -9,6 +9,7 @@ use App\Enums\MonitoringType;
 use App\Enums\StatusPageComponentSource;
 use App\Models\Incident;
 use App\Models\Monitoring;
+use App\Services\MaintenanceWindowService;
 use App\Models\StatusPage;
 use App\Models\StatusPageComponent;
 use App\Support\PublicStatusResourceResolver;
@@ -23,6 +24,8 @@ class PublicStatusPayloadService
         private readonly MonitoringStatusService $monitoringStatusService,
         private readonly PublicStatusResourceResolver $publicStatusResourceResolver,
         private readonly StatusPageUptimeCalendarService $statusPageUptimeCalendarService,
+        private readonly RegionalConsensusService $regionalConsensusService,
+        private readonly MaintenanceWindowService $maintenanceWindowService,
     ) {}
 
     /**
@@ -53,9 +56,16 @@ class PublicStatusPayloadService
                 ->orderBy('name'),
         ]);
 
-        $components = $statusPage->components->map(function (StatusPageComponent $statusPageComponent): array {
-            $monitorings = $this->componentMonitorings($statusPageComponent)->map(function (Monitoring $monitoring): array {
-                $status = $this->monitoringStatus($monitoring);
+        $monitorings = $statusPage->components
+            ->flatMap(fn (StatusPageComponent $component): Collection => $this->componentMonitorings($component))
+            ->unique('id')
+            ->values();
+        $this->maintenanceWindowService->loadForMonitorings($monitorings);
+        $consensusByMonitoring = $this->regionalConsensusService->snapshotsFor($monitorings);
+
+        $components = $statusPage->components->map(function (StatusPageComponent $statusPageComponent) use ($consensusByMonitoring): array {
+            $monitorings = $this->componentMonitorings($statusPageComponent)->map(function (Monitoring $monitoring) use ($consensusByMonitoring): array {
+                $status = $this->monitoringStatus($monitoring, $consensusByMonitoring->get($monitoring->id));
 
                 return [
                     'id' => $monitoring->id,
@@ -146,10 +156,10 @@ class PublicStatusPayloadService
         ];
     }
 
-    private function monitoringStatus(Monitoring $monitoring): string
+    private function monitoringStatus(Monitoring $monitoring, ?array $consensus): string
     {
-        $statusSince = $this->monitoringStatusService->getStatusSince($monitoring);
-        $statusNow = $this->monitoringStatusService->getStatusNow($monitoring);
+        $statusSince = $this->monitoringStatusService->getStatusSince($monitoring, $consensus);
+        $statusNow = $this->monitoringStatusService->getStatusNow($monitoring, regionalConsensus: $consensus);
 
         return $this->normalizeStatus($statusSince['status'] ?? $statusNow['status'] ?? MonitoringStatus::UNKNOWN->value);
     }

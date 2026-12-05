@@ -9,12 +9,30 @@ use App\Models\Monitoring;
 use Carbon\Carbon;
 use Illuminate\Contracts\Database\Query\Builder;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Counts incidents of a monitoring that overlap a date range.
  */
 class AvailabilityIncidentCounter
 {
+    /**
+     * @param  Collection<int, Monitoring>  $monitorings
+     * @return array<string, int>
+     */
+    public function countOverlappingFor(Collection $monitorings, Carbon $startDate, Carbon $endDate): array
+    {
+        return DB::table((new Incident)->getTable())
+            ->whereIn('monitoring_id', $monitorings->pluck('id')->all())
+            ->where('down_at', '<=', $endDate)
+            ->where(static fn (Builder $builder) => $builder->where('up_at', '>=', $startDate)->orWhereNull('up_at'))
+            ->selectRaw('monitoring_id, COUNT(*) as incident_count')
+            ->groupBy('monitoring_id')
+            ->get()
+            ->mapWithKeys(static fn (object $row): array => [(string) $row->monitoring_id => (int) $row->incident_count])
+            ->all();
+    }
+
     public function countStartedBetween(Monitoring $monitoring, Carbon $startDate, Carbon $endDate): int
     {
         return (int) $monitoring->incidents()

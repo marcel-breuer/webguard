@@ -9,10 +9,50 @@ use App\Models\MaintenanceWindow;
 use App\Models\Monitoring;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Date;
 
 final class MaintenanceWindowService
 {
+    /**
+     * Load recurring windows for a batch of monitorings so status payloads do not query once per monitoring.
+     *
+     * @param  Collection<int, Monitoring>  $monitorings
+     */
+    public function loadForMonitorings(Collection $monitorings, ?string $monitoringGroupId = null): void
+    {
+        if ($monitorings->isEmpty()) {
+            return;
+        }
+
+        $ids = $monitorings->pluck('id')->all();
+        $groupsByMonitoring = $monitoringGroupId === null
+            ? DB::table('monitoring_group_monitoring')
+                ->whereIn('monitoring_id', $ids)
+                ->get(['monitoring_id', 'monitoring_group_id'])
+                ->groupBy('monitoring_id')
+                ->map(static fn (Collection $rows): array => $rows->pluck('monitoring_group_id')->all())
+            : collect($ids)->mapWithKeys(static fn (mixed $id): array => [(string) $id => [$monitoringGroupId]]);
+        $groupIds = $monitoringGroupId === null
+            ? $groupsByMonitoring->flatten()->unique()->values()->all()
+            : [$monitoringGroupId];
+        $windows = MaintenanceWindow::query()
+            ->enabled()
+            ->where(static fn ($query) => $query
+                ->whereIn('monitoring_id', $ids)
+                ->when($groupIds !== [], static fn ($query) => $query->orWhereIn('monitoring_group_id', $groupIds)))
+            ->get();
+
+        foreach ($monitorings as $monitoring) {
+            /** @var list<string> $monitoringGroupIds */
+            $monitoringGroupIds = $groupsByMonitoring->get($monitoring->id, []);
+            $monitoring->setRelation('recurringMaintenanceWindows', $windows->filter(
+                static fn (MaintenanceWindow $window): bool => $window->monitoring_id === $monitoring->id
+                    || in_array($window->monitoring_group_id, $monitoringGroupIds, true)
+            )->values());
+        }
+    }
+
     /**
      * @return array{starts_at: CarbonInterface, ends_at: CarbonInterface, active: bool, recurring: bool}|null
      */
@@ -51,6 +91,10 @@ final class MaintenanceWindowService
      */
     private function recurringWindows(Monitoring $monitoring): Collection
     {
+        if ($monitoring->relationLoaded('recurringMaintenanceWindows')) {
+            return $monitoring->getRelation('recurringMaintenanceWindows');
+        }
+
         if (array_key_exists('has_enabled_maintenance_windows', $monitoring->getAttributes())
             && ! $monitoring->has_enabled_maintenance_windows) {
             return collect();

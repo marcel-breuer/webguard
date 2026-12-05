@@ -30,6 +30,7 @@ class MonitoringOverviewService
         private readonly MonitoringOverviewQuery $monitoringOverviewQuery,
         private readonly MonitoringStateResolver $monitoringStateResolver,
         private readonly OperationsOverviewCache $operationsOverviewCache,
+        private readonly MaintenanceWindowService $maintenanceWindowService,
     ) {}
 
     /**
@@ -55,6 +56,7 @@ class MonitoringOverviewService
         $user->loadMissing('package');
 
         $monitorings = $this->monitoringOverviewQuery->monitoringsFor($user);
+        $this->maintenanceWindowService->loadForMonitorings($monitorings);
 
         $statuses = $monitorings->mapWithKeys(
             fn (Monitoring $monitoring): array => [$monitoring->id => $this->monitoringStateResolver->status($monitoring)]

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Services;
 
-use App\Models\MaintenanceWindow;
 use App\Models\Monitoring;
 use App\Models\MonitoringGroup;
 use Carbon\Carbon;
@@ -37,7 +36,18 @@ final class MonitoringGroupSlaReportService
     {
         $periodStart = Date::instance($periodStart)->startOfDay();
         $periodEnd = Date::instance($periodEnd)->endOfDay();
-        $monitoringGroup->loadMissing(['monitorings', 'maintenanceWindows']);
+        $monitoringGroup->loadMissing('monitorings');
+        $this->maintenanceWindowService->loadForMonitorings($monitoringGroup->monitorings, (string) $monitoringGroup->id);
+        $availabilityByMonitoring = $this->monitoringAvailabilityService->getAggregatedUptimeDowntimeForMany(
+            $monitoringGroup->monitorings,
+            $periodStart,
+            $periodEnd,
+        );
+        $incidentCountsByMonitoring = $this->monitoringAvailabilityService->countOverlappingIncidentsFor(
+            $monitoringGroup->monitorings,
+            $periodStart,
+            $periodEnd,
+        );
 
         $totalUptimeMinutes = 0;
         $totalDowntimeMinutes = 0;
@@ -46,26 +56,17 @@ final class MonitoringGroupSlaReportService
         $rows = [];
 
         foreach ($monitoringGroup->monitorings as $monitoring) {
-            $availability = $this->monitoringAvailabilityService->getUptimeDowntime(
-                $monitoring,
-                $periodStart,
-                $periodEnd,
-                loadAggregatedData: true,
-                includeIntradayRawData: false,
-            );
+            $availability = $availabilityByMonitoring[$monitoring->id];
 
             $uptimeMinutes = $availability->uptime->minutes;
             $downtimeMinutes = $availability->downtime->minutes;
             $unknownMinutes = $availability->unknown->minutes;
-            $maintenanceMinutes = $this->maintenanceMinutesFor($monitoring, $monitoringGroup, $periodStart, $periodEnd);
+            $maintenanceMinutes = $this->maintenanceMinutesFor($monitoring, $periodStart, $periodEnd);
             $this->excludeMaintenance($maintenanceMinutes, $uptimeMinutes, $downtimeMinutes, $unknownMinutes);
 
             $observedMinutes = $uptimeMinutes + $downtimeMinutes;
             $uptimePercentage = $observedMinutes > 0 ? ($uptimeMinutes / $observedMinutes) * 100 : null;
-            $incidentCount = $monitoring->incidents()
-                ->where('down_at', '<=', $periodEnd)
-                ->where(fn ($query) => $query->where('up_at', '>=', $periodStart)->orWhereNull('up_at'))
-                ->count();
+            $incidentCount = $incidentCountsByMonitoring[$monitoring->id] ?? 0;
 
             $totalUptimeMinutes += $uptimeMinutes;
             $totalDowntimeMinutes += $downtimeMinutes;
@@ -157,7 +158,6 @@ final class MonitoringGroupSlaReportService
 
     private function maintenanceMinutesFor(
         Monitoring $monitoring,
-        MonitoringGroup $monitoringGroup,
         Carbon $periodStart,
         Carbon $periodEnd,
     ): int {
@@ -172,12 +172,8 @@ final class MonitoringGroupSlaReportService
             ];
         }
 
-        $windows = MaintenanceWindow::query()
-            ->enabled()
-            ->where(fn ($query) => $query
-                ->where('monitoring_id', $monitoring->id)
-                ->orWhere('monitoring_group_id', $monitoringGroup->id))
-            ->get();
+        /** @var \Illuminate\Support\Collection<int, \App\Models\MaintenanceWindow> $windows */
+        $windows = $monitoring->getRelation('recurringMaintenanceWindows');
 
         foreach ($windows as $window) {
             $intervals = [...$intervals, ...$this->windowIntervals($window, $periodStart, $periodEnd)];

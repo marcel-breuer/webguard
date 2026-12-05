@@ -26,6 +26,8 @@ final class IncidentAnalyticsPayloadService
     public function __construct(
         private readonly MonitoringOverviewService $monitoringOverviewService,
         private readonly MonitoringStatusService $monitoringStatusService,
+        private readonly RegionalConsensusService $regionalConsensusService,
+        private readonly MaintenanceWindowService $maintenanceWindowService,
     ) {}
 
     /**
@@ -107,14 +109,18 @@ final class IncidentAnalyticsPayloadService
      */
     private function monitoringGroups(User $user): Collection
     {
-        return $user->monitoringGroups()
+        $groups = $user->monitoringGroups()
             ->withCount('monitorings')
             ->with(['monitorings.latestResponseResult', 'monitorings.latestIncident'])
             ->orderBy('name')
-            ->get()
-            ->map(fn (MonitoringGroup $monitoringGroup): array => [
+            ->get();
+        $monitorings = $groups->flatMap(static fn (MonitoringGroup $group): Collection => $group->monitorings)->unique('id')->values();
+        $this->maintenanceWindowService->loadForMonitorings($monitorings);
+        $consensusByMonitoring = $this->regionalConsensusService->snapshotsFor($monitorings);
+
+        return $groups->map(fn (MonitoringGroup $monitoringGroup): array => [
                 'model' => $monitoringGroup,
-                'summary' => $this->summarizeMonitorings($monitoringGroup->monitorings),
+                'summary' => $this->summarizeMonitorings($monitoringGroup->monitorings, $consensusByMonitoring),
             ]);
     }
 
@@ -123,7 +129,7 @@ final class IncidentAnalyticsPayloadService
      */
     private function statusPages(User $user): Collection
     {
-        return $user->statusPages()
+        $statusPages = $user->statusPages()
             ->withCount('components')
             ->with([
                 'components.monitorings.latestResponseResult',
@@ -132,10 +138,17 @@ final class IncidentAnalyticsPayloadService
                 'components.monitoringGroup.monitorings.latestIncident',
             ])
             ->latest()
-            ->get()
-            ->map(fn (StatusPage $statusPage): array => [
+            ->get();
+        $monitorings = $statusPages
+            ->flatMap(fn (StatusPage $statusPage): Collection => $this->statusPageMonitorings($statusPage))
+            ->unique('id')
+            ->values();
+        $this->maintenanceWindowService->loadForMonitorings($monitorings);
+        $consensusByMonitoring = $this->regionalConsensusService->snapshotsFor($monitorings);
+
+        return $statusPages->map(fn (StatusPage $statusPage): array => [
                 'model' => $statusPage,
-                'summary' => $this->summarizeMonitorings($this->statusPageMonitorings($statusPage)),
+                'summary' => $this->summarizeMonitorings($this->statusPageMonitorings($statusPage), $consensusByMonitoring),
             ]);
     }
 
@@ -238,9 +251,9 @@ final class IncidentAnalyticsPayloadService
      * @param  Collection<int, Monitoring>  $monitorings
      * @return array{total:int,healthy:int,down:int,attention:int,state:string}
      */
-    private function summarizeMonitorings(Collection $monitorings): array
+    private function summarizeMonitorings(Collection $monitorings, Collection $consensusByMonitoring): array
     {
-        $states = $monitorings->map(fn (Monitoring $monitoring): string => $this->monitoringState($monitoring));
+        $states = $monitorings->map(fn (Monitoring $monitoring): string => $this->monitoringState($monitoring, $consensusByMonitoring->get($monitoring->id)));
         $down = $states->filter(static fn (string $state): bool => $state === MonitoringStatus::DOWN->value)->count();
         $healthy = $states->filter(static fn (string $state): bool => $state === MonitoringStatus::UP->value)->count();
         $attention = $states->filter(static fn (string $state): bool => in_array($state, ['unknown', 'paused', 'maintenance'], true))->count();
@@ -254,7 +267,7 @@ final class IncidentAnalyticsPayloadService
         ];
     }
 
-    private function monitoringState(Monitoring $monitoring): string
+    private function monitoringState(Monitoring $monitoring, ?array $consensus): string
     {
         if ($monitoring->isPaused()) {
             return 'paused';
@@ -268,7 +281,7 @@ final class IncidentAnalyticsPayloadService
             return MonitoringStatus::DOWN->value;
         }
 
-        $status = $this->monitoringStatusService->getStatusNow($monitoring)['status'];
+        $status = $this->monitoringStatusService->getStatusNow($monitoring, regionalConsensus: $consensus)['status'];
 
         return $status instanceof MonitoringStatus ? $status->value : (string) $status;
     }

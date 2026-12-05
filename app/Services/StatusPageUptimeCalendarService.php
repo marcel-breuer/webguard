@@ -49,14 +49,8 @@ final class StatusPageUptimeCalendarService
         $monthlyMinutes = [];
         $today = Date::now()->startOfDay();
         $currentDayAvailability = $today->betweenIncluded($startDate, $endDate)
-            ? $monitorings->map(fn (Monitoring $monitoring) => $this->monitoringAvailabilityService
-                ->getUptimeDowntime(
-                    $monitoring,
-                    $today,
-                    Date::now(),
-                ))
-                ->all()
-            : [];
+            ? $this->monitoringAvailabilityService->getCombinedRawUptimeDowntime($monitorings, $today, Date::now())
+            : null;
         $carbonPeriod = CarbonPeriod::create($startDate->copy()->startOfMonth(), '1 month', $endDate->copy()->endOfMonth());
 
         foreach ($carbonPeriod as $monthDate) {
@@ -80,8 +74,8 @@ final class StatusPageUptimeCalendarService
                 }
 
                 if ($currentDay->isSameDay($today)) {
-                    $uptimeMinutes = collect($currentDayAvailability)->sum(fn ($availability): int => $availability->uptime->minutes);
-                    $downtimeMinutes = collect($currentDayAvailability)->sum(fn ($availability): int => $availability->downtime->minutes);
+                    $uptimeMinutes = $currentDayAvailability?->uptime->minutes ?? 0;
+                    $downtimeMinutes = $currentDayAvailability?->downtime->minutes ?? 0;
                 }
 
                 $trackedMinutes = $uptimeMinutes + $downtimeMinutes;

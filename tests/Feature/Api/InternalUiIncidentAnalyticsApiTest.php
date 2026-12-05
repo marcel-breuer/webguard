@@ -7,12 +7,18 @@ namespace Tests\Feature\Api;
 use App\Enums\IncidentCustomerImpact;
 use App\Enums\IncidentSeverity;
 use App\Enums\IncidentType;
+use App\Enums\MaintenanceWindowRecurrence;
+use App\Enums\MonitoringStatus;
 use App\Models\Incident;
 use App\Models\Monitoring;
+use App\Models\MaintenanceWindow;
+use App\Models\MonitoringResponse;
 use App\Models\MonitoringGroup;
 use App\Models\Package;
 use App\Models\StatusPage;
 use App\Models\User;
+use Illuminate\Support\Facades\Date;
+use Illuminate\Support\Facades\DB;
 use Tests\Concerns\AssertsApiContracts;
 use Tests\TestCase;
 
@@ -105,6 +111,51 @@ class InternalUiIncidentAnalyticsApiTest extends TestCase
             ->assertJsonPath('meta.incident_pagination.current_page', 2)
             ->assertJsonPath('meta.incident_pagination.total', 10)
             ->assertJsonCount(0, 'data.incidents');
+    }
+
+    public function test_incident_analytics_batches_consensus_and_maintenance_queries(): void
+    {
+        Date::setTestNow('2026-08-23 12:00:00');
+        $package = Package::factory()->create(['monitoring_limit' => 20]);
+        $user = User::factory()->create(['package_id' => $package->id]);
+        $group = MonitoringGroup::factory()->for($user)->create();
+        $statusPage = StatusPage::query()->create(['user_id' => $user->id, 'name' => 'Services']);
+        $component = $statusPage->components()->create(['name' => 'Group', 'position' => 0]);
+        $component->update(['source_type' => 'monitoring_group', 'monitoring_group_id' => $group->id]);
+        $monitorings = Monitoring::factory()->count(8)->for($user)->create(['preferred_locations' => ['de-1', 'us-1']]);
+
+        foreach ($monitorings as $monitoring) {
+            $group->monitorings()->attach($monitoring->id);
+            foreach (['de-1', 'us-1'] as $location) {
+                MonitoringResponse::query()->create([
+                    'monitoring_id' => $monitoring->id,
+                    'location_code' => $location,
+                    'status' => MonitoringStatus::UP,
+                    'created_at' => Date::now()->subMinutes(2),
+                    'updated_at' => Date::now()->subMinutes(2),
+                ]);
+            }
+        }
+
+        MaintenanceWindow::query()->create([
+            'monitoring_group_id' => $group->id,
+            'starts_at' => '2026-08-23 11:00:00',
+            'duration_minutes' => 120,
+            'recurrence' => MaintenanceWindowRecurrence::WEEKLY,
+            'timezone' => 'UTC',
+            'enabled' => true,
+        ]);
+
+        DB::enableQueryLog();
+        DB::flushQueryLog();
+        $response = $this->actingAs($user)->getJson(route('app.incidents.analytics'))->assertOk();
+        $queries = DB::getQueryLog();
+        DB::disableQueryLog();
+
+        $response->assertJsonPath('data.groups.0.total', 8)
+            ->assertJsonPath('data.status_pages.0.total', 8);
+        $this->assertLessThanOrEqual(6, collect($queries)->filter(static fn (array $query): bool => str_contains($query['query'], 'monitoring_response_results'))->count());
+        $this->assertLessThanOrEqual(3, collect($queries)->filter(static fn (array $query): bool => str_contains($query['query'], 'maintenance_windows'))->count());
     }
 
     public function test_incident_analytics_sorts_the_incident_table(): void

@@ -31,6 +31,40 @@ class RegionalConsensusService
     }
 
     /**
+     * @param  Collection<int, Monitoring>  $monitorings
+     * @return Collection<string, array{status: RegionalConsensusStatus, total_locations: int, reporting_locations: int, required_failures: int, affected_locations: list<string>, locations: list<array{code: string, status: string, checked_at: string|null, availability?: string}>}>
+     */
+    public function snapshotsFor(Collection $monitorings): Collection
+    {
+        $located = $monitorings->filter(static fn (Monitoring $monitoring): bool => count($monitoring->preferredLocationCodes()) > 1);
+        if ($located->isEmpty()) {
+            return collect();
+        }
+
+        $monitoringIds = $located->pluck('id')->all();
+        $locations = $located->flatMap(static fn (Monitoring $monitoring): array => $monitoring->preferredLocationCodes())->unique()->values()->all();
+        $ranked = MonitoringResponse::query()
+            ->whereIn('monitoring_id', $monitoringIds)
+            ->whereIn('location_code', $locations)
+            ->select(['id', 'monitoring_id', 'location_code', 'status', 'http_status_code', 'server_health_metrics', 'vital_values', 'created_at'])
+            ->selectRaw('ROW_NUMBER() OVER (PARTITION BY monitoring_id, location_code ORDER BY created_at DESC, id DESC) as response_rank');
+        $latestByMonitoring = MonitoringResponse::query()
+            ->fromSub($ranked, 'ranked_monitoring_responses')
+            ->where('response_rank', 1)
+            ->get(['id', 'monitoring_id', 'location_code', 'status', 'http_status_code', 'server_health_metrics', 'vital_values', 'created_at'])
+            ->toBase()
+            ->groupBy(static fn (MonitoringResponse $response): string => (string) $response->monitoring_id)
+            ->map(static fn (Collection $responses): Collection => $responses->keyBy(static fn (MonitoringResponse $response): string => (string) $response->location_code));
+
+        return $located->mapWithKeys(fn (Monitoring $monitoring): array => [
+            (string) $monitoring->id => $this->snapshotFromLatestResponses(
+                $monitoring,
+                $latestByMonitoring->get((string) $monitoring->id, collect()),
+            ),
+        ]);
+    }
+
+    /**
      * Builds the snapshot from already loaded latest responses so batch readers avoid one query per monitoring.
      *
      * @param  Collection<string, MonitoringResponse>  $latestResponsesByLocation  latest response keyed by location code

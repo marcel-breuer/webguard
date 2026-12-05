@@ -27,6 +27,7 @@ final class RawResponseAvailabilityAccumulator
      * @param  iterable<object{monitoring_id:string,created_at:string,status:string|null,http_status_code:int|null,server_health_metrics:string|null,vital_values:string|null}>  $responses  Ordered by monitoring_id, created_at, then id.
      * @param  Collection<string, Monitoring>  $monitoringsById
      * @param  array<string, object{monitoring_id:string,created_at:string,status:string|null,http_status_code:int|null,server_health_metrics:string|null,vital_values:string|null}>  $responsesAtStart
+     * @param  array<string, int>  $startTimestampsByMonitoring
      * @return array{uptime_minutes:int,downtime_minutes:int,unknown_minutes:int,uptime_total:int,downtime_total:int,unknown_total:int}
      */
     public function accumulate(
@@ -37,6 +38,7 @@ final class RawResponseAvailabilityAccumulator
         array $responsesAtStart = [],
         bool $includeEmptyMonitorings = false,
         bool $attributeBeforeFirstResponse = false,
+        array $startTimestampsByMonitoring = [],
     ): array {
         $totals = [
             'uptime_minutes' => 0,
@@ -63,8 +65,9 @@ final class RawResponseAvailabilityAccumulator
 
                 $currentMonitoringId = $monitoringId;
                 $processedMonitorings[$monitoringId] = true;
+                $monitoringStart = $startTimestampsByMonitoring[$monitoringId] ?? $startTimestamp;
                 $cursor = $attributeBeforeFirstResponse || isset($responsesAtStart[$monitoringId])
-                    ? $startTimestamp
+                    ? $monitoringStart
                     : null;
                 $status = isset($responsesAtStart[$monitoringId])
                     ? $this->status($monitoringsById->get($monitoringId), $responsesAtStart[$monitoringId], $statusCache)
@@ -98,7 +101,7 @@ final class RawResponseAvailabilityAccumulator
                 $status = isset($responsesAtStart[(string) $monitoringId])
                     ? $this->status($monitoring, $responsesAtStart[(string) $monitoringId], $statusCache)
                     : null;
-                $this->addSegment($status, $startTimestamp, $endTimestamp, $totals);
+                $this->addSegment($status, $startTimestampsByMonitoring[(string) $monitoringId] ?? $startTimestamp, $endTimestamp, $totals);
             }
         }
 
