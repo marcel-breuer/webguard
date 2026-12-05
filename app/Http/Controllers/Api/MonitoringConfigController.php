@@ -55,6 +55,23 @@ class MonitoringConfigController extends Controller
         $monitorings = $team === null
             ? $user->monitorings()->whereNull('team_id')->with('groups')->orderBy('name')->orderBy('id')->get()
             : $team->monitorings()->with('groups')->orderBy('name')->orderBy('id')->get();
+        $policies = $team?->escalationPolicies()->with('steps')->orderBy('name')->orderBy('id')->get() ?? collect();
+        $usedPolicyKeys = [];
+        $policyKeysById = [];
+        $policyDocuments = [];
+        foreach ($policies as $policy) {
+            $key = $this->uniqueKey($policy->config_key, $policy->name, 'policy', $usedPolicyKeys);
+            $usedPolicyKeys[$key] = true;
+            $policyKeysById[$policy->id] = $key;
+            $policyDocuments[] = [
+                'id' => $policy->id, 'key' => $key, 'name' => $policy->name, 'repeat_count' => $policy->repeat_count,
+                'steps' => $policy->steps->map(static fn ($step): array => [
+                    'delay_minutes' => $step->delay_minutes, 'target_type' => $step->target_type,
+                    'target_user_id' => $step->target_user_id, 'target_schedule_id' => $step->target_schedule_id,
+                    'channel' => $step->channel,
+                ])->values()->all(),
+            ];
+        }
         $groupKeys = [];
         $groupKeysById = [];
         $groupDocuments = [];
@@ -67,6 +84,7 @@ class MonitoringConfigController extends Controller
 
         $monitoringKeys = [];
         $monitoringDocuments = [];
+        $defaultPolicyId = $team?->default_escalation_policy_id;
         $commonFields = [
             'name', 'type', 'status', 'public_label_enabled', 'preferred_location', 'preferred_locations',
             'notification_on_failure', 'notification_channels', 'failure_confirmation_threshold', 'ssl_expiry_warning_days',
@@ -75,6 +93,8 @@ class MonitoringConfigController extends Controller
             $key = $this->uniqueKey($monitoring->config_key, $monitoring->name, 'monitoring', $monitoringKeys);
             $monitoringKeys[$key] = true;
             $document = ['id' => $monitoring->id, 'key' => $key];
+            $document['escalation_policy_id'] = $monitoring->escalation_policy_id;
+            $document['escalation_policy_key'] = $policyKeysById[$monitoring->escalation_policy_id] ?? null;
             $typeFields = match ($monitoring->type) {
                 MonitoringType::HTTP => ['target', 'timeout', 'check_interval_minutes', 'http_method', 'expected_http_statuses', 'http_headers', 'http_body', 'auth_username', 'response_time_threshold_ms', 'response_time_confirmation_threshold', 'response_time_degradation_percent'],
                 MonitoringType::KEYWORD => ['target', 'keyword', 'timeout', 'check_interval_minutes', 'http_method', 'expected_http_statuses', 'http_headers', 'http_body', 'auth_username', 'response_time_threshold_ms', 'response_time_confirmation_threshold', 'response_time_degradation_percent'],
@@ -99,7 +119,9 @@ class MonitoringConfigController extends Controller
 
         return response()->json(['data' => [
             'version' => 1, 'team_id' => $teamId, 'prune' => false,
-            'groups' => $groupDocuments, 'monitorings' => $monitoringDocuments,
+            'default_escalation_policy_id' => $defaultPolicyId,
+            'default_escalation_policy_key' => $defaultPolicyId === null ? null : ($policyKeysById[$defaultPolicyId] ?? null),
+            'groups' => $groupDocuments, 'monitorings' => $monitoringDocuments, 'policies' => $policyDocuments,
         ]]);
     }
 

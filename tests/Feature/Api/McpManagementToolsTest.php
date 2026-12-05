@@ -5,10 +5,13 @@ declare(strict_types=1);
 namespace Tests\Feature\Api;
 
 use App\Enums\ApiKeyAbility;
+use App\Models\Incident;
 use App\Models\Monitoring;
 use App\Models\MonitoringGroup;
 use App\Models\Package;
 use App\Models\ServerInstance;
+use App\Models\Team;
+use App\Models\TeamMembership;
 use App\Models\User;
 use App\Services\ApiKeyService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -41,12 +44,19 @@ class McpManagementToolsTest extends TestCase
         $this->assertContains('list_monitorings', $names);
         $this->assertContains('get_monitoring', $names);
         $this->assertContains('list_status_pages', $names);
+        $this->assertContains('who_is_on_call', $names);
+        $this->assertContains('list_escalations', $names);
+        $this->assertNotContains('acknowledge_incident', $names);
         $this->assertNotContains('create_monitoring', $names);
         $this->assertNotContains('delete_monitoring', $names);
         $this->assertNotContains('post_incident_update', $names);
 
         $resources = $this->rpc($token, $session, 'resources/list')->json('result.resources.*.uri');
         $this->assertContains('webguard://monitorings', $resources);
+
+        $resourceTemplates = $this->rpc($token, $session, 'resources/templates/list')->json('result.resourceTemplates.*.uriTemplate');
+        $this->assertContains('webguard://teams/{team_id}/on-call-schedules', $resourceTemplates);
+        $this->assertContains('webguard://teams/{team_id}/escalation-policies', $resourceTemplates);
 
         $prompts = $this->rpc($token, $session, 'prompts/list')->json('result.prompts.*.name');
         $this->assertSame(['investigate_incident', 'monitoring_health_review', 'draft_status_page_update'], $prompts);
@@ -87,6 +97,7 @@ class McpManagementToolsTest extends TestCase
         $names = $this->rpc($token, $session, 'tools/list')->json('result.tools.*.name');
 
         $this->assertContains('create_monitoring_group', $names);
+        $this->assertContains('acknowledge_incident', $names);
         $this->assertNotContains('get_monitoring', $names);
         $this->assertNotContains('list_monitorings', $names);
     }
@@ -127,6 +138,29 @@ class McpManagementToolsTest extends TestCase
         $deleted = $this->callTool($token, $session, 'delete_monitoring_group', ['group_id' => (string) $group->getKey()]);
         $this->assertNotTrue($deleted->json('result.isError'));
         $this->assertDatabaseMissing('monitoring_groups', ['id' => $group->getKey()]);
+    }
+
+    public function test_on_call_and_acknowledgement_tools_reuse_team_api_authorization(): void
+    {
+        $admin = User::factory()->create();
+        $team = Team::factory()->create(['created_by_user_id' => $admin->id]);
+        TeamMembership::factory()->admin()->create(['team_id' => $team->id, 'user_id' => $admin->id]);
+        $schedule = $team->onCallSchedules()->create(['name' => 'Primary', 'timezone' => 'UTC']);
+        $monitoring = Monitoring::factory()->create(['user_id' => null, 'team_id' => $team->id]);
+        $incident = Incident::query()->create(['monitoring_id' => $monitoring->id, 'down_at' => now()]);
+        $token = $this->key($admin, [ApiKeyAbility::MANAGEMENT_READ, ApiKeyAbility::MANAGEMENT_WRITE]);
+        $session = $this->initialize($token);
+
+        $who = $this->callTool($token, $session, 'who_is_on_call', ['team_id' => $team->id, 'schedule_id' => $schedule->id]);
+        $this->assertNotTrue($who->json('result.isError'), (string) $who->getContent());
+        $this->assertNull($who->json('result.structuredContent.data.user'));
+        $policies = $this->callTool($token, $session, 'list_escalations', ['team_id' => $team->id]);
+        $this->assertNotTrue($policies->json('result.isError'), (string) $policies->getContent());
+
+        $acknowledgement = $this->callTool($token, $session, 'acknowledge_incident', ['incident_id' => $incident->id]);
+        $this->assertNotTrue($acknowledgement->json('result.isError'), (string) $acknowledgement->getContent());
+        $this->assertNotNull($incident->fresh()->acknowledged_at);
+        $this->assertSame($admin->id, $incident->fresh()->acknowledged_by);
     }
 
     public function test_monitoring_can_be_created_updated_and_deleted_through_mcp(): void

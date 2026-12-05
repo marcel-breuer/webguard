@@ -29,6 +29,7 @@ final class McpToolCatalogue
         $incidentId = $id('Incident ID, as returned by list_status_page_incidents or list_open_incidents.');
         $groupId = $id('Monitoring group ID, as returned by list_monitoring_groups.');
         $teamId = $id('Team ID, as returned by list_teams.');
+        $scheduleId = $id('On-call schedule ID returned by the team schedule resource.');
         $paging = [
             'page' => ['type' => 'integer', 'minimum' => 1],
             'per_page' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 100],
@@ -49,6 +50,8 @@ final class McpToolCatalogue
             self::read('list_recurring_maintenance', 'List recurring maintenance', 'List recurring maintenance windows.', 'app.maintenance.recurring.index', schema: $paging),
             self::read('list_teams', 'List teams', 'List the teams the user belongs to with their role.', 'app.teams.index', schema: []),
             self::read('get_team', 'Get team', 'Return one team with members and pending invitations.', 'app.teams.show', ['team' => 'team_id'], ['team_id' => $teamId], ['team_id']),
+            self::read('who_is_on_call', 'Who is on call', 'Return the current on-call person for a schedule in a team you belong to.', 'app.teams.on-call-schedules.current', ['team' => 'team_id', 'schedule' => 'schedule_id'], ['team_id' => $teamId, 'schedule_id' => $scheduleId], ['team_id', 'schedule_id']),
+            self::read('list_escalations', 'List escalation policies', 'List escalation policies and their configured steps for a team you belong to.', 'app.teams.escalation-policies.index', ['team' => 'team_id'], ['team_id' => $teamId], ['team_id']),
             self::read('get_notification_settings', 'Get notification settings', 'Return which notification channels are enabled and the digest settings. Webhook URLs and bot credentials are never returned; configure them in the WebGuard UI.', 'app.profile.notification-settings.show', schema: []),
             self::read('list_notifications', 'List notifications', 'List the in-app notification inbox of the user.', 'app.notifications.index', schema: $paging),
             self::read('get_incident_analytics', 'Get incident analytics', 'Aggregate incident statistics (by type, severity, recurrence, recovery time). Optional filters are passed through to the API.', 'app.incidents.analytics', schema: [
@@ -134,6 +137,7 @@ final class McpToolCatalogue
                 'idempotency_key' => self::idempotencyKeyProperty(),
             ], required: ['mode', 'scope'], idempotencyKey: true),
             self::write('cancel_one_off_maintenance', 'Cancel one-off maintenance', 'Cancel the scheduled one-off maintenance of a monitoring.', 'DELETE', 'app.maintenance.one-off.destroy', ['monitoring' => 'monitoring_id'], ['monitoring_id' => $monitoringId], ['monitoring_id'], destructive: true, idempotent: true),
+            self::write('acknowledge_incident', 'Acknowledge incident', 'Acknowledge an open incident visible to the authenticated user. The caller must belong to the incident team.', 'POST', 'app.incidents.acknowledge', ['incident' => 'incident_id'], ['incident_id' => $incidentId], ['incident_id'], idempotent: true),
             self::write('create_team', 'Create team', 'Create a team. The caller becomes its admin.', 'POST', 'app.teams.store', schema: [
                 'name' => ['type' => 'string', 'maxLength' => 120],
                 'description' => ['type' => ['string', 'null'], 'maxLength' => 1000],

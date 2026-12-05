@@ -5,6 +5,9 @@ declare(strict_types=1);
 return [
     'config' => [
         'team_not_manageable' => 'The selected team is invalid.',
+        'invalid_escalation_policy' => 'The selected escalation policy does not belong to the selected team.',
+        'invalid_policy_step' => 'The escalation policy step references an invalid team member, schedule, or channel.',
+        'policy_has_history' => 'The escalation policy cannot be changed because it has escalation history.',
         'team_groups_unsupported' => 'Team monitorings cannot be assigned to monitoring groups.',
         'unknown_group_key' => 'Unknown group key: :key',
         'invalid_group' => 'The selected monitoring group is invalid.',

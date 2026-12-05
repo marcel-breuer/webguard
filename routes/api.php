@@ -5,6 +5,8 @@ declare(strict_types=1);
 use App\Http\Controllers\Api\External\ApiKeyController;
 use App\Http\Controllers\Api\External\BearerServerHealthReportController;
 use App\Http\Controllers\Api\External\PublicMonitoringLocationController;
+use App\Http\Controllers\Api\Internal\Ui\EscalationPolicyController;
+use App\Http\Controllers\Api\Internal\Ui\OnCallScheduleController;
 use App\Http\Controllers\Api\FrontendTranslationController;
 use App\Http\Controllers\Api\McpController;
 use App\Http\Controllers\Api\Mobile\MobileAuthController;
@@ -14,6 +16,8 @@ use App\Http\Controllers\Api\PublicStatusPayloadController;
 use App\Http\Controllers\Api\PublicStatusSubscriptionController;
 use App\Http\Controllers\Api\ServerHealthReportController;
 use App\Http\Controllers\Api\TwilioVoiceAcknowledgementController;
+use App\Http\Middleware\RequireExternalApiAbility;
+use App\Http\Middleware\TrackApiUsage;
 use App\Http\Controllers\PublicStatusPageUptimeCalendarController;
 use Illuminate\Support\Facades\Route;
 
@@ -86,6 +90,24 @@ Route::group(['prefix' => 'mobile', 'as' => 'mobile.', 'middleware' => ['auth:sa
     Route::post('/logout', [MobileAuthController::class, 'logout'])->name('logout');
 
     require __DIR__ . '/api/external.php';
+});
+
+Route::group(['as' => 'app.', 'middleware' => ['auth:sanctum', TrackApiUsage::class, RequireExternalApiAbility::class]], function (): void {
+    Route::get('/teams/{team}/on-call-schedules', [OnCallScheduleController::class, 'index'])->name('teams.on-call-schedules.index');
+    Route::post('/teams/{team}/on-call-schedules', [OnCallScheduleController::class, 'store'])->name('teams.on-call-schedules.store');
+    Route::get('/teams/{team}/on-call-schedules/{schedule}', [OnCallScheduleController::class, 'show'])->name('teams.on-call-schedules.show');
+    Route::patch('/teams/{team}/on-call-schedules/{schedule}', [OnCallScheduleController::class, 'update'])->name('teams.on-call-schedules.update');
+    Route::delete('/teams/{team}/on-call-schedules/{schedule}', [OnCallScheduleController::class, 'destroy'])->name('teams.on-call-schedules.destroy');
+    Route::get('/teams/{team}/on-call-schedules/{schedule}/current', [OnCallScheduleController::class, 'current'])->name('teams.on-call-schedules.current');
+    Route::get('/teams/{team}/on-call-schedules/{schedule}/shifts', [OnCallScheduleController::class, 'shifts'])->name('teams.on-call-schedules.shifts');
+    Route::post('/teams/{team}/on-call-schedules/{schedule}/overrides', [OnCallScheduleController::class, 'storeOverride'])->name('teams.on-call-schedules.overrides.store');
+    Route::delete('/teams/{team}/on-call-schedules/{schedule}/overrides/{override}', [OnCallScheduleController::class, 'destroyOverride'])->name('teams.on-call-schedules.overrides.destroy');
+    Route::get('/teams/{team}/escalation-policies', [EscalationPolicyController::class, 'index'])->name('teams.escalation-policies.index');
+    Route::post('/teams/{team}/escalation-policies', [EscalationPolicyController::class, 'store'])->name('teams.escalation-policies.store');
+    Route::get('/teams/{team}/escalation-policies/{policy}', [EscalationPolicyController::class, 'show'])->name('teams.escalation-policies.show');
+    Route::patch('/teams/{team}/escalation-policies/{policy}', [EscalationPolicyController::class, 'update'])->name('teams.escalation-policies.update');
+    Route::delete('/teams/{team}/escalation-policies/{policy}', [EscalationPolicyController::class, 'destroy'])->name('teams.escalation-policies.destroy');
+    Route::post('/teams/{team}/escalation-policies/{policy}/preview', [EscalationPolicyController::class, 'preview'])->name('teams.escalation-policies.preview');
 });
 
 require __DIR__ . '/api/instance.php';

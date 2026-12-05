@@ -32,6 +32,7 @@ bun run build          # writes the single binary cli/dist/webguard
 version: 1
 team_id: null   # null = your private monitorings, or a team id
 prune: false    # true deletes monitorings managed by this file that you removed from it
+default_escalation_policy_key: null # team scope only; references an item in policies below
 
 groups:
   - key: production
@@ -40,6 +41,7 @@ groups:
 monitorings:
   - key: website
     groups: [production]
+    escalation_policy_key: null # optional key of a policy belonging to the selected team
     name: Website
     type: http
     target: https://example.com
@@ -76,6 +78,17 @@ monitorings:
     preferred_locations: [de-1]
     failure_confirmation_threshold: 1
     ssl_expiry_warning_days: 14
+
+policies:
+  - key: primary
+    name: Primary escalation
+    repeat_count: 1
+    steps:
+      - delay_minutes: 0
+        target_type: on_call
+        target_schedule_id: "01J..." # on-call schedule ID in this team
+      - delay_minutes: 15
+        target_type: team_admins
 ```
 
 - `key` identifies a resource across runs. It must match `^[a-z0-9][a-z0-9_-]{0,63}$` and be unique
@@ -90,7 +103,14 @@ monitorings:
   and group keys. Exports omit `auth_password` and generated heartbeat or server-health target tokens,
   which the server cannot return as reusable configuration.
 - Team scope is limited to monitorings administered by a team admin. Groups and monitoring group
-  assignments are unsupported for team monitorings.
+  assignments are unsupported for team monitorings. Team-scoped files can define `policies`, set
+  `default_escalation_policy_key`, and reference a policy from each monitoring with
+  `escalation_policy_key`. Policy keys are stored and remain stable across applies; exported IDs can
+  be removed after the first apply. Each policy step may reference a team schedule with
+  `target_schedule_id` or a team member with `target_user_id`; those resources must already exist
+  and belong to that team. Export includes policy steps and references. The legacy
+  `default_escalation_policy_id` and `escalation_policy_id` references remain accepted. `prune`
+  does not delete policies, since policies with escalation history cannot safely be removed.
 - `${VARIABLE}` in any string value is replaced from the environment before the file is sent, so
   tokens and passwords stay out of the repository. A missing variable stops the run and names only
   the variable.

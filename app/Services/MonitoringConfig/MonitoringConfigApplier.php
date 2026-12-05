@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\MonitoringConfig;
 
+use App\Models\EscalationPolicy;
 use App\Models\Monitoring;
 use App\Models\Team;
 use App\Models\User;
@@ -22,6 +23,25 @@ class MonitoringConfigApplier
     {
         return DB::transaction(function () use ($document, $user, $assignmentService): array {
             $plan = $this->planner->plan($document, $user);
+            $policyIds = [];
+            foreach ($plan['operations'] as $operation) {
+                if ($operation['type'] !== 'escalation_policy') {
+                    continue;
+                }
+                $policyId = $operation['id'];
+                if ($operation['action'] === 'create') {
+                    $policy = Team::query()->findOrFail($operation['team_id'])->escalationPolicies()->create($operation['payload']);
+                    $this->replacePolicySteps($policy, $operation['steps']);
+                    $policyId = $policy->id;
+                    $this->setId($plan, 'escalation_policy', $operation['key'], $policyId);
+                } elseif ($operation['action'] === 'update') {
+                    $policy = EscalationPolicy::query()->where('team_id', $operation['team_id'])->whereKey($policyId)->firstOrFail();
+                    $policy->update($operation['payload']);
+                    $this->replacePolicySteps($policy, $operation['steps']);
+                }
+                $policyIds[$operation['key']] = $policyId;
+            }
+
             foreach ($plan['operations'] as $operation) {
                 if ($operation['type'] !== 'monitoring_group' || ! in_array($operation['action'], ['create', 'update'], true)) {
                     continue;
@@ -37,6 +57,16 @@ class MonitoringConfigApplier
             }
 
             foreach ($plan['operations'] as $operation) {
+                if ($operation['type'] === 'team' && $operation['action'] === 'update') {
+                    $payload = $operation['payload'];
+                    if ($operation['policy_key'] !== null) {
+                        $payload['default_escalation_policy_id'] = $policyIds[$operation['policy_key']] ?? $payload['default_escalation_policy_id'];
+                    }
+                    Team::query()->whereKey($operation['id'])->firstOrFail()->update($payload);
+                }
+            }
+
+            foreach ($plan['operations'] as $operation) {
                 if ($operation['type'] !== 'monitoring' || ! in_array($operation['action'], ['create', 'update'], true)) {
                     continue;
                 }
@@ -44,19 +74,23 @@ class MonitoringConfigApplier
                 /** @var list<string> $groupIds */
                 $groupIds = $operation['group_keys'] === [] ? [] : $user->monitoringGroups()
                     ->whereIn('config_key', $operation['group_keys'])->pluck('id')->all();
+                $payload = $operation['payload'];
+                if ($operation['policy_key'] !== null) {
+                    $payload['escalation_policy_id'] = $policyIds[$operation['policy_key']] ?? $payload['escalation_policy_id'];
+                }
                 if ($operation['action'] === 'create') {
                     if ($operation['team_id'] !== null) {
                         $monitoring = Team::query()->findOrFail((string) $operation['team_id'])->monitorings()->create([
-                            ...$operation['payload'], 'user_id' => null, 'created_by_user_id' => $user->id,
+                            ...$payload, 'user_id' => null, 'created_by_user_id' => $user->id,
                         ]);
                     } else {
-                        $monitoring = $user->monitorings()->create($operation['payload']);
+                        $monitoring = $user->monitorings()->create($payload);
                     }
                 } else {
                     $monitoring = $operation['team_id'] === null
                         ? $user->monitorings()->whereNull('team_id')->whereKey($operation['id'])->firstOrFail()
                         : Team::query()->findOrFail((string) $operation['team_id'])->monitorings()->whereKey($operation['id'])->firstOrFail();
-                    $monitoring->update($operation['payload']);
+                    $monitoring->update($payload);
                 }
                 /** @var Monitoring $monitoring */
                 if ($operation['team_id'] === null) {
@@ -86,5 +120,14 @@ class MonitoringConfigApplier
             }
         }
         unset($change);
+    }
+
+    /** @param list<array<string, mixed>> $steps */
+    private function replacePolicySteps(EscalationPolicy $policy, array $steps): void
+    {
+        $policy->steps()->delete();
+        foreach ($steps as $position => $step) {
+            $policy->steps()->create(['position' => $position + 1, ...$step]);
+        }
     }
 }
