@@ -300,6 +300,7 @@ class MobileStatusPageWorkspaceService
 
     private function recordPublicationEvent(IncidentUpdate $incidentUpdate, User $user, string $title, string $activityEvent): void
     {
+        /** @var Incident $incident */
         $incident = $incidentUpdate->incident;
         $incident->timelineEvents()->create([
             'title' => $title,

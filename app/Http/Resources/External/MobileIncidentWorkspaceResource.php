@@ -39,7 +39,7 @@ final class MobileIncidentWorkspaceResource extends JsonResource
             ],
             'lifecycle' => [
                 'state' => $incident->up_at === null ? 'open' : 'resolved',
-                'opened_at' => $incident->down_at?->toIso8601String(),
+                'opened_at' => $incident->down_at->toIso8601String(),
                 'resolved_at' => $incident->up_at?->toIso8601String(),
             ],
             'metadata' => [

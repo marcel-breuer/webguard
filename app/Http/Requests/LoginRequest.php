@@ -23,7 +23,7 @@ class LoginRequest extends FormRequest
     /**
      * Get the validation rules that apply to the request.
      *
-     * @return array<string, ValidationRule|array|string> The validation rules.
+     * @return array<string, ValidationRule|array<mixed>|string> The validation rules.
      */
     public function rules(): array
     {

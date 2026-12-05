@@ -167,6 +167,7 @@ class MonitoringManagementController extends Controller
             ],
         ]);
 
+        /** @var Team $team */
         $team = Team::query()->findOrFail($validated['team_id']);
 
         return response()->json([

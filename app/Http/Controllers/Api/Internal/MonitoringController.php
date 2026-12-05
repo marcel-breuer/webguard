@@ -46,6 +46,7 @@ class MonitoringController extends Controller
             return response()->json(['message' => 'Unauthorized monitoring'], 403);
         }
 
+        /** @var Monitoring $monitoring */
         $monitoring = Monitoring::query()->findOrFail($validated['monitoring_id']);
 
         if (! isset($validated['status']) && ! isset($validated['http_status_code']) && ! isset($validated['vital_values'])) {
@@ -64,7 +65,7 @@ class MonitoringController extends Controller
         });
     }
 
-    public function storeIncident(Request $request)
+    public function storeIncident(Request $request): JsonResponse
     {
         $validated = $request->validate([
             'monitoring_id' => ['required', 'exists:monitorings,id'],
@@ -75,6 +76,7 @@ class MonitoringController extends Controller
             return response()->json(['message' => 'Unauthorized monitoring'], 403);
         }
 
+        /** @var Monitoring $monitoring */
         $monitoring = Monitoring::query()->findOrFail($validated['monitoring_id']);
 
         if (count($monitoring->preferredLocationCodes()) > 1) {
@@ -86,7 +88,7 @@ class MonitoringController extends Controller
         return response()->json(['message' => 'Incident stored successfully.']);
     }
 
-    public function updateIncident(Request $request, Monitoring $monitoring)
+    public function updateIncident(Request $request, Monitoring $monitoring): JsonResponse
     {
         if (! $this->isMonitoringAllowedForInstance($request, $monitoring->id)) {
             return response()->json(['message' => 'Unauthorized monitoring'], 403);

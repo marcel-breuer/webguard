@@ -4,16 +4,18 @@ declare(strict_types=1);
 
 namespace App\Data;
 
+use App\Enums\MonitoringStatus;
+use Carbon\Carbon;
 use Illuminate\Support\Collection;
 use JsonSerializable;
 
 final readonly class MonitoringDashboardPayload implements JsonSerializable
 {
     /**
-     * @param  array{status: string, since: string|null}  $statusSince
+     * @param  array{status: MonitoringStatus|string, since: string|null}  $statusSince
      * @param  array<string, mixed>  $statusNow
      * @param  Collection<int, MonitoringIncidentPayload>  $incidents
-     * @param  Collection<int, array{date: string, uptime: int, downtime: int, unknown: int}>  $heatmap
+     * @param  Collection<int, array{date: Carbon, uptime: int, downtime: int, unknown: int}>  $heatmap
      */
     public function __construct(
         public array $statusSince,

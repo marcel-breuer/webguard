@@ -66,7 +66,7 @@ class StatusPageManagementService
                 'position' => $position,
                 'source_type' => $sourceType,
                 'monitoring_group_id' => $sourceType === StatusPageComponentSource::MONITORING_GROUP->value
-                    ? $componentAttributes['monitoring_group_id']
+                    ? ($componentAttributes['monitoring_group_id'] ?? null)
                     : null,
             ]);
 

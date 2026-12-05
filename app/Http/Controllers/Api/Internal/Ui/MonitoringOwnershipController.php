@@ -23,6 +23,7 @@ final class MonitoringOwnershipController extends Controller
         /** @var User $user */
         $user = $internalUiMonitoringOwnershipRequest->user();
         $monitoring = $this->manageableMonitoring($user, $monitoring);
+        /** @var Team $team */
         $team = Team::query()->findOrFail($internalUiMonitoringOwnershipRequest->validated('team_id'));
 
         return response()->json([

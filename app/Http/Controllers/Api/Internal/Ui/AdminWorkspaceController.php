@@ -317,7 +317,14 @@ class AdminWorkspaceController extends Controller
         ];
     }
 
-    /** @return array{items: list<array<string, mixed>>, pagination: array{current_page: int, last_page: int, total: int}} */
+    /**
+     * @template TValue
+     * @template TItem
+     *
+     * @param  LengthAwarePaginator<int, TValue>  $lengthAwarePaginator
+     * @param  callable(TValue): TItem  $map
+     * @return array{items: array<int, TItem>, pagination: array{current_page: int, last_page: int, total: int}}
+     */
     private function paginated(LengthAwarePaginator $lengthAwarePaginator, callable $map): array
     {
         return ['items' => $lengthAwarePaginator->getCollection()->map($map)->values()->all(), 'pagination' => ['current_page' => $lengthAwarePaginator->currentPage(), 'last_page' => $lengthAwarePaginator->lastPage(), 'total' => $lengthAwarePaginator->total()]];

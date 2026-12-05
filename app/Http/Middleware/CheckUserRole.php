@@ -15,13 +15,14 @@ class CheckUserRole
      *
      * @param  Closure(Request): (Response)  $next
      */
-    public function handle(Request $request, Closure $next, ...$roles): Response
+    public function handle(Request $request, Closure $next, string ...$roles): Response
     {
-        abort_unless($request->user(), 403);
+        $user = $request->user();
+        abort_unless($user !== null, 403);
 
         foreach ($roles as $role) {
             $checkMethod = 'is' . ucfirst($role);
-            if (method_exists($request->user(), $checkMethod) && $request->user()->$checkMethod()) {
+            if (method_exists($user, $checkMethod) && $user->$checkMethod()) {
                 return $next($request);
             }
         }

@@ -16,7 +16,7 @@ use Illuminate\Support\Carbon;
  *
  * @property int $id
  * @property string $monitoring_id
- * @property string $date
+ * @property Carbon $date
  * @property int $uptime_total
  * @property int $downtime_total
  * @property int $unknown_total

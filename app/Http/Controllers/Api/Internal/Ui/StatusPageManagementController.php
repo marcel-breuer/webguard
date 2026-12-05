@@ -59,23 +59,27 @@ class StatusPageManagementController extends Controller
 
     public function store(StatusPageRequest $statusPageRequest): JsonResponse
     {
-        abort_if($statusPageRequest->user()->isDemo(), 403);
-
         /** @var User $user */
         $user = $statusPageRequest->user();
-        $statusPage = $this->statusPageManagementService->create($user, $statusPageRequest->validated());
+        abort_if($user->isDemo(), 403);
+
+        /** @var array{name: string, description?: string|null, is_public: bool, auto_publish_incident_updates?: bool, components: list<array{name: string, description?: string|null, source_type: string, monitoring_group_id?: string|null, monitoring_ids?: list<string>}>} $attributes */
+        $attributes = $statusPageRequest->validated();
+        $statusPage = $this->statusPageManagementService->create($user, $attributes);
 
         return response()->json(['data' => $this->payload($user, $statusPage)], 201);
     }
 
     public function update(StatusPageRequest $statusPageRequest, string $statusPage): JsonResponse
     {
-        abort_if($statusPageRequest->user()->isDemo(), 403);
-
         /** @var User $user */
         $user = $statusPageRequest->user();
+        abort_if($user->isDemo(), 403);
+
         $statusPageModel = $this->statusPageFor($user, $statusPage);
-        $this->statusPageManagementService->update($statusPageModel, $statusPageRequest->validated());
+        /** @var array{name: string, description?: string|null, is_public: bool, auto_publish_incident_updates?: bool, components: list<array{name: string, description?: string|null, source_type: string, monitoring_group_id?: string|null, monitoring_ids?: list<string>}>} $attributes */
+        $attributes = $statusPageRequest->validated();
+        $this->statusPageManagementService->update($statusPageModel, $attributes);
 
         return response()->json(['data' => $this->payload($user, $statusPageModel)]);
     }

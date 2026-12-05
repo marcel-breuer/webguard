@@ -35,11 +35,13 @@ class MaintenanceWindow extends Model
 
     use HasUlids;
 
+    /** @return BelongsTo<Monitoring, $this> */
     public function monitoring(): BelongsTo
     {
         return $this->belongsTo(Monitoring::class);
     }
 
+    /** @return BelongsTo<MonitoringGroup, $this> */
     public function monitoringGroup(): BelongsTo
     {
         return $this->belongsTo(MonitoringGroup::class);

@@ -43,7 +43,7 @@ class MonitoringRequest extends FormRequest
      *
      * Applies conditional validation based on the selected monitoring type.
      *
-     * @return array<string, ValidationRule|array|string> The validation rules.
+     * @return array<string, ValidationRule|array<mixed>|string> The validation rules.
      */
     public function rules(): array
     {

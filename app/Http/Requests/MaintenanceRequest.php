@@ -7,6 +7,7 @@ namespace App\Http\Requests;
 use App\Enums\MaintenanceWindowRecurrence;
 use App\Models\Monitoring;
 use App\Models\User;
+use Closure;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -47,6 +48,7 @@ class MaintenanceRequest extends FormRequest
         ];
     }
 
+    /** @return array<int, Closure> */
     public function after(): array
     {
         return [

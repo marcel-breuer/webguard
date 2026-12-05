@@ -22,7 +22,7 @@ class SetLocaleMiddleware
     {
         if ($request->hasSession() && Auth::check()) {
             $user = Auth::user();
-            $locale = SupportedLanguage::isSupported($user->locale)
+            $locale = $user !== null && SupportedLanguage::isSupported($user->locale)
                 ? $user->locale
                 : $this->resolveLocaleFromCookieOrHeader($request);
 
@@ -37,12 +37,12 @@ class SetLocaleMiddleware
     private function resolveLocaleFromCookieOrHeader(Request $request): string
     {
         $cookieLocale = $request->cookie(SupportedLanguage::cookieName());
-        if (SupportedLanguage::isSupported($cookieLocale)) {
+        if (is_string($cookieLocale) && SupportedLanguage::isSupported($cookieLocale)) {
             return $cookieLocale;
         }
 
         $preferredLanguage = $request->getPreferredLanguage(SupportedLanguage::values());
-        if (SupportedLanguage::isSupported($preferredLanguage)) {
+        if ($preferredLanguage !== null && SupportedLanguage::isSupported($preferredLanguage)) {
             return $preferredLanguage;
         }
 

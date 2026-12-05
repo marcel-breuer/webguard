@@ -16,7 +16,9 @@ final class TeamStoreController extends Controller
     {
         /** @var User $user */
         $user = $teamRequest->user();
-        $team = $teamMembershipService->createTeam($user, $teamRequest->validated());
+        /** @var array{name: string, description?: string|null} $attributes */
+        $attributes = $teamRequest->validated();
+        $team = $teamMembershipService->createTeam($user, $attributes);
 
         return response()->json(['data' => ['id' => $team->id, 'name' => $team->name, 'role' => 'admin']], 201);
     }

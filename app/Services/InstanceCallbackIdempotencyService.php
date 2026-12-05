@@ -55,7 +55,7 @@ final class InstanceCallbackIdempotencyService
                     ->lockForUpdate()
                     ->first();
 
-                if ($record && $record->expires_at?->isFuture()) {
+                if ($record && $record->expires_at->isFuture()) {
                     return $this->replayOrReject($record, $requestHash);
                 }
 
@@ -84,7 +84,7 @@ final class InstanceCallbackIdempotencyService
                 ->where('idempotency_key', $idempotencyKey)
                 ->first();
 
-            throw_if(! $record || $record->expires_at?->isPast(), $exception);
+            throw_if(! $record || $record->expires_at->isPast(), $exception);
 
             return $this->replayOrReject($record, $requestHash);
         }

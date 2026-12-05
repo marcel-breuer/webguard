@@ -22,7 +22,7 @@ class PurgeSoftDeletedMonitoringsCommand extends Command
     /**
      * Execute the console command.
      */
-    public function handle()
+    public function handle(): int
     {
         $this->info('Deleting soft-deleted monitorings and their related data...');
 

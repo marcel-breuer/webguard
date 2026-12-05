@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Enums\SupportedLanguage;
+use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\App;
@@ -24,8 +25,9 @@ class LocaleController extends Controller
 
         $locale = $validated['locale'];
 
-        if (Auth::check() && Auth::user()->locale !== $locale) {
-            Auth::user()->update(['locale' => $locale]);
+        $user = Auth::user();
+        if ($user instanceof User && $user->locale !== $locale) {
+            $user->update(['locale' => $locale]);
         }
 
         App::setLocale($locale);

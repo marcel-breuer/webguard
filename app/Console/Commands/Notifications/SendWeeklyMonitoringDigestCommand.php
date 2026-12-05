@@ -46,7 +46,7 @@ class SendWeeklyMonitoringDigestCommand extends Command
 
                     $digest = $this->weeklyMonitoringDigestService->buildForUser($user, $periodEnd, $frequency);
 
-                    if (($digest['overview']['monitorings_count'] ?? 0) < 1) {
+                    if ($digest['overview']['monitorings_count'] < 1) {
                         continue;
                     }
 

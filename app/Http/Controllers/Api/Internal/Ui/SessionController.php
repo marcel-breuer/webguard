@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\Internal\Ui;
 
 use App\Http\Controllers\Controller;
+use App\Models\Team;
 use App\Models\TeamMembership;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
@@ -21,11 +22,16 @@ final class SessionController extends Controller
         $teams = $user->teamMemberships()
             ->with('team:id,name')->oldest()
             ->get()
-            ->map(static fn (TeamMembership $teamMembership): array => [
-                'id' => $teamMembership->team_id,
-                'name' => $teamMembership->team->name,
-                'role' => $teamMembership->role->value,
-            ])
+            ->map(static function (TeamMembership $teamMembership): array {
+                /** @var Team $team */
+                $team = $teamMembership->team;
+
+                return [
+                    'id' => $teamMembership->team_id,
+                    'name' => $team->name,
+                    'role' => $teamMembership->role->value,
+                ];
+            })
             ->values();
 
         return response()->json([

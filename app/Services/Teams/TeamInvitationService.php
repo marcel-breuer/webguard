@@ -64,7 +64,7 @@ class TeamInvitationService
             ->with('team')
             ->first();
 
-        abort_unless($invitation, 404);
+        abort_unless($invitation !== null, 404);
 
         return $invitation;
     }
@@ -80,14 +80,16 @@ class TeamInvitationService
                 ]);
             }
 
-            $teamInvitation->team->memberships()->firstOrCreate(
+            /** @var Team $team */
+            $team = $teamInvitation->team;
+            $team->memberships()->firstOrCreate(
                 ['user_id' => $user->id],
                 ['role' => $teamInvitation->role]
             );
 
             $teamInvitation->update(['accepted_at' => now()]);
 
-            return $teamInvitation->team;
+            return $team;
         });
     }
 

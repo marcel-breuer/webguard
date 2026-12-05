@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Models\User;
 use Illuminate\Auth\Events\Verified;
 use Illuminate\Foundation\Auth\EmailVerificationRequest;
 use Illuminate\Http\RedirectResponse;
@@ -24,14 +25,16 @@ class VerifyEmailController extends Controller
      */
     public function __invoke(EmailVerificationRequest $emailVerificationRequest): RedirectResponse
     {
+        /** @var User $user */
+        $user = $emailVerificationRequest->user();
         $dashboardUrl = mb_rtrim((string) config('app.url'), '/') . '/dashboard?verified=1';
 
-        if ($emailVerificationRequest->user()->hasVerifiedEmail()) {
+        if ($user->hasVerifiedEmail()) {
             return redirect()->intended($dashboardUrl);
         }
 
-        if ($emailVerificationRequest->user()->markEmailAsVerified()) {
-            event(new Verified($emailVerificationRequest->user()));
+        if ($user->markEmailAsVerified()) {
+            event(new Verified($user));
         }
 
         return redirect()->intended($dashboardUrl);

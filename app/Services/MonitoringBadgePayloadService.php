@@ -67,7 +67,7 @@ class MonitoringBadgePayloadService
     }
 
     /**
-     * @param  array<int, int>  $days
+     * @param  non-empty-list<int>  $days
      * @return array<int, float|null>
      */
     private function resolveUptimePercentages(Monitoring $monitoring, array $days): array
@@ -97,7 +97,7 @@ class MonitoringBadgePayloadService
     }
 
     /**
-     * @param  array<int, int>  $days
+     * @param  non-empty-list<int>  $days
      * @return array<int, int>
      */
     private function resolveIncidentCounts(Monitoring $monitoring, array $days): array

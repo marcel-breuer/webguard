@@ -27,6 +27,9 @@ use Illuminate\Support\Carbon;
  * @property string $monitoring_id
  * @property Carbon $down_at
  * @property Carbon|null $up_at
+ * @property IncidentType|null $incident_type
+ * @property IncidentSeverity|null $severity
+ * @property IncidentCustomerImpact|null $customer_impact
  * @property array<string, mixed>|null $diagnosis_snapshot
  * @property Carbon|null $diagnosed_at
  * @property Carbon $created_at

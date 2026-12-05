@@ -43,6 +43,7 @@ final class IncidentAnalyticsPayloadService
         );
         $byService = $this->groupCounts($incidents, static fn (Incident $incident): string => $incident->affected_service ?: $incident->monitoring->name);
         $overview = $this->monitoringOverviewService->overview($user);
+        $averageDuration = $durations->avg();
 
         return [
             'data' => [
@@ -74,7 +75,7 @@ final class IncidentAnalyticsPayloadService
                     'total' => $incidents->count(),
                     'resolved' => $resolvedIncidents->count(),
                     'open' => $incidents->count() - $resolvedIncidents->count(),
-                    'mttr_minutes' => $durations->isEmpty() ? null : (int) round($durations->avg()),
+                    'mttr_minutes' => $averageDuration === null ? null : (int) round($averageDuration),
                 ],
                 'trend' => $this->incidentTrend($incidents, $days),
                 'repeat_services' => $byService->filter(static fn (int $count): bool => $count > 1)
@@ -223,6 +224,7 @@ final class IncidentAnalyticsPayloadService
 
     /**
      * @param  EloquentCollection<int, Incident>  $eloquentCollection
+     * @param  callable(Incident): string  $keyResolver
      * @return Collection<string, int>
      */
     private function groupCounts(EloquentCollection $eloquentCollection, callable $keyResolver): Collection

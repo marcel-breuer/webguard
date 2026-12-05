@@ -144,7 +144,7 @@ final class MobileMonitoringDetailPayloadService
                 'can_manage' => $monitoring->isManageableBy($user),
             ],
             'performance' => $monitoring->performanceState ? [
-                'status' => $monitoring->performanceState->status?->value,
+                'status' => $monitoring->performanceState->status->value,
                 'consecutive_breaches' => $monitoring->performanceState->consecutive_breaches,
                 'degraded_at' => $monitoring->performanceState->degraded_at?->toIso8601String(),
             ] : null,

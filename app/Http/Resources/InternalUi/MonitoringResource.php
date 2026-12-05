@@ -25,11 +25,11 @@ class MonitoringResource extends JsonResource
             'id' => $this->id,
             'name' => $this->name,
             'target' => $this->target,
-            'type' => $this->type?->value ?? $this->type,
+            'type' => $this->type->value,
             'keyword' => $this->keyword,
             'check_interval_minutes' => $this->check_interval_minutes,
             'response_time_degradation_percent' => $this->response_time_degradation_percent,
-            'lifecycle_status' => $this->status?->value ?? $this->status,
+            'lifecycle_status' => $this->status->value,
             'groups' => $this->whenLoaded('groups', fn (): array => $this->groups->map(
                 fn ($group): array => ['id' => $group->id, 'name' => $group->name]
             )->values()->all()),
@@ -39,7 +39,7 @@ class MonitoringResource extends JsonResource
                 'response_time_ms' => $this->latestResponseResult->response_time,
             ] : null),
             'performance' => $this->whenLoaded('performanceState', fn (): ?array => $this->performanceState ? [
-                'status' => $this->performanceState->status?->value,
+                'status' => $this->performanceState->status->value,
                 'consecutive_breaches' => $this->performanceState->consecutive_breaches,
                 'degraded_at' => $this->performanceState->degraded_at?->toIso8601String(),
             ] : null),
