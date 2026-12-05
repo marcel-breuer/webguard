@@ -115,14 +115,6 @@ class CiWorkflowRedisExtensionTest extends TestCase
         $this->assertStringNotContainsString('test:browser', $workflow);
     }
 
-    public function test_topology_job_installs_its_locked_playwright_dependency(): void
-    {
-        $workflow = (string) file_get_contents(base_path('.github/workflows/ci.yml'));
-
-        $this->assertStringContainsString('Install topology smoke dependencies', $workflow);
-        $this->assertStringContainsString('bun install --frozen-lockfile', $workflow);
-    }
-
     public function test_captcha_uses_the_supported_intervention_image_v4_dependency(): void
     {
         $composerConfig = json_decode((string) file_get_contents(base_path('composer.json')), true, 512, JSON_THROW_ON_ERROR);

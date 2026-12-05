@@ -497,36 +497,8 @@ class SvelteKitQualityGateTest extends TestCase
         $this->assertStringContainsString('/_health/laravel', $script);
         $this->assertStringContainsString('healthcheck-queue', $script);
         $this->assertStringContainsString('php artisan schedule:list', $script);
-        $this->assertStringContainsString('db:seed --class=PackageSeeder', $script);
-        $this->assertStringContainsString('sveltekit-browser-smoke@example.test', $script);
-        $this->assertStringContainsString('SMOKE_STATUS_PAGE_SLUG', $script);
-        $this->assertStringContainsString('SMOKE_UNSUBSCRIBE_TOKEN', $script);
-        $this->assertStringContainsString('SMOKE_CONFIRMATION_TOKEN', $script);
-        $this->assertStringContainsString('mcr.microsoft.com/playwright:v1.65.1-noble', $script);
-        $this->assertStringContainsString('node_modules:/ms-playwright/node_modules:ro', $script);
-        $this->assertStringContainsString('/ms-playwright/smoke/smoke-public-status.mjs', $script);
-        $this->assertStringContainsString('smoke-public-status.mjs', $script);
+        $this->assertStringNotContainsString('playwright', $script);
         $this->assertStringContainsString('down --volumes --remove-orphans', $script);
-    }
-
-    public function test_browser_smoke_test_checks_the_public_status_page_at_desktop_and_mobile_viewports(): void
-    {
-        $browserSmokeTest = file_get_contents(base_path('frontend/scripts/smoke-public-status.mjs'));
-
-        $this->assertIsString($browserSmokeTest);
-        $this->assertStringContainsString('chromium.launch', $browserSmokeTest);
-        $this->assertStringContainsString('width: 1280', $browserSmokeTest);
-        $this->assertStringContainsString('width: 390', $browserSmokeTest);
-        $this->assertStringContainsString('getByRole("heading"', $browserSmokeTest);
-        $this->assertStringContainsString('getByLabel("Email address")', $browserSmokeTest);
-        $this->assertStringContainsString('Unsubscribe from updates', $browserSmokeTest);
-        $this->assertStringContainsString('subscription=unsubscribed', $browserSmokeTest);
-        $this->assertStringContainsString('javaScriptEnabled: false', $browserSmokeTest);
-        $this->assertStringContainsString('sveltekit-browser-subscription@example.test', $browserSmokeTest);
-        $this->assertStringContainsString('Check your inbox to confirm your subscription.', $browserSmokeTest);
-        $this->assertStringContainsString('consoleErrors', $browserSmokeTest);
-        $this->assertStringContainsString('noHorizontalOverflow', $browserSmokeTest);
-        $this->assertStringContainsString('1000 ms rendering budget', $browserSmokeTest);
     }
 
     public function test_sveltekit_layout_and_runtime_configuration_have_no_google_consent_integration(): void

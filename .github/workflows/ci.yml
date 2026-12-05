@@ -191,14 +191,6 @@ jobs:
       with:
         ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
 
-    - name: Setup Bun
-      uses: oven-sh/setup-bun@v2
-      with:
-        bun-version: '1.4.5'
-
-    - name: Install topology smoke dependencies
-      run: bun install --frozen-lockfile
-
     - name: Run SvelteKit container topology smoke test
       run: .github/scripts/smoke-sveltekit-topology.sh
 

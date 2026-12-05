@@ -69,7 +69,7 @@ class DocumentationStructureTest extends TestCase
             'docs/test-concept.md' => [
                 'Docker-First Execution',
                 'Pest',
-                'Frontend Browser Smoke Checks',
+                'Frontend Validation',
                 'Release Validation',
             ],
             'docs/contributing.md' => [
