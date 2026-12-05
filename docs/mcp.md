@@ -179,7 +179,7 @@ All of these change data. Destructive tools cannot be undone.
 | `post_incident_update` | `status_page_id`, `incident_id`, `status`, `message`, `idempotency_key`? | Publish a status update on an incident of a status page. Verified subscribers may be emailed. Never include internal notes or credentials. |
 | `schedule_maintenance` | `mode`, `scope`, `monitoring_id`?, `monitoring_group_id`?, `maintenance_from`?, `maintenance_until`?, `recurring_starts_at`?, `recurring_duration_minutes`?, `recurrence`?, `recurring_repeat_until`?, `recurring_timezone`?, `idempotency_key`? | Schedule a one-off or recurring maintenance window for a monitoring or a monitoring group. Alerts are suppressed while it runs. |
 | `cancel_one_off_maintenance` | `monitoring_id` | Cancel the scheduled one-off maintenance of a monitoring. **Destructive.** |
-| `acknowledge_incident` | `incident_id` | Acknowledge an open incident visible to the caller. Team incidents require a team admin. |
+| `acknowledge_incident` | `incident_id` | Acknowledge an open incident visible to the caller. The caller must belong to the incident team. |
 | `create_team` | `name`, `description`? | Create a team. The caller becomes its admin. |
 | `invite_team_member` | `team_id`, `email`, `role` | Invite a person to a team by email. Sends an invitation email. |
 | `send_notification_channel_test` | `channel` | Send a test message through one of the user's configured notification channels (email, slack, discord, teams, telegram, webhook, mobile_push). This contacts the external provider. |
