@@ -28,7 +28,7 @@ it('creates an on-call rotation from the team workspace', function (): void {
     $dialog->getByLabel('Rotation starts')->fill(now()->toDateString());
     $dialog->getByLabel('Participants')->click();
     $inner->getByRole('option', ['name' => $admin->name])->click();
-    $invalidControls = $inner->script('function() { return Array.from(document.querySelector("[role=dialog] form").elements).filter((element) => element.willValidate && !element.checkValidity()).map((element) => ({ name: element.name, type: element.type, message: element.validationMessage })); }');
+    $invalidControls = $page->script('function() { return Array.from(document.querySelector("[role=dialog] form").elements).filter((element) => element.willValidate && !element.checkValidity()).map((element) => ({ name: element.name, type: element.type, message: element.validationMessage })); }');
     expect($invalidControls)->toBeEmpty();
     $dialog->getByRole('button', ['name' => 'Create schedule'])->click();
 
