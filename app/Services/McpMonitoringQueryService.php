@@ -38,6 +38,7 @@ final class McpMonitoringQueryService
                 'type' => $monitoring->type->value,
                 'status' => $monitoring->status->value,
             ])
+            ->values()
             ->all();
 
         return [

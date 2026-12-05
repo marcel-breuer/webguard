@@ -25,8 +25,8 @@ final class MobileMonitoringAssignmentResource extends JsonResource
             'id' => $monitoring->id,
             'name' => $monitoring->name,
             'target' => $monitoring->target,
-            'type' => $monitoring->type?->value,
-            'status' => $monitoring->status?->value,
+            'type' => $monitoring->type->value,
+            'status' => $monitoring->status->value,
             'ownership' => [
                 'type' => 'private',
                 'user_id' => $monitoring->user_id,

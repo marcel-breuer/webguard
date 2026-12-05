@@ -7,6 +7,7 @@ namespace App\Services;
 use App\Models\Monitoring;
 use App\Support\MonitoringDateRange;
 use Carbon\Carbon;
+use Closure;
 use DateTimeInterface;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
@@ -44,10 +45,15 @@ class MonitoringStatsCache
         return app()->isProduction();
     }
 
+    /**
+     * @template T
+     * @param  Closure(): T  $callback
+     * @return T
+     */
     public function remember(
         Monitoring $monitoring,
         string $cacheKey,
-        callable $callback,
+        Closure $callback,
         int|DateTimeInterface|null $ttl = null
     ): mixed {
         if ($this->shouldCache()) {

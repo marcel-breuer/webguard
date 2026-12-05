@@ -43,8 +43,11 @@ final class MonitoringServerHealthTelemetryService
             ->filter()
             ->groupBy(fn (array $row): string => $row['checked_at']->toIso8601String())
             ->map(function (Collection $bucket): array {
+                /** @var array{checked_at: \Illuminate\Support\Carbon, cpu_usage_percent: float|null, ram_usage_percent: float|null, storage_usage_percent: float|null, normalized_load: float|null} $firstRow */
+                $firstRow = $bucket->first();
+
                 return [
-                    'checked_at' => $bucket->first()['checked_at']->toIso8601String(),
+                    'checked_at' => $firstRow['checked_at']->toIso8601String(),
                     'cpu_usage_percent' => $this->average($bucket, 'cpu_usage_percent'),
                     'ram_usage_percent' => $this->average($bucket, 'ram_usage_percent'),
                     'storage_usage_percent' => $this->average($bucket, 'storage_usage_percent'),
@@ -82,7 +85,7 @@ final class MonitoringServerHealthTelemetryService
         return $load !== null && $cpuCount !== null && $cpuCount > 0 ? $load / $cpuCount : null;
     }
 
-    /** @param Collection<int, array<string, mixed>> $bucket */
+    /** @param Collection<int, array{checked_at: \Illuminate\Support\Carbon, cpu_usage_percent: float|null, ram_usage_percent: float|null, storage_usage_percent: float|null, normalized_load: float|null}> $bucket */
     private function average(Collection $bucket, string $key): ?float
     {
         $values = $bucket->pluck($key)->filter(static fn (mixed $value): bool => $value !== null);

@@ -72,6 +72,7 @@ class AppServiceProvider extends ServiceProvider
         $router->pushMiddlewareToGroup('web', RedirectWwwToNonWww::class);
 
         VerifyEmail::createUrlUsing(function (object $notifiable): string {
+            /** @var User $notifiable */
             $temporarySignedPath = URL::temporarySignedRoute(
                 'verification.verify',
                 now()->addMinutes(config('auth.verification.expire', 60)),

@@ -66,7 +66,7 @@ class SendSslExpiryWarningsCommand extends Command
                 expiringTitle: 'SSL certificate expiring soon',
                 subject: 'certificate',
                 resultMetaKey: 'ssl_result_id',
-                warningWindowDays: $sslResult->monitoring?->ssl_expiry_warning_days ?? 7
+                warningWindowDays: $sslResult->monitoring->ssl_expiry_warning_days ?? 7
             );
         }
     }
@@ -96,7 +96,7 @@ class SendSslExpiryWarningsCommand extends Command
                 expiringTitle: 'Domain expiring soon',
                 subject: 'domain registration',
                 resultMetaKey: 'domain_result_id',
-                warningWindowDays: $domainResult->monitoring?->ssl_expiry_warning_days ?? 7
+                warningWindowDays: $domainResult->monitoring->ssl_expiry_warning_days ?? 7
             );
         }
     }

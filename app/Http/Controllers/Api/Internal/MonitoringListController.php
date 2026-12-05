@@ -8,12 +8,14 @@ use App\Enums\MonitoringType;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Instance\MonitoringResource;
 use App\Models\Monitoring;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Validation\Rule;
 
 class MonitoringListController extends Controller
 {
-    public function __invoke(Request $request)
+    public function __invoke(Request $request): JsonResponse|AnonymousResourceCollection
     {
         $authenticatedInstanceCode = (string) $request->attributes->get('authenticated_instance_code');
         $requestedLocation = (string) $request->query('location', '');

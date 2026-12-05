@@ -22,7 +22,7 @@ class ArchiveMonitoringResponsesCommand extends Command
     /**
      * Execute the console command.
      */
-    public function handle(MonitoringHealthEvaluator $monitoringHealthEvaluator)
+    public function handle(MonitoringHealthEvaluator $monitoringHealthEvaluator): int
     {
         $archiveCutoffDate = Date::now()->subWeek()->startOfDay();
 

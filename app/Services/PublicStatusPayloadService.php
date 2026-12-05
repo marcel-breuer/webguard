@@ -221,7 +221,7 @@ class PublicStatusPayloadService
             ->get()
             ->map(fn (Incident $incident): array => [
                 'monitoring_name' => $incident->monitoring->name,
-                'down_at' => $incident->down_at?->toIso8601String(),
+                'down_at' => $incident->down_at->toIso8601String(),
                 'up_at' => $incident->up_at?->toIso8601String(),
                 'updates' => $incident->updates->map(fn ($update): array => [
                     'status' => $update->status->value,

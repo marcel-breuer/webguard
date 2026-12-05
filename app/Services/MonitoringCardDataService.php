@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Data\MonitoringStatusPayload;
 use App\Models\Monitoring;
 use App\Models\User;
 use App\Queries\MonitoringCardQuery;
@@ -26,8 +27,10 @@ final class MonitoringCardDataService
      */
     public function for(User $user, Collection $requestedIds, Collection $summaryIds, bool $includeSummary): array
     {
+        /** @var list<string> $monitoringIds */
+        $monitoringIds = $requestedIds->merge($summaryIds)->unique()->values()->all();
         $monitorings = $this->monitoringCardQuery
-            ->for($user, $requestedIds->merge($summaryIds)->unique()->values()->all())
+            ->for($user, $monitoringIds)
             ->keyBy('id');
 
         $cardMonitorings = $monitorings->only($requestedIds->all());
@@ -51,9 +54,12 @@ final class MonitoringCardDataService
                 return [];
             }
 
+            /** @var MonitoringStatusPayload $statusPayload */
+            $statusPayload = $statusPayloads->get($monitoringId);
+
             return [
                 $monitoringId => array_merge(
-                    $statusPayloads->get($monitoringId)->toArray(),
+                    $statusPayload->toArray(),
                     ['heatmap' => $heatmaps[$monitoringId] ?? []]
                 ),
             ];

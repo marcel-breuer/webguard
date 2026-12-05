@@ -6,7 +6,9 @@ namespace App\Services;
 
 use App\Enums\MonitoringStatus;
 use App\Enums\MonitoringType;
+use App\Enums\RegionalConsensusStatus;
 use App\Models\Monitoring;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\Date;
 
 class MonitoringStatusService
@@ -35,9 +37,12 @@ class MonitoringStatusService
         }
 
         if (! $latest) {
+            /** @var Carbon $createdAt */
+            $createdAt = $monitoring->created_at;
+
             return [
                 'status' => $monitoring->latestResponseResult ? $this->monitoringHealthEvaluator->availabilityFor($monitoring, $monitoring->latestResponseResult)->value : MonitoringStatus::UNKNOWN->value,
-                'since' => $monitoring->latestResponseResult ? $monitoring->created_at->toIso8601String() : null,
+                'since' => $monitoring->latestResponseResult ? $createdAt->toIso8601String() : null,
             ];
         }
 
@@ -60,9 +65,12 @@ class MonitoringStatusService
      */
     public function getStatusNow(Monitoring $monitoring, ?int $cronjobInterval = null, ?array $regionalConsensus = null): array
     {
+        /** @var Carbon $createdAt */
+        $createdAt = $monitoring->created_at;
+
         if ($monitoring->isHeartbeat()) {
             $heartbeatInterval = ((int) ($monitoring->heartbeat_interval_minutes ?? 0)) * 60;
-            $referenceTimestamp = $monitoring->heartbeat_last_ping_at ?? $monitoring->created_at;
+            $referenceTimestamp = $monitoring->heartbeat_last_ping_at ?? $createdAt;
             $latest = $monitoring->latestResponseResult;
 
             return [
@@ -75,7 +83,7 @@ class MonitoringStatusService
 
         if ($monitoring->isServerHealth()) {
             $reportInterval = ((int) ($monitoring->server_health_report_interval_minutes ?? 1)) * 60;
-            $referenceTimestamp = $monitoring->server_health_last_reported_at ?? $monitoring->created_at;
+            $referenceTimestamp = $monitoring->server_health_last_reported_at ?? $createdAt;
             $latest = $monitoring->latestResponseResult;
 
             return [

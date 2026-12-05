@@ -11,6 +11,7 @@ use App\Support\MonitoringStatusMeta;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Date;
+use stdClass;
 
 class MonitoringCheckHistoryService
 {
@@ -42,12 +43,12 @@ class MonitoringCheckHistoryService
     }
 
     /**
-     * @param  Collection<int, object>  $rows
+     * @param  Collection<int, stdClass>  $rows
      * @return array<int, array{id: string, checked_at: string, status: string, http_status_code: int|null, response_time: float|null, server_health_metrics: array<string, mixed>|null, status_identifier: string, status_key: string, source: string}>
      */
     private function formatRows(Monitoring $monitoring, Collection $rows): array
     {
-        return $rows->map(function (object $row) use ($monitoring): array {
+        return $rows->map(function (stdClass $row) use ($monitoring): array {
             $httpStatusCode = $row->http_status_code !== null ? (int) $row->http_status_code : null;
             $serverHealthMetrics = null;
 
@@ -86,7 +87,7 @@ class MonitoringCheckHistoryService
     }
 
     /**
-     * @param  Collection<int, object>  $rows
+     * @param  Collection<int, stdClass>  $rows
      * @return array{data: array<int, array{id: string, checked_at: string, status: string, http_status_code: int|null, response_time: float|null, server_health_metrics: array<string, mixed>|null, status_identifier: string, status_key: string, source: string}>, has_more: bool, next_offset: int|null}
      */
     private function paginateRows(Monitoring $monitoring, Collection $rows, int $limit, int $offset): array

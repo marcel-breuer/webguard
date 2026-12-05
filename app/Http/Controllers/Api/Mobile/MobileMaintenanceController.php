@@ -148,6 +148,7 @@ class MobileMaintenanceController extends Controller
         return response()->json(status: 204);
     }
 
+    /** @param list<string> $allowed */
     private function state(Request $request, array $allowed): ?string
     {
         $state = $request->string('state')->toString();

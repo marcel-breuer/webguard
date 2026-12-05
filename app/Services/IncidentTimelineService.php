@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Models\Incident;
-use Illuminate\Support\Carbon;
+use Carbon\Carbon;
 use Illuminate\Support\Collection;
 
 class IncidentTimelineService
@@ -15,6 +15,7 @@ class IncidentTimelineService
      */
     public function events(Incident $incident): Collection
     {
+        /** @var Collection<int, array{id: string|null, title: string, description: string|null, occurred_at: Carbon, source_type: string}> $events */
         $events = collect([
             [
                 'id' => null,
@@ -26,11 +27,14 @@ class IncidentTimelineService
         ]);
 
         foreach ($incident->updates as $update) {
+            /** @var Carbon $occurredAt */
+            $occurredAt = $update->created_at;
+
             $events->push([
                 'id' => null,
                 'title' => 'Incident update: ' . $update->status->value,
                 'description' => $update->message,
-                'occurred_at' => $update->created_at,
+                'occurred_at' => $occurredAt,
                 'source_type' => 'incident_update',
             ]);
         }

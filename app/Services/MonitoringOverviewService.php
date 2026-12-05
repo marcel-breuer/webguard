@@ -35,12 +35,12 @@ class MonitoringOverviewService
      * @return array{
      *     monitorings: EloquentCollection<int, Monitoring>,
      *     serviceReadModels: Collection<int, MonitoringServiceReadModel>,
-     *     signalRoomPagination: array{current_page:int,last_page:int,total:int,from:int|null,to:int|null},
-     *     summary: array{total:int,healthy:int,down:int,unknown:int,paused:int,maintenance:int},
+     *     signalRoomPagination: array{current_page:int<1, max>,last_page:int<1, max>,total:int<0, max>,from:int|null,to:int|null},
+     *     summary: array{total:int<0, max>,healthy:int<0, max>,down:int<0, max>,unknown:int<0, max>,paused:int<0, max>,maintenance:int<0, max>},
      *     overallState: string,
-     *     attentionItems: Collection<int, array{type:string,monitoring:Monitoring|null,count:int|null}>,
+     *     attentionItems: Collection<int, array{type:string,monitoring:Monitoring|null,count:int|null,statusPage:StatusPage|null}>,
      *     recentIncidents: EloquentCollection<int, Incident>,
-     *     maintenanceMonitorings: Collection<int, Monitoring>,
+     *     maintenanceMonitorings: EloquentCollection<int, Monitoring>,
      *     statusPages: EloquentCollection<int, StatusPage>,
      *     trend: list<array{date:string,label:string,uptime_percentage:float|null,has_data:bool}>,
      *     failedDeliveryCount: int,
@@ -266,11 +266,15 @@ class MonitoringOverviewService
     private function trend(EloquentCollection $eloquentCollection): array
     {
         $dates = collect(range(6, 0))->map(fn (int $days): Carbon => Date::now()->subDays($days)->startOfDay());
+        /** @var Carbon $firstDate */
+        $firstDate = $dates->first();
+        /** @var Carbon $lastDate */
+        $lastDate = $dates->last();
         $dailyResults = $eloquentCollection->isEmpty()
             ? collect()
             : MonitoringDailyResult::query()
                 ->whereIn('monitoring_id', $eloquentCollection->modelKeys())
-                ->whereBetween('date', [$dates->first()->toDateString(), $dates->last()->toDateString()])
+                ->whereBetween('date', [$firstDate->toDateString(), $lastDate->toDateString()])
                 ->get(['date', 'uptime_minutes', 'downtime_minutes', 'unknown_minutes'])
                 ->groupBy(fn (MonitoringDailyResult $monitoringDailyResult): string => $monitoringDailyResult->date->toDateString());
         $today = Date::today();
@@ -304,7 +308,7 @@ class MonitoringOverviewService
                 'uptime_percentage' => $trackedMinutes > 0 ? round(($uptimeMinutes / $trackedMinutes) * 100, 2) : null,
                 'has_data' => $trackedMinutes > 0,
             ];
-        })->all();
+        })->values()->all();
     }
 
     /**

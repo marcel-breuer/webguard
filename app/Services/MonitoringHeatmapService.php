@@ -10,6 +10,7 @@ use Carbon\Carbon;
 use Carbon\CarbonPeriod;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Date;
+use stdClass;
 
 class MonitoringHeatmapService
 {
@@ -27,7 +28,7 @@ class MonitoringHeatmapService
 
     /**
      * @param  Collection<int, Monitoring>  $monitorings
-     * @return array<string, list<array{date: Carbon, uptime: int, downtime: int, unknown: int}>>
+     * @return array<string, array<int, array{date: Carbon, uptime: int, downtime: int, unknown: int}>>
      */
     public function getHeatmapsForMonitorings(Collection $monitorings, Carbon $startDate, Carbon $endDate): array
     {
@@ -49,6 +50,7 @@ class MonitoringHeatmapService
             );
 
             if (is_array($cachedHeatmap)) {
+                /** @var array<int, array{date: Carbon, uptime: int, downtime: int, unknown: int}> $cachedHeatmap */
                 $heatmaps[$monitoring->id] = $cachedHeatmap;
 
                 continue;
@@ -68,6 +70,7 @@ class MonitoringHeatmapService
 
         $periodExpression = MonitoringResponseHistory::periodExpression('created_at', '%Y-%m-%d %H');
 
+        /** @var Collection<string, Collection<string, stdClass>> $rawByMonitoring */
         $rawByMonitoring = MonitoringResponseHistory::queryForEndDate($endDate)
             ->whereIn('monitoring_id', $monitoringIds)
             ->selectRaw("monitoring_id, {$periodExpression} as period,
@@ -87,7 +90,9 @@ class MonitoringHeatmapService
                 /** @var Collection<int, object> $raw */
                 $raw = $rawByMonitoring->get($monitoringId, collect());
 
-                $heatmap = collect(CarbonPeriod::create($startDate, '1 hour', $endDate))
+                /** @var Collection<int, Carbon> $hours */
+                $hours = collect(CarbonPeriod::create($startDate, '1 hour', $endDate));
+                $heatmap = $hours
                     ->map(function (Carbon $hour) use ($raw): array {
                         $record = $raw->get($hour->format('Y-m-d H'));
 

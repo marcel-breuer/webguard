@@ -14,13 +14,13 @@ use Illuminate\Database\Eloquent\Scope;
 class UserScope implements Scope
 {
     /**
-     * @param  Builder<Model>  $builder
+     * @param  Builder<covariant Model>  $builder
      */
-    public function apply(Builder $builder, Model $model)
+    public function apply(Builder $builder, Model $model): void
     {
-        if (auth()->check()) {
-            $user = auth()->user();
+        $user = auth()->user();
 
+        if ($user !== null) {
             $builder->whereHas('monitoring', function (Builder $builder) use ($user): void {
                 $builder->where('user_id', $user->id)
                     ->orWhereHas('team.memberships', function (Builder $builder) use ($user): void {

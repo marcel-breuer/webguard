@@ -309,7 +309,7 @@ Kept workflows:
 | --- | --- |
 | `ci.yml` / `changes` | Decides whether the topology smoke test is needed for a pull request (`.github/scripts/should-run-topology-smoke.sh`). Feeds `topology`. |
 | `ci.yml` / `tests` | Full Pest unit and feature suite (`composer test`) in the CI Docker image. |
-| `ci.yml` / `phpstan` | PHPStan analysis using the committed baseline in the CI Docker image. Pull requests cannot change `phpstan-baseline.neon`; existing baseline entries are tolerated and new analysis errors fail CI. |
+| `ci.yml` / `phpstan` | PHPStan analysis using the committed baseline in the CI Docker image. Pull requests may remove baseline entries or lower their counts; new entries and increased counts fail CI. |
 | `ci.yml` / `topology` | SvelteKit container topology smoke test, only when runtime or infrastructure files change. |
 | `ci.yml` / `browser` | Browser tests (`composer test:browser`) with Chromium against the built frontend and nginx gateway. |
 | `tag.yml` | After a successful `CI` run on `main`, creates the next tag and publishes the GitHub release notes. Also supports manual backfill. |

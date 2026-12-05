@@ -63,8 +63,7 @@ class MonitoringAvailabilityService
         bool $includeIntradayRawData = true
     ): array {
         $normalizedDays = collect($days)
-            ->map(static fn (mixed $day): ?int => is_numeric($day) ? $day : null)
-            ->filter(static fn (?int $day): bool => $day !== null && $day > 0)
+            ->filter(static fn (int $day): bool => $day > 0)
             ->unique()
             ->sort()
             ->values();
@@ -75,17 +74,19 @@ class MonitoringAvailabilityService
 
         $now = Date::now();
         $endDate = $now->copy()->endOfDay();
+        /** @var Carbon $createdAt */
+        $createdAt = $monitoring->created_at;
         $requiresRawFallback = $normalizedDays->contains(static fn (int $day): bool => $day <= 1)
-            || $monitoring->created_at->diffInDays($now) < 1;
+            || $createdAt->diffInDays($now) < 1;
 
         if ($requiresRawFallback) {
             return $normalizedDays
-                ->mapWithKeys(function (int $day) use ($monitoring, $now, $endDate): array {
+                ->mapWithKeys(function (int $day) use ($monitoring, $createdAt, $now, $endDate): array {
                     $startDate = $now->copy()->subDays($day)->startOfDay();
                     $loadAggregatedData = $day > 1;
                     $includeIntradayRawData = $day <= 1;
 
-                    if ($monitoring->created_at->diffInDays($now) < 1) {
+                    if ($createdAt->diffInDays($now) < 1) {
                         $loadAggregatedData = false;
                     }
 

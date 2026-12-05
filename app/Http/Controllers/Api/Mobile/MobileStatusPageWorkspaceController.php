@@ -87,10 +87,12 @@ class MobileStatusPageWorkspaceController extends Controller
     {
         /** @var User $user */
         $user = $storeStatusPageAnnouncementRequest->user();
+        /** @var array{title: string, message: string, notify_subscribers: bool} $attributes */
+        $attributes = $storeStatusPageAnnouncementRequest->validated();
         $this->statusPageAnnouncementService->create(
             $this->mobileStatusPageWorkspaceService->statusPageFor($user, $statusPage),
             $user,
-            $storeStatusPageAnnouncementRequest->validated(),
+            $attributes,
         );
 
         return response()->json([
@@ -102,10 +104,12 @@ class MobileStatusPageWorkspaceController extends Controller
     {
         /** @var User $user */
         $user = $updateStatusPageAnnouncementRequest->user();
+        /** @var array{title: string, message: string} $attributes */
+        $attributes = $updateStatusPageAnnouncementRequest->validated();
         $this->statusPageAnnouncementService->update(
             $this->announcementFor($this->mobileStatusPageWorkspaceService->statusPageFor($user, $statusPage), $announcement),
             $user,
-            $updateStatusPageAnnouncementRequest->validated(),
+            $attributes,
         );
 
         return response()->json([
@@ -172,10 +176,12 @@ class MobileStatusPageWorkspaceController extends Controller
         /** @var User $user */
         $user = $updateIncidentUpdateRequest->user();
         $incidentModel = $this->incidentFor($user, $statusPage, $incident);
+        /** @var array{status: string, message: string} $attributes */
+        $attributes = $updateIncidentUpdateRequest->validated();
         $this->mobileStatusPageWorkspaceService->updateIncidentUpdate(
             $this->incidentUpdateFor($incidentModel, $incidentUpdate),
             $user,
-            $updateIncidentUpdateRequest->validated(),
+            $attributes,
         );
 
         return response()->json(['data' => $this->incidentResource($this->incidentFor($user, $statusPage, $incident))->resolve($updateIncidentUpdateRequest)]);

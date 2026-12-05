@@ -7,6 +7,7 @@ namespace App\Services;
 use App\Models\Monitoring;
 use App\Models\TeamMembership;
 use App\Models\User;
+use Closure;
 use Illuminate\Cache\TaggableStore;
 use Illuminate\Support\Facades\Cache;
 use Throwable;
@@ -20,10 +21,10 @@ final class OperationsOverviewCache
     /**
      * @template T of array{data: array<string, mixed>, service_pagination: array{current_page:int,last_page:int,total:int,from:int|null,to:int|null}}
      *
-     * @param  callable(): T  $callback
+     * @param  Closure(): T  $callback
      * @return T
      */
-    public function remember(User $user, int $servicePage, callable $callback): array
+    public function remember(User $user, int $servicePage, Closure $callback): array
     {
         if (! $this->supportsTaggedCache()) {
             return $callback();

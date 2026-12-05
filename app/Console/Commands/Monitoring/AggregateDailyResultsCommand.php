@@ -25,7 +25,7 @@ class AggregateDailyResultsCommand extends Command
         MonitoringAvailabilityService $monitoringAvailabilityService,
         MonitoringResponseTimeService $monitoringResponseTimeService,
         MonitoringIncidentService $monitoringIncidentService
-    ) {
+    ): int {
         $this->info('Starting daily monitoring results aggregation and cleanup...');
 
         $daysToAggregate = (int) $this->argument('days');

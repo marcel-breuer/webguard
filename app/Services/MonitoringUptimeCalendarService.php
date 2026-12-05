@@ -37,7 +37,9 @@ class MonitoringUptimeCalendarService
             $startDate = $endDate->copy()->subYear();
         }
 
-        $monitoringStartDate = $monitoring->created_at->copy()->startOfDay();
+        /** @var Carbon $createdAt */
+        $createdAt = $monitoring->created_at;
+        $monitoringStartDate = $createdAt->copy()->startOfDay();
         if (! $includeMonthsBeforeMonitoringCreation && $startDate->isBefore($monitoringStartDate)) {
             $startDate = $monitoringStartDate;
         }
