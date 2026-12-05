@@ -17,17 +17,18 @@ use App\Models\NotificationChannelDelivery;
 use App\Models\StatusPage;
 use App\Models\User;
 use App\Queries\MonitoringOverviewQuery;
+use App\Services\Availability\RawResponseAvailabilityAccumulator;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Date;
+use Illuminate\Support\Facades\DB;
 
 class MonitoringOverviewService
 {
     public function __construct(
         private readonly MonitoringOverviewQuery $monitoringOverviewQuery,
         private readonly MonitoringStateResolver $monitoringStateResolver,
-        private readonly MonitoringHealthEvaluator $monitoringHealthEvaluator,
     ) {}
 
     /**
@@ -312,22 +313,16 @@ class MonitoringOverviewService
      */
     private function liveTodayTrend(EloquentCollection $eloquentCollection, Carbon $today, Carbon $now): array
     {
-        $totals = [
-            'uptime_minutes' => 0,
-            'downtime_minutes' => 0,
-            'unknown_minutes' => 0,
-        ];
-
         if ($eloquentCollection->isEmpty() || $now->lte($today)) {
-            return $totals;
+            return ['uptime_minutes' => 0, 'downtime_minutes' => 0, 'unknown_minutes' => 0];
         }
 
-        $monitoringsById = $eloquentCollection->keyBy('id');
-        $responses = MonitoringResponse::query()
+        /** @var iterable<object{monitoring_id:string,created_at:string,status:string|null,http_status_code:int|null,server_health_metrics:string|null,vital_values:string|null}> $responses */
+        $responses = DB::table((new MonitoringResponse())->getTable())
             ->whereIn('monitoring_id', $eloquentCollection->modelKeys())
             ->whereBetween('created_at', [$today, $now])
             ->orderBy('monitoring_id')
-            ->oldest('created_at')
+            ->orderBy('created_at')
             ->orderBy('id')
             ->select([
                 'id',
@@ -339,61 +334,17 @@ class MonitoringOverviewService
                 'created_at',
             ])
             ->cursor();
+        $totals = resolve(RawResponseAvailabilityAccumulator::class)->accumulate(
+            $responses,
+            $eloquentCollection->keyBy('id'),
+            $today->getTimestamp(),
+            $now->getTimestamp(),
+        );
 
-        $currentMonitoringId = null;
-        $cursor = null;
-        $status = null;
-
-        foreach ($responses as $response) {
-            if ($currentMonitoringId !== $response->monitoring_id) {
-                if ($cursor instanceof Carbon && $cursor->lt($now)) {
-                    $this->addTrendMinutes($status, (int) $cursor->diffInMinutes($now), $totals);
-                }
-
-                $currentMonitoringId = $response->monitoring_id;
-                $cursor = null;
-                $status = null;
-            }
-
-            $monitoring = $monitoringsById->get($currentMonitoringId);
-            if (! $monitoring instanceof Monitoring) {
-                continue;
-            }
-
-            $responseAt = Date::parse($response->created_at);
-
-            if ($cursor instanceof Carbon && $responseAt->gt($cursor)) {
-                $this->addTrendMinutes(
-                    $status,
-                    (int) $cursor->diffInMinutes($responseAt),
-                    $totals,
-                );
-            }
-
-            $cursor = $responseAt;
-            $status = $this->monitoringHealthEvaluator->availabilityFor($monitoring, $response)->value;
-        }
-
-        if ($cursor instanceof Carbon && $cursor->lt($now)) {
-            $this->addTrendMinutes($status, (int) $cursor->diffInMinutes($now), $totals);
-        }
-
-        return $totals;
-    }
-
-    /**
-     * @param  array{uptime_minutes:int,downtime_minutes:int,unknown_minutes:int}  $totals
-     */
-    private function addTrendMinutes(?string $status, int $minutes, array &$totals): void
-    {
-        if ($minutes <= 0) {
-            return;
-        }
-
-        match ($status) {
-            MonitoringStatus::UP->value => $totals['uptime_minutes'] += $minutes,
-            MonitoringStatus::DOWN->value => $totals['downtime_minutes'] += $minutes,
-            default => $totals['unknown_minutes'] += $minutes,
-        };
+        return [
+            'uptime_minutes' => $totals['uptime_minutes'],
+            'downtime_minutes' => $totals['downtime_minutes'],
+            'unknown_minutes' => $totals['unknown_minutes'],
+        ];
     }
 }

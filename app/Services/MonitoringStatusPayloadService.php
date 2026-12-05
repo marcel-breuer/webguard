@@ -18,8 +18,11 @@ class MonitoringStatusPayloadService
 
     public function getPayload(Monitoring $monitoring, bool $includeMonitoring = true): MonitoringStatusPayload
     {
-        $statusSince = $this->monitoringStatusService->getStatusSince($monitoring);
-        $statusNow = $this->monitoringStatusService->getStatusNow($monitoring);
+        $consensus = count($monitoring->preferredLocationCodes()) > 1
+            ? $this->regionalConsensusService->snapshot($monitoring, includeUnavailableEvidence: true)
+            : null;
+        $statusSince = $this->monitoringStatusService->getStatusSince($monitoring, $consensus);
+        $statusNow = $this->monitoringStatusService->getStatusNow($monitoring, regionalConsensus: $consensus);
         $latestStatusCode = $monitoring->latestResponseResult?->http_status_code;
         $maintenanceActive = $monitoring->isUnderMaintenance();
 
@@ -33,9 +36,7 @@ class MonitoringStatusPayloadService
             statusChangedAt: $statusSince['since'] ?? null,
             statusIdentifier: MonitoringStatusMeta::statusIdentifier($latestStatusCode, $maintenanceActive),
             statusKey: MonitoringStatusMeta::statusKey($latestStatusCode, $maintenanceActive),
-            regionalConsensus: count($monitoring->preferredLocationCodes()) > 1
-                ? $this->serializeConsensus($this->regionalConsensusService->snapshot($monitoring, includeUnavailableEvidence: true))
-                : null,
+            regionalConsensus: $consensus ? $this->serializeConsensus($consensus) : null,
             monitoring: $includeMonitoring
                 ? new MonitoringSummaryPayload(
                     name: $monitoring->name,

@@ -19,14 +19,15 @@ class MonitoringStatusService
     ) {}
 
     /**
+     * @param  array{status: RegionalConsensusStatus, total_locations: int, reporting_locations: int, required_failures: int, affected_locations: list<string>, locations: list<array{code: string, status: string, checked_at: string|null, availability?: string}>}|null  $regionalConsensus
      * @return array{status: string, since: string|null}
      */
-    public function getStatusSince(Monitoring $monitoring): array
+    public function getStatusSince(Monitoring $monitoring, ?array $regionalConsensus = null): array
     {
         $latest = $monitoring->latestIncident;
 
         if (count($monitoring->preferredLocationCodes()) > 1 && ! $latest) {
-            $snapshot = $this->regionalConsensusService->snapshot($monitoring);
+            $snapshot = $regionalConsensus ?? $this->regionalConsensusService->snapshot($monitoring);
 
             return [
                 'status' => $this->monitoringStatus($snapshot['status']),
@@ -55,9 +56,10 @@ class MonitoringStatusService
     }
 
     /**
+     * @param  array{status: RegionalConsensusStatus, total_locations: int, reporting_locations: int, required_failures: int, affected_locations: list<string>, locations: list<array{code: string, status: string, checked_at: string|null, availability?: string}>}|null  $regionalConsensus
      * @return array{status: MonitoringStatus|string, checked_at: string|null, next: string, interval: int}
      */
-    public function getStatusNow(Monitoring $monitoring, ?int $cronjobInterval = null): array
+    public function getStatusNow(Monitoring $monitoring, ?int $cronjobInterval = null, ?array $regionalConsensus = null): array
     {
         if ($monitoring->isHeartbeat()) {
             $heartbeatInterval = ((int) ($monitoring->heartbeat_interval_minutes ?? 0)) * 60;
@@ -91,7 +93,7 @@ class MonitoringStatusService
             && in_array($monitoring->type, [MonitoringType::HTTP, MonitoringType::KEYWORD], true);
 
         if (count($monitoring->preferredLocationCodes()) > 1) {
-            $snapshot = $this->regionalConsensusService->snapshot($monitoring);
+            $snapshot = $regionalConsensus ?? $this->regionalConsensusService->snapshot($monitoring);
 
             return [
                 'status' => $this->monitoringStatus($snapshot['status']),
