@@ -13,11 +13,6 @@ use App\Models\TeamMembership;
 use App\Models\User;
 use App\Models\UserPhoneNumber;
 use App\Services\Notifications\SmsProvider;
-use Illuminate\Foundation\Testing\RefreshDatabase;
-use Tests\TestCase;
-
-uses(TestCase::class, RefreshDatabase::class);
-
 beforeEach(function (): void {
     Package::factory()->create();
 });
