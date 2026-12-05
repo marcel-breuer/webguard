@@ -229,7 +229,7 @@ class InternalUiMonitoringApiTest extends TestCase
             ->assertJsonMissing(['server_health_token' => 'private-token'])
             ->assertJsonMissing(['Authorization' => 'Bearer private-token']);
 
-        $this->assertInternalUiTelemetry($testResponse, 25, 262144);
+        $this->assertInternalUiTelemetry($testResponse, 26, 262144);
     }
 
     public function test_internal_ui_monitoring_detail_lists_status_pages_from_monitoring_groups(): void

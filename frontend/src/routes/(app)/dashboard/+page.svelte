@@ -207,6 +207,22 @@
             </Alert>
         </Surface>
     {:else}
+    {#if dashboard.on_call.on_call_now.length > 0 || dashboard.on_call.my_next_shift}
+        <Card title={translate("On call", data.locale, data.messages)} description={translate("Current coverage across your teams", data.locale, data.messages)}>
+            <div class="grid gap-5 sm:grid-cols-2">
+                <section aria-labelledby="on-call-now-heading">
+                    <h2 id="on-call-now-heading" class="text-sm font-semibold">{translate("On call now", data.locale, data.messages)}</h2>
+                    {#if dashboard.on_call.on_call_now.length === 0}<p class="mt-2 text-sm text-wg-text-muted">{translate("No active on-call shifts", data.locale, data.messages)}</p>
+                    {:else}<ul class="mt-2 grid gap-2 p-0">{#each dashboard.on_call.on_call_now as shift (`${shift.schedule_id}-${shift.user_id}`)}<li class="list-none rounded-lg border border-wg-border px-3 py-2"><p class="m-0 font-medium">{shift.user_name}</p><p class="mt-1 text-sm text-wg-text-muted">{shift.team_name} · {shift.schedule_name}</p></li>{/each}</ul>{/if}
+                </section>
+                <section aria-labelledby="my-next-shift-heading">
+                    <h2 id="my-next-shift-heading" class="text-sm font-semibold">{translate("My next shift", data.locale, data.messages)}</h2>
+                    {#if dashboard.on_call.my_next_shift}<LinkButton variant="link" class="mt-2 min-h-0 border-0 p-0 text-left" href={`/teams/${dashboard.on_call.my_next_shift.team_id}`}><span>{dashboard.on_call.my_next_shift.team_name} · {dashboard.on_call.my_next_shift.schedule_name}</span></LinkButton><p class="mt-1 text-sm text-wg-text-muted">{formatDateTime(dashboard.on_call.my_next_shift.starts_at, "—")} – {formatDateTime(dashboard.on_call.my_next_shift.ends_at, "—")}</p>
+                    {:else}<p class="mt-2 text-sm text-wg-text-muted">{translate("No upcoming shifts assigned", data.locale, data.messages)}</p>{/if}
+                </section>
+            </div>
+        </Card>
+    {/if}
     {#if onboardingVisible}
         <FirstRunOnboarding
             onboarding={data.session.user.onboarding}

@@ -66,8 +66,12 @@ class MonitoringFormOptionsController extends Controller
             'groups' => $user->monitoringGroups()->orderBy('name')->get(['id', 'name'])->map(
                 static fn ($group): array => ['id' => $group->id, 'name' => $group->name]
             )->values()->all(),
-            'teams' => $user->administeredTeams()->orderBy('name')->get(['teams.id', 'teams.name'])->map(
-                static fn ($team): array => ['id' => $team->id, 'name' => $team->name]
+            'teams' => $user->administeredTeams()->with('escalationPolicies:id,team_id,name')->orderBy('name')->get(['teams.id', 'teams.name'])->map(
+                static fn ($team): array => [
+                    'id' => $team->id,
+                    'name' => $team->name,
+                    'escalation_policies' => $team->escalationPolicies->map(static fn ($policy): array => ['id' => $policy->id, 'name' => $policy->name])->values()->all(),
+                ]
             )->values()->all(),
             'notification_channels' => $user->enabledNotificationChannelKeys(),
             'monitoring' => $monitoring === null ? null : $this->configuration($monitoring),
@@ -104,6 +108,8 @@ class MonitoringFormOptionsController extends Controller
             ],
             'notification_on_failure' => $monitoring->notification_on_failure,
             'notification_channels' => $monitoring->notification_channels,
+            'incident_repeat_interval_minutes' => $monitoring->incident_repeat_interval_minutes,
+            'escalation_policy_id' => $monitoring->escalation_policy_id,
             'failure_confirmation_threshold' => $monitoring->failure_confirmation_threshold,
             'ssl_expiry_warning_days' => $monitoring->ssl_expiry_warning_days,
             'heartbeat_interval_minutes' => $monitoring->heartbeat_interval_minutes,

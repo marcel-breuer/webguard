@@ -26,6 +26,10 @@ final class MobileMonitoringGroupResource extends JsonResource
             'id' => $monitoringGroup->id,
             'name' => $monitoringGroup->name,
             'description' => $monitoringGroup->description,
+            'escalation_policy' => $monitoringGroup->escalationPolicy === null ? null : [
+                'id' => $monitoringGroup->escalationPolicy->id,
+                'name' => $monitoringGroup->escalationPolicy->name,
+            ],
             'sla' => [
                 'target_percentage' => $monitoringGroup->sla_target_percentage === null ? null : (float) $monitoringGroup->sla_target_percentage,
                 'monthly_reports_enabled' => $monitoringGroup->sla_report_enabled,

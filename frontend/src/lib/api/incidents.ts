@@ -59,6 +59,8 @@ export interface IncidentAnalyticsItem {
 
 export interface IncidentWorkspace {
     id: string;
+    acknowledgement: { acknowledged_at: string | null; acknowledged_by: string | null; can_acknowledge: boolean };
+    escalation: { policy_id: string | null; step: number; step_count: number; iteration: number; next_at: string | null; stopped_at: string | null };
     monitoring: { id: string; name: string; target: string };
     lifecycle: { state: "open" | "resolved"; opened_at: string | null; resolved_at: string | null };
     metadata: {

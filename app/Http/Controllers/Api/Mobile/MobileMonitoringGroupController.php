@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\Mobile\MobileMonitoringGroupRequest;
 use App\Http\Resources\External\MobileMonitoringAssignmentResource;
 use App\Http\Resources\External\MobileMonitoringGroupResource;
+use App\Models\EscalationPolicy;
 use App\Models\Monitoring;
 use App\Models\MonitoringGroup;
 use App\Models\User;
@@ -76,7 +77,16 @@ class MobileMonitoringGroupController extends Controller
             fn (Monitoring $monitoring): array => MobileMonitoringAssignmentResource::make($monitoring)->resolve($request)
         ));
 
-        return response()->json($monitorings);
+        $response = $monitorings->toArray();
+        $response['escalation_policies'] = EscalationPolicy::query()
+            ->whereHas('team.memberships', fn ($query) => $query->where('user_id', $user->id))
+            ->with('team:id,name')
+            ->orderBy('name')
+            ->get(['id', 'team_id', 'name'])
+            ->map(static fn (EscalationPolicy $policy): array => ['id' => $policy->id, 'name' => $policy->name, 'team_name' => $policy->team?->name])
+            ->values();
+
+        return response()->json($response);
     }
 
     public function store(
@@ -149,7 +159,7 @@ class MobileMonitoringGroupController extends Controller
      */
     private function ownedGroups(User $user): Builder
     {
-        return $user->monitoringGroups()->getQuery()->withCount([
+        return $user->monitoringGroups()->getQuery()->with('escalationPolicy:id,name')->withCount([
             'monitorings as assignable_monitoring_count' => fn ($query) => $query->privateOwnedBy($user),
         ]);
     }
@@ -162,7 +172,7 @@ class MobileMonitoringGroupController extends Controller
     private function groupForResponse(User $user, MonitoringGroup $monitoringGroup): MonitoringGroup
     {
         return $this->ownedGroups($user)
-            ->with(['monitorings' => fn ($query) => $query->privateOwnedBy($user)->orderBy('name')->orderBy('id')])
+            ->with(['escalationPolicy:id,name', 'monitorings' => fn ($query) => $query->privateOwnedBy($user)->orderBy('name')->orderBy('id')])
             ->whereKey($monitoringGroup->id)
             ->firstOrFail();
     }

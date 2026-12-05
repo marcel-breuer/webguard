@@ -7,22 +7,30 @@ export async function load({ fetch }) {
         fetch("/api/monitoring-groups/assignment-options?per_page=100", { headers }),
     ]);
 
-    if (!groupsResponse.ok || !assignmentsResponse.ok) {
-        error(groupsResponse.ok ? assignmentsResponse.status : groupsResponse.status, "Monitoring groups could not be loaded.");
+    if (!groupsResponse.ok) {
+        error(groupsResponse.status, "Monitoring groups could not be loaded.");
     }
+
+    const assignments = assignmentsResponse.ok
+        ? await assignmentsResponse.json() as { data: MonitoringAssignment[]; escalation_policies: EscalationPolicy[] }
+        : { data: [], escalation_policies: [] };
 
     return {
         groups: await groupsResponse.json() as { data: MonitoringGroup[] },
-        assignments: await assignmentsResponse.json() as { data: MonitoringAssignment[] },
+        assignments: { data: assignments.data },
+        escalationPolicies: assignmentsResponse.ok ? assignments.escalation_policies ?? [] : null,
+        escalationPoliciesError: assignmentsResponse.ok ? null : "Policy options are unavailable. Reload to try again; existing selections remain unchanged.",
     };
 }
 
 export interface MonitoringAssignment { id: string; name: string; target: string; }
+export interface EscalationPolicy { id: string; name: string; team_name: string; }
 export interface MonitoringGroup {
     id: string;
     name: string;
     description: string | null;
     sla: { target_percentage: number | null; monthly_reports_enabled: boolean };
+    escalation_policy: { id: string; name: string } | null;
     assignable_monitoring_count: number;
     assignments: MonitoringAssignment[];
 }

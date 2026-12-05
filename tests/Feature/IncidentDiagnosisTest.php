@@ -7,6 +7,7 @@ namespace Tests\Feature;
 use App\Enums\IncidentDiagnosisTrigger;
 use App\Enums\IncidentFollowUpStatus;
 use App\Enums\MonitoringStatus;
+use App\Enums\TeamRole;
 use App\Models\Incident;
 use App\Models\IncidentFollowUp;
 use App\Models\IncidentTimelineEvent;
@@ -272,6 +273,33 @@ class IncidentDiagnosisTest extends TestCase
         $this->actingAs(User::factory()->create())
             ->getJson(route('app.incidents.workspace.show', $incident))
             ->assertNotFound();
+    }
+
+    public function test_team_member_can_acknowledge_an_incident_once_and_workspace_exposes_progress(): void
+    {
+        Date::setTestNow('2026-11-08 12:00:00');
+        $admin = User::factory()->create();
+        $member = User::factory()->create();
+        $team = Team::factory()->create(['created_by_user_id' => $admin->id]);
+        $team->memberships()->create(['user_id' => $admin->id, 'role' => TeamRole::ADMIN]);
+        $team->memberships()->create(['user_id' => $member->id, 'role' => TeamRole::MEMBER]);
+        $monitoring = Monitoring::factory()->create(['user_id' => null, 'team_id' => $team->id]);
+        $incident = Incident::query()->create(['monitoring_id' => $monitoring->id, 'down_at' => Date::now()]);
+
+        $this->actingAs($member)->getJson(route('app.incidents.workspace.show', $incident))
+            ->assertOk()
+            ->assertJsonPath('data.acknowledgement.can_acknowledge', true)
+            ->assertJsonPath('data.escalation.step', 0);
+        $this->actingAs($member)->postJson(route('app.incidents.acknowledge', $incident))
+            ->assertOk()
+            ->assertJsonPath('data.acknowledged_at', Date::now()->toIso8601String());
+        $this->assertSame($member->id, $incident->fresh()->acknowledged_by);
+        $this->assertSame(1, IncidentTimelineEvent::query()->where('incident_id', $incident->id)->count());
+        $this->actingAs($member)->postJson(route('app.incidents.acknowledge', $incident))->assertOk();
+        $this->assertSame(1, IncidentTimelineEvent::query()->where('incident_id', $incident->id)->count());
+        $this->actingAs($member)->getJson(route('app.incidents.workspace.show', $incident))
+            ->assertJsonPath('data.acknowledgement.can_acknowledge', false)
+            ->assertJsonPath('data.acknowledgement.acknowledged_by', $member->name);
     }
 
     public function test_mobile_namespace_exposes_the_same_diagnosis(): void

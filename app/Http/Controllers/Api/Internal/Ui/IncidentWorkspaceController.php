@@ -24,7 +24,7 @@ final class IncidentWorkspaceController extends Controller
         /** @var User $user */
         $user = $request->user();
         $model = $this->incidentDiagnosisAccessService->findVisible($user, $incident);
-        $model->load(['updates', 'followUps.assignedUser', 'timelineEvents']);
+        $model->load(['monitoring.team', 'updates', 'followUps.assignedUser', 'timelineEvents', 'acknowledgedBy', 'escalationPolicy.steps']);
 
         return response()->json([
             'data' => (new MobileIncidentWorkspaceResource($model, $this->incidentTimelineService))->resolve($request),

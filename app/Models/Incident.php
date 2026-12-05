@@ -93,6 +93,12 @@ class Incident extends Model
         return $this->belongsTo(User::class, 'acknowledged_by');
     }
 
+    /** @return BelongsTo<EscalationPolicy, $this> */
+    public function escalationPolicy(): BelongsTo
+    {
+        return $this->belongsTo(EscalationPolicy::class);
+    }
+
     /**
      * @return HasMany<IncidentUpdate, $this>
      */
