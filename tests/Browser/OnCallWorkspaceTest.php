@@ -22,13 +22,21 @@ it('creates an on-call rotation from the team workspace', function (): void {
     fwrite(STDERR, "oncall: create dialog opened\n");
     $dialog = $inner->locator('[role="dialog"]');
     $dialog->getByLabel('Schedule name')->fill('Primary rotation');
+    fwrite(STDERR, "oncall: name filled\n");
     $dialog->getByLabel('Timezone')->fill('UTC');
+    fwrite(STDERR, "oncall: timezone filled\n");
     $dialog->getByLabel('Layer name')->fill('Primary layer');
+    fwrite(STDERR, "oncall: layer filled\n");
     $dialog->getByLabel('Handoff time')->fill('09:00');
+    fwrite(STDERR, "oncall: handoff filled\n");
     $dialog->getByLabel('Rotation starts')->fill(now()->toDateString());
+    fwrite(STDERR, "oncall: start date filled\n");
     $dialog->getByLabel('Participants')->click();
+    fwrite(STDERR, "oncall: participants opened\n");
     $inner->getByRole('option', ['name' => $admin->name])->click();
+    fwrite(STDERR, "oncall: participant selected\n");
     $invalidControls = $page->script('function() { return Array.from(document.querySelector("[role=dialog] form").elements).filter((element) => element.willValidate && !element.checkValidity()).map((element) => ({ name: element.name, type: element.type, message: element.validationMessage })); }');
+    fwrite(STDERR, "oncall: checked form validity\n");
     expect($invalidControls)->toBeEmpty();
     $dialog->getByRole('button', ['name' => 'Create schedule'])->click();
 
