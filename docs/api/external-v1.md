@@ -302,6 +302,18 @@ values and authorization headers are never recorded. Public status-page
 endpoints and browser management routes keep their existing contracts and do
 not expose this private workspace payload.
 
+## Mobile incident response
+
+Native clients use the token-scoped incident routes for open incident discovery, acknowledgement state, escalation progress, and acknowledgement. These routes share the existing monitoring visibility and team-member authorization rules.
+
+| Method | Path | Result |
+| --- | --- | --- |
+| `GET` | `/api/mobile/incidents/open` | Up to 50 open incidents visible to the authenticated user, with diagnosis summaries. |
+| `GET` | `/api/mobile/incidents/{incident}` | One incident workspace, including acknowledgement state and escalation progress. |
+| `POST` | `/api/mobile/incidents/{incident}/acknowledge` | Acknowledges an open incident. Requires an `Idempotency-Key` header from one to 100 characters. |
+
+Acknowledgement is domain-idempotent: repeating the request leaves the original actor, timestamp, and timeline event unchanged. Inaccessible incidents return `404`; resolved incidents cannot be acknowledged. Demo accounts remain read-only.
+
 ## Mobile notification board and preferences
 
 Native clients use `/api/mobile/notification-board` for a token-scoped

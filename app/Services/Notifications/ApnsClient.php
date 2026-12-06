@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Notifications;
 
+use App\Enums\NotificationEventType;
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
 
@@ -102,14 +103,15 @@ class ApnsClient
      */
     private function payload(NotificationPayload $notificationPayload): array
     {
-        return [
+        $isIncident = $notificationPayload->eventType === NotificationEventType::INCIDENT;
+        $payload = [
             'aps' => [
                 'alert' => [
                     'title' => $notificationPayload->title,
                     'body' => $notificationPayload->message,
                 ],
                 'sound' => 'default',
-                'category' => 'MONITORING_ALERT',
+                'category' => $isIncident ? 'INCIDENT_ALERT' : 'MONITORING_ALERT',
             ],
             'event_type' => $notificationPayload->eventType->value,
             'severity' => $notificationPayload->severity,
@@ -119,6 +121,12 @@ class ApnsClient
             'occurred_at' => $notificationPayload->occurredAt->toIso8601String(),
             'notification_id' => (string) data_get($notificationPayload->meta, 'notification_id', ''),
         ];
+
+        if ($isIncident && is_string($incidentId = data_get($notificationPayload->meta, 'incident_id'))) {
+            $payload['incident_id'] = $incidentId;
+        }
+
+        return $payload;
     }
 
     private function derSignatureToRaw(string $signature): string
