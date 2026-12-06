@@ -10,11 +10,18 @@ use App\Http\Controllers\Api\External\MobileNotificationBoardController;
 use App\Http\Controllers\Api\External\MobileOverviewController;
 use App\Http\Controllers\Api\External\MobilePushDeviceController;
 use App\Http\Controllers\Api\External\MobileStatusPageWorkspaceController;
+use App\Http\Controllers\Api\Mobile\MobileIncidentController;
 use App\Http\Controllers\Api\Internal\Ui\IncidentDiagnosisController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/overview', MobileOverviewController::class)
     ->name('overview');
+Route::get('/incidents/open', [MobileIncidentController::class, 'open'])
+    ->name('incidents.open');
+Route::get('/incidents/{incident}', [MobileIncidentController::class, 'show'])
+    ->name('incidents.show');
+Route::post('/incidents/{incident}/acknowledge', [MobileIncidentController::class, 'acknowledge'])
+    ->name('incidents.acknowledge');
 Route::get('/monitorings/{monitoring}', MobileMonitoringDetailController::class)
     ->name('monitorings.show');
 Route::get('/monitorings/{monitoring}/notification-preferences', [MobileMonitoringNotificationPreferenceController::class, 'show'])
