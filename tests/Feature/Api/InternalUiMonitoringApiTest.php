@@ -424,6 +424,8 @@ class InternalUiMonitoringApiTest extends TestCase
         $this->actingAs($user)
             ->getJson(route('app.monitorings.form-options.edit', $monitoring))
             ->assertOk()
+            ->assertJsonPath('data.public_status_label', 'Public Status')
+            ->assertJsonPath('data.public_status_enabled_label', 'Enable Public Status')
             ->assertJsonPath('data.monitoring.public_label_enabled', true);
 
         $this->actingAs($user)->patchJson(route('app.monitorings.update', $monitoring), $payload)
