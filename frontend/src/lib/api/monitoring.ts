@@ -126,6 +126,7 @@ export interface MonitoringFormConfiguration {
     type: MonitoringType;
     target: string;
     status: "active" | "paused";
+    public_label_enabled: boolean;
     port: number | null;
     keyword: string | null;
     dns_record_type: string | null;
@@ -161,6 +162,8 @@ export interface MonitoringFormConfiguration {
 export type MonitoringType = "http" | "ping" | "keyword" | "port" | "heartbeat" | "server_health" | "domain_expiration" | "dns_record";
 
 export interface MonitoringFormOptions {
+    public_status_label: string;
+    public_status_enabled_label: string;
     types: MonitoringType[];
     locations: string[];
     location_options: Array<{ code: string; name: string }>;

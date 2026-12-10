@@ -4,6 +4,7 @@
     import { Button as LinkButton } from "#lib/components/ui/button/index.ts";
     import { Card } from "#lib/components/ui/card/index.ts";
     import { FieldLabel } from "#lib/components/ui/field/index.ts";
+    import { Switch } from "#lib/components/ui/switch/index.ts";
     import { Badge } from "#lib/components/ui/badge/index.ts";
     import * as Collapsible from "#lib/components/ui/collapsible/index.ts";
     import { Alert } from "#lib/components/ui/alert/index.ts";
@@ -36,6 +37,7 @@
     let selectedLocations = $state<string[]>(initial.locations);
     let selectedGroups = $state<string[]>(initial.groups);
     let selectedTeamId = $state(initial.monitoring?.ownership.team_id ?? "");
+    let publicLabelEnabled = $state(initial.monitoring?.public_label_enabled ?? false);
     let submitting = $state(false);
     let message = $state("");
     let errors = $state<Record<string, string[]>>({});
@@ -174,6 +176,17 @@
     {/if}
 {/snippet}
 
+{#snippet publicStatusField()}
+    <div class="flex items-center justify-between gap-4 rounded-lg border border-wg-border p-4">
+        <div class="grid gap-1">
+            <FieldLabel for="public-label-enabled" class="text-sm font-bold">{options.public_status_label}</FieldLabel>
+            <p class="m-0 text-sm text-wg-text-muted">{options.public_status_enabled_label}</p>
+        </div>
+        <input type="hidden" name="public_label_enabled" value={publicLabelEnabled ? "1" : "0"} />
+        <Switch id="public-label-enabled" bind:checked={publicLabelEnabled} aria-label={options.public_status_label} />
+    </div>
+{/snippet}
+
 {#snippet checkFields()}
     {#if type === "port"}
         <Field label="Port" error={errorFor("port")} required><Input name="port" type="number" min="1" max="65535" value={monitoring?.port ?? ""} required /></Field>
@@ -231,6 +244,7 @@
                             <Select name="type" bind:value={type}>{#each options.types as option}<option value={option}>{option.replaceAll("_", " ")}</option>{/each}</Select>
                         </Field>
                         <Field label="Lifecycle" error={errorFor("status")}><Select name="status" value="active"><option value="active">Active</option><option value="paused">Paused</option></Select></Field>
+                        {@render publicStatusField()}
                     </section>
                     <section class="relative grid gap-4 pt-5">
                         <Separator class="absolute inset-x-0 top-0 bg-wg-border" />
@@ -268,7 +282,10 @@
         <Collapsible.Root class="group border-b border-wg-border">
             <Collapsible.Trigger class="flex w-full cursor-pointer items-center justify-between gap-4 py-5 text-xl font-bold"><span>Public display</span><span class="text-base text-wg-text-muted transition group-data-[state=open]:rotate-180" aria-hidden="true">⌄</span></Collapsible.Trigger>
             <Collapsible.Content forceMount class="data-[state=closed]:hidden">
-                <div class="pb-6 text-sm leading-6 text-wg-text-muted">Publish this monitoring on a status page from <a class="font-bold text-wg-accent underline underline-offset-2" href="/status-pages">Status pages</a>.</div>
+                <div class="grid gap-4 pb-6">
+                    {@render publicStatusField()}
+                    <div class="text-sm leading-6 text-wg-text-muted">Publish this monitoring on a status page from <a class="font-bold text-wg-accent underline underline-offset-2" href="/status-pages">Status pages</a>.</div>
+                </div>
             </Collapsible.Content>
         </Collapsible.Root>
         <Collapsible.Root class="group border-b border-wg-border">
@@ -298,6 +315,7 @@
             <h2 class="text-lg font-bold">Assignment and alerts</h2>
             {@render ownershipFields()}
             {@render notificationFields()}
+            {@render publicStatusField()}
         </section>
     {/if}
 

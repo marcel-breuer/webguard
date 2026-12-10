@@ -391,6 +391,53 @@ class InternalUiMonitoringApiTest extends TestCase
             ->assertJsonPath('data.0.target.id', $secondMonitoring->id);
     }
 
+    public function test_internal_ui_monitoring_update_preserves_public_status_when_omitted_and_accepts_explicit_false(): void
+    {
+        $user = User::factory()->create();
+        $serverInstance = ServerInstance::query()->create([
+            'code' => 'public-label-ui',
+            'ip_address' => '192.0.2.152',
+            'api_key_hash' => 'public-label-ui-token',
+            'is_active' => true,
+        ]);
+        $monitoring = Monitoring::factory()->for($user)->create([
+            'type' => MonitoringType::HTTP,
+            'target' => 'https://public-label.example.test',
+            'public_label_enabled' => true,
+            'preferred_location' => $serverInstance->code,
+            'preferred_locations' => [$serverInstance->code],
+        ]);
+        $payload = [
+            'name' => $monitoring->name,
+            'type' => MonitoringType::HTTP->value,
+            'target' => 'https://public-label.example.test',
+            'status' => MonitoringLifecycleStatus::ACTIVE->value,
+            'timeout' => 5,
+            'http_method' => 'get',
+            'expected_http_statuses' => '200-299',
+            'preferred_locations' => [$serverInstance->code],
+            'notification_on_failure' => true,
+            'failure_confirmation_threshold' => 2,
+            'ssl_expiry_warning_days' => 7,
+        ];
+
+        $this->actingAs($user)
+            ->getJson(route('app.monitorings.form-options.edit', $monitoring))
+            ->assertOk()
+            ->assertJsonPath('data.monitoring.public_label_enabled', true);
+
+        $this->actingAs($user)->patchJson(route('app.monitorings.update', $monitoring), $payload)
+            ->assertOk()
+            ->assertJsonPath('data.public_label_enabled', true);
+        $this->assertTrue($monitoring->fresh()->public_label_enabled);
+
+        $this->actingAs($user)->patchJson(route('app.monitorings.update', $monitoring), [
+            ...$payload,
+            'public_label_enabled' => false,
+        ])->assertOk()->assertJsonPath('data.public_label_enabled', false);
+        $this->assertFalse($monitoring->fresh()->public_label_enabled);
+    }
+
     public function test_internal_ui_monitoring_operations_only_allow_team_administrators_to_change_ownership(): void
     {
         $owner = User::factory()->create();

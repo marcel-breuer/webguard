@@ -88,7 +88,6 @@ class MonitoringManagementController extends Controller
         }
 
         $payload = MonitoringPayload::prepareUpdate($validated, $monitoring);
-        $payload['public_label_enabled'] = (bool) ($payload['public_label_enabled'] ?? false);
 
         DB::transaction(function () use ($monitoringGroupAssignmentService, $groupIds, $hasGroupIds, $monitoring, $payload, $user): void {
             $monitoring->update($payload);
