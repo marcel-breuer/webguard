@@ -35,6 +35,7 @@ class MonitoringManagementApiTest extends TestCase
         $testResponse->assertCreated();
         $monitoring = Monitoring::query()->where('name', 'API Created Check')->firstOrFail();
         $this->assertSame($user->id, $monitoring->user_id);
+        $this->assertFalse($monitoring->public_label_enabled);
         $this->assertSame(15, $monitoring->check_interval_minutes);
         $testResponse->assertJsonPath('data.check_interval_minutes', 15);
 
@@ -125,6 +126,33 @@ class MonitoringManagementApiTest extends TestCase
             ->assertJsonPath('data.check_interval_minutes', 60);
 
         $this->assertSame(60, $monitoring->fresh()->check_interval_minutes);
+    }
+
+    public function test_api_monitoring_update_preserves_public_status_when_omitted_and_accepts_explicit_false(): void
+    {
+        $package = Package::factory()->create();
+        $user = User::factory()->create(['package_id' => $package->id]);
+        $serverInstance = $this->serverInstance('api-public-label-preserve');
+        $monitoring = Monitoring::factory()->for($user)->create([
+            'type' => MonitoringType::HTTP,
+            'public_label_enabled' => true,
+            'preferred_location' => $serverInstance->code,
+            'preferred_locations' => [$serverInstance->code],
+        ]);
+        Sanctum::actingAs($user);
+
+        $this->patchJson('/api/monitorings/' . $monitoring->id, $this->monitoringPayload([
+            'preferred_locations' => [$serverInstance->code],
+        ]))->assertOk()
+            ->assertJsonPath('data.public_label_enabled', true);
+        $this->assertTrue($monitoring->fresh()->public_label_enabled);
+
+        $this->patchJson('/api/monitorings/' . $monitoring->id, $this->monitoringPayload([
+            'preferred_locations' => [$serverInstance->code],
+            'public_label_enabled' => false,
+        ]))->assertOk()
+            ->assertJsonPath('data.public_label_enabled', false);
+        $this->assertFalse($monitoring->fresh()->public_label_enabled);
     }
 
     public function test_team_monitoring_saves_its_policy_and_repeat_interval_and_rejects_another_teams_policy(): void

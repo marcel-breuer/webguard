@@ -48,7 +48,6 @@ class MonitoringInputNormalizer
             'dns_expected_values' => $this->dnsExpectedValues($type, $dnsRecordType),
             'preferred_location' => $preferredLocations[0] ?? null,
             'preferred_locations' => $preferredLocations,
-            'public_label_enabled' => $this->request->boolean('public_label_enabled'),
             'notification_on_failure' => $this->request->boolean('notification_on_failure'),
             'notification_channels' => $this->notificationChannels(),
             'team_id' => $this->teamId(),
@@ -58,6 +57,10 @@ class MonitoringInputNormalizer
             'ssl_expiry_warning_days' => $this->request->input('ssl_expiry_warning_days', 7),
             'heartbeat_grace_minutes' => $this->request->input('heartbeat_grace_minutes', 5),
         ];
+
+        if ($this->request->isMethod('post') || $this->request->exists('public_label_enabled')) {
+            $prepared['public_label_enabled'] = $this->request->boolean('public_label_enabled');
+        }
 
         if ($this->request->isMethod('post') || $this->request->has('response_time_degradation_percent')) {
             $prepared['response_time_degradation_percent'] = $this->nullableInteger('response_time_degradation_percent');
