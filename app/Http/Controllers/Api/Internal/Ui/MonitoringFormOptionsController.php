@@ -53,8 +53,8 @@ class MonitoringFormOptionsController extends Controller
             ->get(['code', 'display_name', 'country_code', 'region']);
 
         return [
-            'public_status_label' => __('monitoring.public_label'),
-            'public_status_enabled_label' => __('monitoring.public_label_enabled'),
+            'public_status_label' => __('monitoring.form.public_label'),
+            'public_status_enabled_label' => __('monitoring.form.public_label_enabled'),
             'types' => array_map(static fn (MonitoringType $monitoringType): string => $monitoringType->value, MonitoringType::cases()),
             'locations' => $locations->pluck('code')->values()->all(),
             'location_options' => $locations
