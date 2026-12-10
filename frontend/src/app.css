@@ -2,6 +2,8 @@
 @import "../node_modules/tw-animate-css/dist/tw-animate.css";
 @source "./";
 @custom-variant dark (&:where(.dark, .dark *));
+@custom-variant data-checked (&[data-state=checked]);
+@custom-variant data-unchecked (&[data-state=unchecked]);
 
 @theme inline {
     --font-sans: var(--wg-font-sans);
