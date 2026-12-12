@@ -191,6 +191,7 @@ export interface MonitoringDetailData {
         lifecycle_status: "active" | "paused";
         check_interval_minutes?: number | null;
         public_status_enabled: boolean;
+        sla_badge_script_url: string;
         ownership: { type: "private" | "team"; can_manage: boolean; name: string | null };
         groups: Array<{ id: string; name: string }>;
         check_regions: string[];

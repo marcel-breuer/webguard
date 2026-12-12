@@ -6,6 +6,7 @@
     import { Button, buttonVariants } from "#lib/components/ui/button/index.ts";
     import { Badge } from "#lib/components/ui/badge/index.ts";
     import { Alert } from "#lib/components/ui/alert/index.ts";
+    import { Textarea } from "#lib/components/ui/textarea/index.ts";
     import { goto, invalidateAll } from "$app/navigation";
     import { FirstPartyApiError, requestFirstPartyApi } from "#lib/api/client.ts";
     import { appRoutes } from "#lib/routes.ts";
@@ -40,9 +41,25 @@
     let editLoading = $state(false);
     let editOpen = $state(false);
     let error = $state("");
+    let badgeCopied = $state(false);
+
+    const slaBadgeSnippet = $derived(
+        `<div data-webguard-sla-badge data-monitoring="${data.detail.summary.id}" data-range="90" data-theme="auto" data-size="compact"></div>\n\u003cscript src="${data.detail.summary.sla_badge_script_url}" async\u003e\u003c/script\u003e`,
+    );
 
     function text(value: string): string {
         return translate(value, data.locale, data.messages);
+    }
+
+    async function copySlaBadgeSnippet(event: MouseEvent): Promise<void> {
+        try {
+            await navigator.clipboard.writeText(slaBadgeSnippet);
+            badgeCopied = true;
+            window.setTimeout(() => (badgeCopied = false), 2000);
+        } catch {
+            // Clipboard blocked: select the snippet so the user can copy it manually.
+            (event.currentTarget as HTMLElement).closest("section")?.querySelector("textarea")?.select();
+        }
     }
 
     const linkedTarget = $derived(targetUrl(data.monitoring.target));
@@ -247,6 +264,31 @@
             </div>
 
             <aside class="grid gap-4" aria-label="Monitoring context">
+                <Card.Root as="section" aria-labelledby="sla-badge-heading">
+                    <Card.Header class="block px-6 py-5">
+                        <div class="flex flex-wrap items-start justify-between gap-3">
+                            <Card.Title id="sla-badge-heading" class="font-extrabold">{text("Embed SLA Badge")}</Card.Title>
+                            <Badge variant={data.detail.summary.public_status_enabled ? "neutral" : "outline"}>{data.detail.summary.public_status_enabled ? text("Public Status enabled") : text("Public Status disabled")}</Badge>
+                        </div>
+                        <p class="mt-2 text-sm leading-6 text-wg-text-muted">{text("Show a compact public trust badge with live status, uptime, incident count, and a link to the public monitoring status.")}</p>
+                    </Card.Header>
+                    <Card.Content class="grid gap-4 p-6 pt-0">
+                        {#if !data.detail.summary.public_status_enabled}
+                            <Alert role="note" class="rounded-xl text-sm leading-6">{text("The badge will load only after Public Status is enabled in the monitoring settings.")}</Alert>
+                        {/if}
+                        <p class="text-sm leading-6 text-wg-text-muted">{text("Place this snippet on your website, footer, customer portal, or status overview. The badge is public only while public status is enabled.")}</p>
+                        <div class="grid gap-2">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <span id="sla-badge-snippet-label" class="text-sm font-semibold">{text("SLA badge embed code")}</span>
+                                <Button type="button" variant="outline" class="min-h-10" onclick={copySlaBadgeSnippet}>
+                                    {badgeCopied ? text("Copied") : text("Copy")}
+                                </Button>
+                            </div>
+                            <Textarea value={slaBadgeSnippet} readonly rows={2} wrap="off" aria-labelledby="sla-badge-snippet-label" class="resize-none overflow-x-auto rounded-xl font-mono text-xs leading-6" />
+                            <span class="sr-only" aria-live="polite">{badgeCopied ? text("Copied") : ""}</span>
+                        </div>
+                    </Card.Content>
+                </Card.Root>
                 <Card.Root as="section"><Card.Header class="block px-6 py-5"><Card.Title class="font-extrabold">Ownership and groups</Card.Title><p class="mt-1 text-sm text-wg-text-muted">Understand where this monitoring belongs.</p></Card.Header><Card.Content class="grid gap-5 p-6 text-sm"><div><p class="text-[0.6875rem] font-extrabold tracking-[0.16em] text-wg-text-muted uppercase">Owner</p><p class="mt-1 font-extrabold">{data.detail.summary.ownership.name ?? "Private monitoring"}</p><p class="mt-1 text-wg-text-muted">{data.detail.summary.ownership.type === "team" ? "Team" : "Private"}</p></div><div><p class="text-[0.6875rem] font-extrabold tracking-[0.16em] text-wg-text-muted uppercase">Groups</p>{#if data.detail.summary.groups.length > 0}<div class="mt-3 flex flex-wrap gap-2">{#each data.detail.summary.groups as group}<Badge variant="outline" class="rounded-full bg-violet-50 px-2.5 py-1 text-xs font-bold text-wg-accent dark:bg-violet-950/50">{group.name}</Badge>{/each}</div>{:else}<p class="mt-2 text-wg-text-muted">No groups</p>{/if}</div></Card.Content></Card.Root>
                 {#if data.detail.ssl || data.detail.domain}<Card.Root as="section"><Card.Header class="block px-6 py-5"><Card.Title class="font-extrabold">Domain and SSL</Card.Title></Card.Header><Card.Content class="p-6">{#if data.detail.ssl}<div class="flex items-start justify-between gap-3"><div><p class="text-sm font-extrabold">SSL certificate</p><p class="mt-1 text-sm text-wg-text-muted">{data.detail.ssl.valid ? `Valid until ${timestamp(data.detail.ssl.expiration)}` : "Certificate validation failed"}</p>{#if data.detail.ssl.issuer}<p class="mt-3 text-[0.6875rem] font-extrabold tracking-[0.12em] text-wg-text-muted uppercase">Issuer</p><p class="mt-1 break-words text-sm font-bold">{data.detail.ssl.issuer}</p>{/if}</div><Badge variant="dot" class={`mt-1 size-2.5 ${data.detail.ssl.valid ? "bg-emerald-500" : "bg-red-500"}`} aria-hidden="true" /></div>{/if}{#if data.detail.domain}<div class="relative mt-5 pt-5"><Separator class="absolute inset-x-0 top-0 bg-wg-border" /><p class="text-sm font-extrabold">Domain registration</p><p class="mt-1 text-sm text-wg-text-muted">{data.detail.domain.valid ? `Valid until ${timestamp(data.detail.domain.expires_at)}` : "Domain validation failed"}</p>{#if data.detail.domain.registrar}<p class="mt-3 text-[0.6875rem] font-extrabold tracking-[0.12em] text-wg-text-muted uppercase">Registrar</p><p class="mt-1 break-words text-sm font-bold">{data.detail.domain.registrar}</p>{/if}</div>{/if}</Card.Content></Card.Root>{/if}
                 <Card.Root as="section"><Card.Header class="block px-6 py-5"><Card.Title class="font-extrabold">Monitoring locations</Card.Title></Card.Header><Card.Content class="p-6">{#if checkLocations.length > 0}<MonitoringLocationList locations={checkLocations} />{:else}<EmptyDescription class="text-sm text-wg-text-muted">No specific regions configured.</EmptyDescription>{/if}</Card.Content></Card.Root>

@@ -101,6 +101,7 @@ final class MonitoringDetailDataController extends Controller
         );
 
         $payload['data']['summary']['public_status_enabled'] = $monitoring->public_label_enabled;
+        $payload['data']['summary']['sla_badge_script_url'] = route('badge.js');
         $payload['data']['summary']['ownership']['name'] = $monitoring->isTeamOwned()
             ? $monitoring->team?->name
             : $monitoring->user?->name;
