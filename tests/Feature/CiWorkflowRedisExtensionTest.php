@@ -139,6 +139,7 @@ class CiWorkflowRedisExtensionTest extends TestCase
         $this->assertSame(2, $dependabotConfig['version'] ?? null);
         $this->assertSame([
             'all-dependencies' => [
+                'open-pull-requests-limit' => 1,
                 'schedule' => [
                     'interval' => 'daily',
                     'time' => '00:00',
@@ -185,7 +186,6 @@ class CiWorkflowRedisExtensionTest extends TestCase
         foreach ($dependabotConfig['updates'] ?? [] as $update) {
             $this->assertSame(['*'], $update['patterns'] ?? null);
             $this->assertSame('all-dependencies', $update['multi-ecosystem-group'] ?? null);
-            $this->assertSame(1, $update['open-pull-requests-limit'] ?? null);
             $this->assertSame(['marcel-breuer'], $update['assignees'] ?? null);
             $this->assertSame([
                 'applies-to' => 'security-updates',
