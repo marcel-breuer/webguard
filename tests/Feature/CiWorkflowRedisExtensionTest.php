@@ -140,9 +140,8 @@ class CiWorkflowRedisExtensionTest extends TestCase
         $this->assertSame([
             'all-dependencies' => [
                 'schedule' => [
-                    'interval' => 'monthly',
+                    'interval' => 'daily',
                     'time' => '00:00',
-                    'timezone' => 'Europe/Berlin',
                 ],
                 'assignees' => ['marcel-breuer'],
             ],
