@@ -202,7 +202,7 @@ services:
 
   mysql:
     container_name: webguard-mariadb
-    image: mariadb:12.1.2
+    image: mariadb:13.1.2
     restart: unless-stopped
     environment:
       MARIADB_ROOT_PASSWORD: "${MARIADB_ROOT_PASSWORD:?MARIADB_ROOT_PASSWORD must be set for production deployments}"
