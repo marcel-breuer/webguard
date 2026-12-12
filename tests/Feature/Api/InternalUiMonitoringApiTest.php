@@ -157,6 +157,18 @@ class InternalUiMonitoringApiTest extends TestCase
             ->assertJsonPath('data.initial_results_wait_minutes', null);
     }
 
+    public function test_monitoring_detail_includes_sla_badge_script_url_and_public_status(): void
+    {
+        $user = User::factory()->create();
+        $monitoring = Monitoring::factory()->for($user)->create(['public_label_enabled' => false]);
+
+        $this->actingAs($user)
+            ->getJson(route('app.monitorings.detail-data', $monitoring))
+            ->assertOk()
+            ->assertJsonPath('data.summary.sla_badge_script_url', route('badge.js'))
+            ->assertJsonPath('data.summary.public_status_enabled', false);
+    }
+
     public function test_internal_ui_monitoring_detail_data_returns_bounded_diagnostics_without_configuration_secrets(): void
     {
         Date::setTestNow('2026-08-22 12:00:00');
