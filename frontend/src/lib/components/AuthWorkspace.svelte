@@ -60,6 +60,9 @@
         email = initialEmail;
         message = notice || (expired ? "Your session has expired. Sign in again to continue." : "");
         initialized = true;
+        if (initialMode === "demo") {
+            void loginDemo();
+        }
     });
 
     async function selectMode(nextMode: AuthMode): Promise<void> {
@@ -71,13 +74,20 @@
             return;
         }
 
+        await loginDemo();
+    }
+
+    async function loginDemo(): Promise<void> {
+        if (submitting || loadingDemo) {
+            return;
+        }
+
         loadingDemo = true;
         try {
-            const response = await requestFirstPartyApi<{ email: string }>("/api/auth/demo-credentials");
-            email = response.data.email;
-            password = "password";
+            const response = await requestFirstPartyApi<AuthNavigation>("/api/auth/demo-login", { method: "POST" });
+            window.location.assign(response.data.next_url);
         } catch (exception) {
-            message = exception instanceof FirstPartyApiError ? exception.message : "Demo credentials could not be loaded.";
+            message = exception instanceof FirstPartyApiError ? exception.message : "Demo login could not be started.";
         } finally {
             loadingDemo = false;
         }

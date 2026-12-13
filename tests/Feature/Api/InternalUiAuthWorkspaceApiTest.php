@@ -44,9 +44,14 @@ final class InternalUiAuthWorkspaceApiTest extends TestCase
             ->assertJsonPath('data.captcha_url', url('captcha/register'))
             ->assertJsonPath('data.imprint_url', config('app.marketing_url') . '/imprint')
             ->assertJsonPath('data.terms_url', config('app.marketing_url') . '/terms-of-use');
-        $this->getJson(route('auth.demo-credentials'))
+        $this->postJson(route('auth.demo-login'))
             ->assertOk()
-            ->assertJsonPath('data.email', $demo->email);
+            ->assertJsonPath('data.next_url', '/dashboard')
+            ->assertPlainCookie('webguard_locale', 'en');
+        $this->assertAuthenticatedAs($demo);
+        auth()->logout();
+
+        $this->getJson('/api/auth/demo-credentials')->assertNotFound();
         $this->postJson(route('auth.login'), [
             'email' => $member->email,
             'password' => 'correct-password',
@@ -69,6 +74,13 @@ final class InternalUiAuthWorkspaceApiTest extends TestCase
         $model = User::query()->where('email', 'new-member@example.test')->firstOrFail();
         $this->assertAuthenticatedAs($model);
         Notification::assertSentTo($model, VerifyEmail::class);
+    }
+
+    public function test_demo_login_returns_not_found_when_no_demo_user_exists(): void
+    {
+        $this->postJson(route('auth.demo-login'))
+            ->assertNotFound()
+            ->assertJsonPath('message', __('auth.guest_login.no_guest_user_found'));
     }
 
     public function test_guest_can_request_and_complete_a_password_reset(): void

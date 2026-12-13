@@ -39,7 +39,7 @@ verification-mail resend, which require an authenticated session.
 | `GET` | `/auth/options` | Registration, demo, and password-reset capabilities |
 | `POST` | `/auth/login` | Create a Laravel browser session |
 | `POST` | `/auth/register` | Register with the existing terms, privacy, and CAPTCHA rules |
-| `GET` | `/auth/demo-credentials` | Retrieve enabled demo credentials |
+| `POST` | `/auth/demo-login` | Create a Laravel browser session for the enabled demo user |
 | `POST` | `/auth/forgot-password` | Send the existing password-reset email |
 | `POST` | `/auth/reset-password` | Complete a password reset |
 | `POST` | `/auth/email/verification-notification` | Resend verification mail; rate limited |

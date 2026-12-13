@@ -284,7 +284,7 @@ return [
         'The subscription could not be removed.' => 'The subscription could not be removed.',
         'The subscription could not be started.' => 'The subscription could not be started.',
         'Your subscription has been confirmed.' => 'Your subscription has been confirmed.',
-        'Demo credentials could not be loaded.' => 'Demo credentials could not be loaded.',
+        'Demo login could not be started.' => 'Demo login could not be started.',
         'Never used' => 'Never used',
         'No matching options found.' => 'No matching options found.',
         'No options available.' => 'No options available.',
