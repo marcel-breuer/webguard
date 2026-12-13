@@ -26,7 +26,7 @@ return [
     'login' => [
         'title' => 'Anmelden',
         'description' => 'Greifen Sie auf Ihr Konto zu, um Ihre Überwachungen zu verwalten.',
-        'demo_hint' => 'Demo-Zugangsdaten sind vorausgefüllt. Sie können sich direkt anmelden.',
+        'demo_hint' => 'Mit dem Demo-Zugang melden Sie sich automatisch an.',
         'email' => 'E-Mail',
         'password' => 'Passwort',
         'remember' => 'Angemeldet bleiben',

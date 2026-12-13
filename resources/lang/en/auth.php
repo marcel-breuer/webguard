@@ -26,7 +26,7 @@ return [
     'login' => [
         'title' => 'Login',
         'description' => 'Access your account to manage your monitorings.',
-        'demo_hint' => 'Demo credentials are prefilled. You can log in directly.',
+        'demo_hint' => 'Use demo access to sign in automatically.',
         'email' => 'Email',
         'password' => 'Password',
         'remember' => 'Remember me',

@@ -10,8 +10,8 @@ Route::middleware(MeasureInternalUiRequest::class)->group(function (): void {
     Route::middleware('guest')->group(function (): void {
         Route::get('/options', [AuthWorkspaceController::class, 'options'])->name('options');
         Route::post('/login', [AuthWorkspaceController::class, 'login'])->name('login');
+        Route::post('/demo-login', [AuthWorkspaceController::class, 'demoLogin'])->middleware('throttle:5,1')->name('demo-login');
         Route::post('/register', [AuthWorkspaceController::class, 'register'])->name('register');
-        Route::get('/demo-credentials', [AuthWorkspaceController::class, 'demoCredentials'])->name('demo-credentials');
         Route::post('/forgot-password', [AuthWorkspaceController::class, 'sendPasswordResetLink'])
             ->middleware('throttle:5,1')
             ->name('password.email');

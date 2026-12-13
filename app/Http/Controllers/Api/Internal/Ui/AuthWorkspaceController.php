@@ -37,20 +37,8 @@ final class AuthWorkspaceController extends Controller
     public function login(LoginRequest $loginRequest): JsonResponse
     {
         $loginRequest->authenticate();
-        $loginRequest->session()->regenerate();
 
-        $userLocale = Auth::user()?->locale;
-        if (! SupportedLanguage::isSupported($userLocale)) {
-            $userLocale = SupportedLanguage::default()->value;
-        }
-
-        return response()
-            ->json(['data' => ['next_url' => $this->intendedPath($loginRequest)]])
-            ->withCookie(cookie(
-                SupportedLanguage::cookieName(),
-                $userLocale,
-                SupportedLanguage::cookieDurationMinutes(),
-            ));
+        return $this->authenticatedResponse($loginRequest);
     }
 
     public function register(Request $request): JsonResponse
@@ -82,7 +70,7 @@ final class AuthWorkspaceController extends Controller
         return response()->json(['data' => ['next_url' => '/verify-email']], 201);
     }
 
-    public function demoCredentials(): JsonResponse
+    public function demoLogin(Request $request): JsonResponse
     {
         $demoUser = User::query()->where('role', UserRole::DEMO)->first();
 
@@ -90,7 +78,9 @@ final class AuthWorkspaceController extends Controller
             return response()->json(['message' => __('auth.guest_login.no_guest_user_found')], 404);
         }
 
-        return response()->json(['data' => ['email' => $demoUser->email]]);
+        Auth::login($demoUser);
+
+        return $this->authenticatedResponse($request);
     }
 
     public function sendPasswordResetLink(Request $request): JsonResponse
@@ -178,5 +168,23 @@ final class AuthWorkspaceController extends Controller
         $query = isset($parts['query']) ? '?' . $parts['query'] : '';
 
         return Str::startsWith($path, '/') ? $path . $query : '/dashboard';
+    }
+
+    private function authenticatedResponse(Request $request): JsonResponse
+    {
+        $request->session()->regenerate();
+
+        $userLocale = Auth::user()?->locale;
+        if (! SupportedLanguage::isSupported($userLocale)) {
+            $userLocale = SupportedLanguage::default()->value;
+        }
+
+        return response()
+            ->json(['data' => ['next_url' => $this->intendedPath($request)]])
+            ->withCookie(cookie(
+                SupportedLanguage::cookieName(),
+                $userLocale,
+                SupportedLanguage::cookieDurationMinutes(),
+            ));
     }
 }
