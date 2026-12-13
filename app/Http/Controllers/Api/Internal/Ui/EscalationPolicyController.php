@@ -168,7 +168,22 @@ final class EscalationPolicyController extends Controller
             throw ValidationException::withMessages($errors);
         }
 
-        return $data;
+        $steps = [];
+        foreach ($data['steps'] as $step) {
+            $steps[] = [
+                'delay_minutes' => $step['delay_minutes'],
+                'target_type' => $step['target_type'],
+                'target_user_id' => $step['target_user_id'] ?? null,
+                'target_schedule_id' => $step['target_schedule_id'] ?? null,
+                'channel' => $step['channel'] ?? null,
+            ];
+        }
+
+        return [
+            'name' => (string) $data['name'],
+            'repeat_count' => (int) $data['repeat_count'],
+            'steps' => $steps,
+        ];
     }
 
     private function assertHasNoEscalationHistory(EscalationPolicy $policy): void

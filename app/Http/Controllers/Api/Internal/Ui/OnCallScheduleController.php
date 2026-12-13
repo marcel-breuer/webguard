@@ -192,7 +192,7 @@ final class OnCallScheduleController extends Controller
     /** @return array{name: string, timezone: string, layers: array<int, array<string, mixed>>} */
     private function validated(Request $request, Team $team): array
     {
-        return $request->validate([
+        $data = $request->validate([
             'name' => ['required', 'string', 'max:120'],
             'timezone' => ['required', 'timezone'],
             'layers' => ['required', 'array', 'min:1'],
@@ -208,6 +208,27 @@ final class OnCallScheduleController extends Controller
             'layers.*.participants' => ['required', 'array', 'min:1'],
             'layers.*.participants.*' => ['required', 'string', 'distinct', Rule::exists('team_memberships', 'user_id')->where('team_id', $team->id)],
         ]);
+
+        $layers = [];
+        foreach ($data['layers'] as $layer) {
+            $layers[] = [
+                'name' => $layer['name'],
+                'rotation_type' => $layer['rotation_type'],
+                'rotation_days' => $layer['rotation_days'] ?? null,
+                'handoff_time' => $layer['handoff_time'],
+                'start_date' => $layer['start_date'],
+                'weekdays' => $layer['weekdays'] ?? null,
+                'starts_at' => $layer['starts_at'] ?? null,
+                'ends_at' => $layer['ends_at'] ?? null,
+                'participants' => $layer['participants'],
+            ];
+        }
+
+        return [
+            'name' => (string) $data['name'],
+            'timezone' => (string) $data['timezone'],
+            'layers' => $layers,
+        ];
     }
 
     /** @return array<string, mixed> */

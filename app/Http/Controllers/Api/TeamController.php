@@ -46,8 +46,14 @@ class TeamController extends Controller
             'name' => ['required', 'string', 'max:120'],
             'description' => ['nullable', 'string', 'max:1000'],
         ]);
+        $name = $validated['name'] ?? null;
+        $description = $validated['description'] ?? null;
 
-        $team = $teamMembershipService->createTeam($user, $validated);
+        if (! is_string($name) || ($description !== null && ! is_string($description))) {
+            abort(422);
+        }
+
+        $team = $teamMembershipService->createTeam($user, ['name' => $name, 'description' => $description]);
 
         return response()->json(['data' => TeamResource::make($team->load('memberships.user'))->resolve($request)], 201);
     }

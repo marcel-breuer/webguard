@@ -529,12 +529,6 @@ parameters:
 			path: app/Services/MonitoringPerformanceService.php
 
 		-
-			message: '#^Method App\\Services\\MonitoringResponseTimeBaselineService\:\:for\(\) should return array\{median_ms\: float, sample_count\: int\}\|null but returns array\{median_ms\: 0\|float\|null, sample_count\: int\<20, max\>\}\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Services/MonitoringResponseTimeBaselineService.php
-
-		-
 			message: '#^Parameter \#1 \$expression of method Illuminate\\Database\\Eloquent\\Builder\<Illuminate\\Database\\Eloquent\\Model\>\:\:selectRaw\(\) expects literal\-string, non\-falsy\-string given\.$#'
 			identifier: argument.type
 			count: 1

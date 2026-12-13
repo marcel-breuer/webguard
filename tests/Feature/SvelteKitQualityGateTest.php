@@ -479,7 +479,7 @@ class SvelteKitQualityGateTest extends TestCase
         $this->assertIsString($script);
         $this->assertIsString($compose);
         $this->assertStringNotContainsString('--profile internal-services', $script);
-        $this->assertStringContainsString('image: mariadb:12.1.2', $compose);
+        $this->assertStringContainsString('image: mariadb:13.1.2', $compose);
         $this->assertStringNotContainsString('required: false', $compose);
         $this->assertStringNotContainsString('profiles:', $compose);
         $this->assertStringContainsString('docker network create', $script);

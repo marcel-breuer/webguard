@@ -95,13 +95,13 @@ class TagChangelogGenerationTest extends TestCase
         $this->assertStringContainsString("github.event.workflow_run.head_branch == 'main'", $workflow['jobs']['create-tag']['if']);
         $this->assertSame('${{ steps.tag_version.outputs.new_tag }}', $workflow['jobs']['create-tag']['outputs']['new_tag']);
 
-        $createCheckout = collect($workflow['jobs']['create-tag']['steps'])->firstWhere('uses', 'actions/checkout@v6');
+        $createCheckout = collect($workflow['jobs']['create-tag']['steps'])->firstWhere('uses', 'actions/checkout@v7');
 
         $this->assertIsArray($createCheckout);
         $this->assertSame('${{ github.event.workflow_run.head_sha }}', $createCheckout['with']['ref']);
 
         $publishSteps = $workflow['jobs']['publish-changelog']['steps'];
-        $publishCheckout = collect($publishSteps)->firstWhere('uses', 'actions/checkout@v6');
+        $publishCheckout = collect($publishSteps)->firstWhere('uses', 'actions/checkout@v7');
         $fetchTags = collect($publishSteps)->firstWhere('name', 'Fetch release tags');
         $publishScript = collect($publishSteps)->firstWhere('name', 'Generate changelog');
         $publishRelease = collect($publishSteps)->firstWhere('name', 'Publish GitHub release notes');

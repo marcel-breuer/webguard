@@ -44,7 +44,7 @@ class TeamMembershipService
             return;
         }
 
-        if ($teamMembership->role === TeamRole::ADMIN && $teamRole !== TeamRole::ADMIN) {
+        if ($teamMembership->role === TeamRole::ADMIN) {
             $this->assertNotLastAdmin($teamMembership);
         }
 
