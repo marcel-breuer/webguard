@@ -1,4 +1,4 @@
-FROM nginx:1.28-alpine
+FROM nginx:1.29-alpine
 
 COPY docker/gateway/nginx.conf /etc/nginx/nginx.conf
 COPY docker/gateway/proxy-headers.conf /etc/nginx/proxy-headers.conf

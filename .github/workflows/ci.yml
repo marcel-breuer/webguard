@@ -29,7 +29,7 @@ jobs:
       reason: ${{ steps.scope.outputs.reason }}
     steps:
     - name: Checkout code
-      uses: actions/checkout@v6
+      uses: actions/checkout@v7
       with:
         fetch-depth: 0
 
@@ -62,15 +62,15 @@ jobs:
       run: echo "JOB_STARTED_AT=$(date +%s)" >> "$GITHUB_ENV"
 
     - name: Checkout code
-      uses: actions/checkout@v6
+      uses: actions/checkout@v7
       with:
         ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
 
     - name: Set up Docker Buildx
-      uses: docker/setup-buildx-action@v3
+      uses: docker/setup-buildx-action@v4
 
     - name: Build CI image
-      uses: docker/build-push-action@v6
+      uses: docker/build-push-action@v7
       with:
         context: .
         target: ci
@@ -80,7 +80,7 @@ jobs:
         cache-to: type=gha,mode=max,scope=tests
 
     - name: Cache Composer dependencies
-      uses: actions/cache@v5
+      uses: actions/cache@v6
       with:
         path: ~/.cache/composer/files
         key: ${{ runner.os }}-composer-${{ hashFiles('**/composer.lock') }}
@@ -125,7 +125,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
     - name: Checkout code
-      uses: actions/checkout@v6
+      uses: actions/checkout@v7
       with:
         ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
         fetch-depth: 0
@@ -140,10 +140,10 @@ jobs:
           "$RUNNER_TEMP/phpstan-baseline.base.neon" phpstan-baseline.neon
 
     - name: Set up Docker Buildx
-      uses: docker/setup-buildx-action@v3
+      uses: docker/setup-buildx-action@v4
 
     - name: Build CI image
-      uses: docker/build-push-action@v6
+      uses: docker/build-push-action@v7
       with:
         context: .
         target: ci
@@ -153,7 +153,7 @@ jobs:
         cache-to: type=gha,mode=max,scope=phpstan
 
     - name: Cache Composer dependencies
-      uses: actions/cache@v5
+      uses: actions/cache@v6
       with:
         path: ~/.cache/composer/files
         key: ${{ runner.os }}-composer-${{ hashFiles('**/composer.lock') }}
@@ -188,7 +188,7 @@ jobs:
       run: echo "JOB_STARTED_AT=$(date +%s)" >> "$GITHUB_ENV"
 
     - name: Checkout code
-      uses: actions/checkout@v6
+      uses: actions/checkout@v7
       with:
         ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
 
