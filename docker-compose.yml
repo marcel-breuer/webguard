@@ -223,7 +223,7 @@ services:
 
   redis:
     container_name: webguard-redis
-    image: redis:8.4-alpine
+    image: redis:8.12-alpine
     restart: unless-stopped
     environment:
       REDIS_PASSWORD: "${REDIS_PASSWORD:?REDIS_PASSWORD must be set for production deployments}"
