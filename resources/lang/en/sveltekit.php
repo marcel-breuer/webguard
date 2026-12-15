@@ -534,9 +534,7 @@ return [
         'SLA badge embed code' => 'SLA badge embed code',
         'Copy' => 'Copy',
         'Copied' => 'Copied',
-        'Public Status enabled' => 'Public Status enabled',
-        'Public Status disabled' => 'Public Status disabled',
-        'The badge will load only after Public Status is enabled in the monitoring settings.' => 'The badge will load only after Public Status is enabled in the monitoring settings.',
+        'Enable Public Status in the monitoring settings to embed the badge.' => 'Enable Public Status in the monitoring settings to embed the badge.',
     ],
     'incidents' => [
         'Affected service' => 'Affected service',
