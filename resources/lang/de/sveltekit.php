@@ -534,9 +534,7 @@ return [
         'SLA badge embed code' => 'Einbettungscode für das SLA-Badge',
         'Copy' => 'Kopieren',
         'Copied' => 'Kopiert',
-        'Public Status enabled' => 'Öffentlicher Status aktiviert',
-        'Public Status disabled' => 'Öffentlicher Status deaktiviert',
-        'The badge will load only after Public Status is enabled in the monitoring settings.' => 'Das Badge wird erst geladen, wenn der öffentliche Status in den Monitoring-Einstellungen aktiviert ist.',
+        'Enable Public Status in the monitoring settings to embed the badge.' => 'Aktivieren Sie den öffentlichen Status in den Monitoring-Einstellungen, um das Badge einzubetten.',
     ],
     'incidents' => [
         'Affected service' => 'Betroffener Dienst',
