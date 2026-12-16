@@ -21,6 +21,7 @@ use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password as PasswordRule;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
 final class AuthWorkspaceController extends Controller
 {
@@ -63,7 +64,13 @@ final class AuthWorkspaceController extends Controller
             'privacy_accepted_at' => now(),
         ]);
 
-        event(new Registered($model));
+        try {
+            event(new Registered($model));
+        } catch (TransportExceptionInterface $transportException) {
+            // A rejected recipient must not fail an already created account; the user can resend from /verify-email.
+            report($transportException);
+        }
+
         Auth::login($model);
         $request->session()->regenerate();
 

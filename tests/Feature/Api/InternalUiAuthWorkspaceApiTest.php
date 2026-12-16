@@ -9,10 +9,13 @@ use App\Models\Package;
 use App\Models\User;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Auth\Notifications\VerifyEmail;
+use Illuminate\Auth\Events\Registered;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Password;
+use Symfony\Component\Mailer\Exception\TransportException;
 use Tests\TestCase;
 
 final class InternalUiAuthWorkspaceApiTest extends TestCase
@@ -74,6 +77,24 @@ final class InternalUiAuthWorkspaceApiTest extends TestCase
         $model = User::query()->where('email', 'new-member@example.test')->firstOrFail();
         $this->assertAuthenticatedAs($model);
         Notification::assertSentTo($model, VerifyEmail::class);
+    }
+
+    public function test_registration_succeeds_when_the_mail_server_rejects_the_verification_mail(): void
+    {
+        Event::listen(Registered::class, static function (): never {
+            throw new TransportException('550 invalid DNS MX or A/AAAA resource record');
+        });
+
+        $this->postJson(route('auth.register'), [
+            'name' => 'Unreachable member',
+            'email' => 'unreachable@example.test',
+            'password' => 'new-password-123',
+            'password_confirmation' => 'new-password-123',
+            'terms' => true,
+            'captcha' => $this->validCaptchaValue(),
+        ])->assertCreated()->assertJsonPath('data.next_url', '/verify-email');
+
+        $this->assertAuthenticatedAs(User::query()->where('email', 'unreachable@example.test')->firstOrFail());
     }
 
     public function test_demo_login_returns_not_found_when_no_demo_user_exists(): void
