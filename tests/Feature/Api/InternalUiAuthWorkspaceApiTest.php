@@ -97,6 +97,16 @@ final class InternalUiAuthWorkspaceApiTest extends TestCase
         $this->assertAuthenticatedAs(User::query()->where('email', 'unreachable@example.test')->firstOrFail());
     }
 
+    public function test_password_reset_request_succeeds_when_the_mail_server_rejects_the_reset_mail(): void
+    {
+        $user = User::factory()->create();
+        Notification::shouldReceive('send')->andThrow(new TransportException('550 mailbox unavailable'));
+
+        $this->postJson(route('auth.password.email'), ['email' => $user->email])
+            ->assertOk()
+            ->assertJsonPath('data.message', __('password.reset_request_accepted'));
+    }
+
     public function test_demo_login_returns_not_found_when_no_demo_user_exists(): void
     {
         $this->postJson(route('auth.demo-login'))

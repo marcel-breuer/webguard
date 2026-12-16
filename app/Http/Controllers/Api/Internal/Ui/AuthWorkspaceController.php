@@ -93,7 +93,12 @@ final class AuthWorkspaceController extends Controller
     public function sendPasswordResetLink(Request $request): JsonResponse
     {
         $validated = $request->validate(['email' => ['required', 'email']]);
-        Password::sendResetLink(['email' => $validated['email']]);
+        try {
+            Password::sendResetLink(['email' => $validated['email']]);
+        } catch (TransportExceptionInterface $transportException) {
+            // Answer like any other request so a rejected recipient neither fails nor reveals the account.
+            report($transportException);
+        }
 
         return response()->json(['data' => ['message' => __('password.reset_request_accepted')]]);
     }
