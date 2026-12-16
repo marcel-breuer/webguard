@@ -12,7 +12,7 @@
     "frontend": {
       "name": "@webguard/frontend",
       "dependencies": {
-        "@lucide/svelte": "^1.90.0",
+        "@lucide/svelte": "^1.91.0",
         "bits-ui": "^2.24.1",
         "chart.js": "^4.6.3",
         "cn": "^0.5.2",
@@ -60,7 +60,7 @@
 
     "@kurkle/color": ["@kurkle/color@0.6.6", "", {}, "sha512-Bd1NjGyoe27ExXRIBu13YymFP6k/wFxpUkX97Z3RlofLFV43nECB2G8vETZzcZzz2Ct2oRzwYElX65lxyi5UNg=="],
 
-    "@lucide/svelte": ["@lucide/svelte@1.90.0", "", { "peerDependencies": { "svelte": "^5" } }, "sha512-4qiHgjcqWSkh5EM3B9X1HvR5VJ/ni1f7T0GzMDoHY7hYA6nTwi+rMmT9QfZQCsqgbpriXPpcOYdT/4yWe+AXbA=="],
+    "@lucide/svelte": ["@lucide/svelte@1.91.0", "", { "peerDependencies": { "svelte": "^5" } }, "sha512-o/xI0YhNkMQrsvfRsYpIvIqYa62Z/1R5nXnsHISLUBJGKG47esEPv5wssKdEuqB06Lb0l47ivXxoY/qYamUAHQ=="],
 
     "@oxc-project/types": ["@oxc-project/types@0.161.0", "", {}, "sha512-9vJdwWhmlmA/bqykS4fdREI7aDvCjoYucXAB8ARsIZWFLx/1NeNXhTPgQab6ZuDp99exJXBlY1mY/oJf7rXYqg=="],
 
