@@ -149,17 +149,17 @@ Run commands inside Docker when technically possible, using:
 docker compose -f docker-compose.yml -f docker-compose.override.yml ...
 ```
 
-Verified project commands:
+Project commands (there is no `node` compose service; frontend commands use plain Docker):
 
 | Purpose | Command |
 | --- | --- |
 | Start local Docker stack | `./start-dev.sh` |
 | Backend tests | `docker compose -f docker-compose.yml -f docker-compose.override.yml exec php composer test` |
-| Targeted Pest test | `docker compose -f docker-compose.yml -f docker-compose.override.yml exec php ./vendor/bin/pest tests/Feature/MonitoringExpectedHttpStatusesTest.php` |
+| Targeted Pest test | `docker compose -f docker-compose.yml -f docker-compose.override.yml exec php ./vendor/bin/pest tests/Feature/<TestFile>.php` |
 | Static analysis | `docker compose -f docker-compose.yml -f docker-compose.override.yml exec php composer analyse` |
 | Migrations | `docker compose -f docker-compose.yml -f docker-compose.override.yml exec php php artisan migrate` |
-| Frontend install | `docker compose -f docker-compose.yml -f docker-compose.override.yml run --rm node bun install` |
-| Frontend build | `docker compose -f docker-compose.yml -f docker-compose.override.yml run --rm node bun run build` |
+| Frontend install | `docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/app" -w /app oven/bun:1 bun install --cwd frontend` |
+| Frontend image build | `docker build --target sveltekit_build .` |
 | One queue job | `docker compose -f docker-compose.yml -f docker-compose.override.yml exec queue-default php artisan queue:work redis --once` |
 
 Database migrations MUST always be executed with Laravel's `php artisan migrate` command inside the Docker `php` service. Agents MUST NOT run migrations with host PHP or a host-side `php artisan` command while Docker is available.
@@ -176,7 +176,7 @@ Validation matrix:
 | API contract | Targeted API feature tests and compatibility review |
 | Job/command/scheduler/notification | Targeted feature tests for scheduling and side effects |
 | Database/migration | Migration or compatibility test; use MySQL when SQLite cannot model the risk |
-| Frontend/asset/TypeScript | `bun run build`; topology smoke test for interaction or responsive behavior |
+| Frontend/asset/TypeScript | frontend image build (`docker build --target sveltekit_build .`); topology smoke test for interaction or responsive behavior |
 | Docker/infrastructure/CI | Syntax/configuration review and the narrowest runnable build or workflow-equivalent check |
 | Dependencies | Clean install or update command, lockfile review, relevant tests, and build |
 
@@ -247,7 +247,7 @@ If a command cannot be executed, agents MUST state why.
 
 ## Git and Change Scope
 
-- Use the connected GitHub MCP tools for GitHub issues, pull requests, reviews, labels, and other repository metadata whenever the required operation is available there. Use local `git` only for working-tree and branch operations, and use `gh` only for gaps not covered by the GitHub MCP tools.
+- Use GitHub tools (MCP or `gh`) for issues, pull requests, reviews, and labels. Use local `git` for working-tree and branch operations.
 - Record concrete current or future work as a GitHub issue before implementation. Implementation pull requests MUST reference the relevant issue and SHOULD use a closing keyword such as `Closes #123` when merging the pull request completes that issue.
 - For every substantial product, API, or user-facing capability change, a tracking issue MUST be opened in `marcel-breuer/webguard-landingpage` before implementation so its pages and feature copy can be updated. Routine fixes, refactors, and dependency-only changes do not qualify.
 - Keep changes limited to the task.
@@ -301,9 +301,9 @@ A task is complete only when:
 
 ## CI/CD Pipeline
 
-Status: 2026-12-05. CI runs tests, PHPStan, the applicable topology smoke test, releases and tags.
+CI runs tests, PHPStan, the applicable topology smoke test, releases and tags.
 
-Kept workflows:
+Workflows:
 
 | Workflow / job | Purpose |
 | --- | --- |
@@ -311,6 +311,7 @@ Kept workflows:
 | `ci.yml` / `tests` | Full Pest unit and feature suite (`composer test`) in the CI Docker image. |
 | `ci.yml` / `phpstan` | PHPStan analysis using the committed baseline in the CI Docker image. Pull requests may remove baseline entries or lower their counts; new entries and increased counts fail CI. |
 | `ci.yml` / `topology` | SvelteKit container topology smoke test, only when runtime or infrastructure files change. |
+| `dependabot-auto-merge.yml` | Auto-merge for Dependabot pull requests (`pull_request_target`). Not a test or release step. |
 | `tag.yml` | After a successful `CI` run on `main`, creates the next tag and publishes the GitHub release notes. Also supports manual backfill. |
 
 Removed workflows and jobs:
@@ -319,8 +320,7 @@ Removed workflows and jobs:
 | --- | --- |
 | `ci.yml` / `quality` job | The previous combined quality job was removed. PHPStan was restored as a required CI check; Rector and Pint dry-runs, frontend check and bundle budget, and the OpenAPI (Scribe) freshness check remain local checks. |
 | `coverage.yml` | Coverage report (Pest coverage, patch-coverage gate) and a nightly scheduled run. Report-only. |
-| `dependabot-auto-merge.yml` | Automatic merge of Dependabot pull requests. Dependency automation, not a test or release step. |
 
-Dependency notes: `tag.yml` depends on the `CI` workflow name and the `main` branch through `workflow_run`. Keep the name `CI` and the branch trigger stable. The `quality` job was not a `needs` dependency of any remaining job. If branch protection requires the removed checks (`Quality`, `Coverage`), update the protection rules in GitHub settings. `.github/scripts/check-coverage.php` is now unused by any workflow and can be deleted in a follow-up.
+Dependency notes: `tag.yml` depends on the `CI` workflow name and the `main` branch through `workflow_run`. Keep the name `CI` and the branch trigger stable. The `quality` job was not a `needs` dependency of any remaining job. If branch protection requires the removed checks (`Quality`, `Coverage`), update the protection rules in GitHub settings. `.github/scripts/check-coverage.php` is unused by any workflow.
 
 Rule: **Vor jedem PR lokal alle Pipeline-Schritte ausführen.** Run every remaining pipeline step locally before opening a pull request: the `tests` job (`composer test`), PHPStan (`composer analyse`), the `topology` smoke test when its scope applies, and a syntax check of the workflow YAML files for `tag.yml` and `ci.yml`. Report any step that cannot run locally and why.
