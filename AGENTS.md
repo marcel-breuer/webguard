@@ -254,7 +254,7 @@ If a command cannot be executed, agents MUST state why.
 - Do not perform unrelated refactors or formatting of untouched files.
 - Do not overwrite local changes you did not make.
 - Do not use destructive Git commands unless explicitly requested.
-- Do not commit, push, tag, release, or open pull requests without explicit instruction.
+- Deliver every implementation task through a branch and a pull request: commit, push, and open the pull request without waiting for further instruction. After the local pipeline steps pass and CI is green, enable auto-merge with `gh pr merge --auto --squash`. Do not tag or release without explicit instruction.
 - Do not modify CI/CD, infrastructure, deployment, or security configuration unless required by the task.
 - Keep changes small, reviewable, and easy to revert.
 - Do not include AI-assistant, automation-tool, or code-generation branding in code comments, documentation, commit messages, PR text, or branch names unless explicitly required.
