@@ -66,7 +66,7 @@ class SvelteKitQualityGateTest extends TestCase
         }
 
         $this->assertStringContainsString('presentation="first-website"', $dashboard);
-        $this->assertStringContainsString('presentation="edit-modal"', $monitorings);
+        $this->assertStringContainsString('presentation="guided-create"', $monitorings);
     }
 
     public function test_website_check_interval_is_visible_and_prefilled_in_create_and_edit_forms(): void
@@ -78,10 +78,10 @@ class SvelteKitQualityGateTest extends TestCase
         $this->assertStringContainsString('<Select name="check_interval_minutes" bind:value={checkIntervalMinutes}>', $monitoringForm);
         $this->assertStringContainsString('Your first check runs on the next poll. Later checks follow this interval.', $monitoringForm);
         $this->assertStringContainsString('<option value={String(interval)}>', $monitoringForm);
-        $this->assertSame(2, mb_substr_count($monitoringForm, '{@render websiteIntervalField()}'));
+        $this->assertSame(3, mb_substr_count($monitoringForm, '{@render websiteIntervalField()}'));
         $this->assertSame(2, mb_substr_count($monitoringForm, '{@render basicFields()}'));
 
-        $quickCreate = mb_strpos($monitoringForm, '{#if presentation === "first-website"');
+        $quickCreate = mb_strpos($monitoringForm, '{:else if presentation === "first-website"');
         $quickCreateDisclosure = mb_strpos($monitoringForm, '<Collapsible.Root class="group"', $quickCreate);
         $visibleIntervalField = mb_strpos($monitoringForm, '{@render websiteIntervalField()}', $quickCreate);
 
