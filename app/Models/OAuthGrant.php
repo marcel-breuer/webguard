@@ -13,7 +13,9 @@ class OAuthGrant extends Model
 
     public $timestamps = false;
 
-    protected $fillable = ['user_id', 'client_id', 'scopes', 'revoked_at', 'last_used_at', 'refresh_token_hash', 'refresh_expires_at', 'personal_access_token_id'];
+    protected $table = 'oauth_grants';
+
+    protected $fillable = ['user_id', 'client_id', 'scopes', 'revoked_at', 'last_used_at', 'refresh_token_hash', 'previous_refresh_token_hash', 'refresh_expires_at', 'personal_access_token_id'];
 
     protected function casts(): array
     {

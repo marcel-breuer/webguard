@@ -56,6 +56,9 @@
             "name": "notifications"
         },
         {
+            "name": "oauth"
+        },
+        {
             "name": "profile"
         },
         {
@@ -4799,6 +4802,90 @@
                         }
                     }
                 ],
+                "responses": {
+                    "2XX": {
+                        "description": "Successful response.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthorized"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationFailed"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/TooManyRequests"
+                    }
+                }
+            }
+        },
+        "/api/oauth/authorization-request": {
+            "get": {
+                "operationId": "app.oauth.authorization-request",
+                "summary": "Oauth authorization request",
+                "tags": [
+                    "oauth"
+                ],
+                "x-required-ability": "unscoped",
+                "responses": {
+                    "2XX": {
+                        "description": "Successful response.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthorized"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationFailed"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/TooManyRequests"
+                    }
+                }
+            }
+        },
+        "/api/oauth/authorize": {
+            "post": {
+                "operationId": "app.oauth.authorize",
+                "summary": "Oauth authorize",
+                "tags": [
+                    "oauth"
+                ],
+                "x-required-ability": "unscoped",
+                "requestBody": {
+                    "required": false,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/Object"
+                            }
+                        }
+                    }
+                },
                 "responses": {
                     "2XX": {
                         "description": "Successful response.",

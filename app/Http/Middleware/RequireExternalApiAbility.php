@@ -19,7 +19,13 @@ class RequireExternalApiAbility
     {
         $token = $request->user()?->currentAccessToken();
 
-        abort_if($token instanceof \App\Models\PersonalAccessToken && str_starts_with((string) $token->name, 'oauth:'), 403);
+        // OAuth access tokens are audience-bound to the MCP resource: only the MCP bridge may replay them internally.
+        abort_if(
+            $token instanceof PersonalAccessToken
+            && ApiKeyService::isOAuthToken($token)
+            && $request->attributes->get(PreventRequestForgeryExceptBearer::INTERNAL_DISPATCH_ATTRIBUTE) !== true,
+            403
+        );
 
         if (! $token instanceof PersonalAccessToken) {
             return $next($request);

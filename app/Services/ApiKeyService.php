@@ -16,6 +16,8 @@ class ApiKeyService
 
     public const LEGACY_TOKEN_NAME = 'api-access';
 
+    public const OAUTH_TOKEN_NAME_PREFIX = 'oauth:';
+
     public static function storedName(string $displayName): string
     {
         return self::TOKEN_NAME_PREFIX . $displayName;
@@ -30,7 +32,12 @@ class ApiKeyService
 
     public static function isManagedKey(PersonalAccessToken $personalAccessToken): bool
     {
-        return Str::startsWith($personalAccessToken->name, self::TOKEN_NAME_PREFIX);
+        return Str::startsWith($personalAccessToken->name, [self::TOKEN_NAME_PREFIX, self::OAUTH_TOKEN_NAME_PREFIX]);
+    }
+
+    public static function isOAuthToken(PersonalAccessToken $personalAccessToken): bool
+    {
+        return Str::startsWith($personalAccessToken->name, self::OAUTH_TOKEN_NAME_PREFIX);
     }
 
     /**
