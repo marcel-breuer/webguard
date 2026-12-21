@@ -23,6 +23,7 @@ class MonitoringIndexController extends Controller
             $monitoringIndexRequest->perPage(),
             $monitoringIndexRequest->search(),
             $monitoringIndexRequest->lifecycleStatus(),
+            $monitoringIndexRequest->tagIds(),
         );
 
         return MonitoringResource::collection($lengthAwarePaginator)->additional([

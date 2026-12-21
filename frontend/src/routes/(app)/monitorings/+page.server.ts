@@ -13,6 +13,7 @@ export async function load({ fetch, url }) {
     const page = positiveInteger(url.searchParams.get("page"));
     const search = url.searchParams.get("search")?.trim() ?? "";
     const lifecycleStatus = url.searchParams.get("lifecycle_status");
+    const tag = url.searchParams.get("tag")?.trim() ?? "";
 
     if (page !== null && page > 1) {
         params.set("page", String(page));
@@ -25,6 +26,7 @@ export async function load({ fetch, url }) {
     if (lifecycleStatus !== null && lifecycleStatuses.has(lifecycleStatus)) {
         params.set("lifecycle_status", lifecycleStatus);
     }
+    if (tag !== "") params.set("tag_ids[]", tag);
 
     const query = params.size > 0 ? `?${params}` : "";
     const headers = { Accept: "application/json", "X-Requested-With": "XMLHttpRequest" };
@@ -67,6 +69,7 @@ export async function load({ fetch, url }) {
         filters: {
             lifecycleStatus: lifecycleStatus !== null && lifecycleStatuses.has(lifecycleStatus) ? lifecycleStatus : "",
             search,
+            tag,
         },
         streamed: { monitorings, dashboard, cards },
     };

@@ -14,6 +14,7 @@ use App\Models\MonitoringNotificationPreference;
 use App\Models\MonitoringPerformanceState;
 use App\Models\MonitoringResponse;
 use App\Models\MonitoringResponseArchived;
+use App\Models\MonitoringTag;
 use App\Models\MonitoringSslResult;
 use App\Models\StatusPageComponent;
 use App\Models\StatusPageSubscription;
@@ -203,5 +204,11 @@ trait HasMonitoringRelations
     {
         return $this->belongsToMany(MonitoringGroup::class, 'monitoring_group_monitoring')
             ->withTimestamps();
+    }
+
+    /** @return BelongsToMany<MonitoringTag, $this> */
+    public function tags(): BelongsToMany
+    {
+        return $this->belongsToMany(MonitoringTag::class, 'monitoring_tag_monitoring');
     }
 }

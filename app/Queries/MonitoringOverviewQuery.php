@@ -22,6 +22,7 @@ final class MonitoringOverviewQuery
     }
 
     /**
+     * @param list<string> $tagIds
      * @return LengthAwarePaginator<int, Monitoring>
      */
     public function paginateFor(
@@ -30,6 +31,7 @@ final class MonitoringOverviewQuery
         int $perPage = 20,
         ?string $search = null,
         ?MonitoringLifecycleStatus $monitoringLifecycleStatus = null,
+        array $tagIds = [],
     ): LengthAwarePaginator {
         $query = $this->query($user);
 
@@ -42,6 +44,10 @@ final class MonitoringOverviewQuery
 
         if ($monitoringLifecycleStatus !== null) {
             $query->where('status', $monitoringLifecycleStatus);
+        }
+
+        foreach ($tagIds as $tagId) {
+            $query->whereHas('tags', fn (Builder $builder) => $builder->whereKey($tagId));
         }
 
         return $this->paginate($query, $page, $perPage, 'page');
@@ -89,6 +95,7 @@ final class MonitoringOverviewQuery
                     'incidents.up_at',
                 ]),
                 'groups:id,name',
+                'tags:id,name,color',
             ])
             ->orderBy('name');
     }

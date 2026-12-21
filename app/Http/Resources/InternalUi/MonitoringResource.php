@@ -33,6 +33,9 @@ class MonitoringResource extends JsonResource
             'groups' => $this->whenLoaded('groups', fn (): array => $this->groups->map(
                 fn ($group): array => ['id' => $group->id, 'name' => $group->name]
             )->values()->all()),
+            'tags' => $this->whenLoaded('tags', fn (): array => $this->tags->map(
+                static fn ($tag): array => ['id' => $tag->id, 'name' => $tag->name, 'color' => $tag->color]
+            )->values()->all()),
             'latest_check' => $this->whenLoaded('latestResponseResult', fn (): ?array => $this->latestResponseResult ? [
                 'status' => resolve(MonitoringHealthEvaluator::class)->availabilityFor($this->resource, $this->latestResponseResult)->value,
                 'checked_at' => $this->latestResponseResult->created_at?->toIso8601String(),

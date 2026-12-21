@@ -20,6 +20,8 @@ class MonitoringIndexRequest extends FormRequest
             'per_page' => ['nullable', 'integer', 'min:1', 'max:100'],
             'search' => ['nullable', 'string', 'max:120'],
             'lifecycle_status' => ['nullable', 'string', Rule::enum(MonitoringLifecycleStatus::class)],
+            'tag_ids' => ['nullable', 'array', 'max:20'],
+            'tag_ids.*' => ['string', 'ulid'],
         ];
     }
 
@@ -45,5 +47,11 @@ class MonitoringIndexRequest extends FormRequest
         $status = $this->validated('lifecycle_status');
 
         return is_string($status) ? MonitoringLifecycleStatus::from($status) : null;
+    }
+
+    /** @return list<string> */
+    public function tagIds(): array
+    {
+        return array_values($this->validated('tag_ids') ?? []);
     }
 }
