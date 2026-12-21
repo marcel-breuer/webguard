@@ -3,7 +3,6 @@
 @section('title', __('team.mail.invitation.subject', ['team' => $invitation->team->name]))
 
 @section('content')
-    <h1>{{ __('team.mail.invitation.heading', ['team' => $invitation->team->name]) }}</h1>
     <p>{{ __('team.mail.invitation.intro', ['team' => $invitation->team->name]) }}</p>
 
     <p>
