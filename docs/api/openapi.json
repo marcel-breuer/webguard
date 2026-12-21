@@ -1226,6 +1226,43 @@
                 }
             }
         },
+        "/api/incidents": {
+            "get": {
+                "operationId": "app.incidents.index",
+                "summary": "List incidents",
+                "tags": [
+                    "incidents"
+                ],
+                "x-required-ability": "management:read",
+                "responses": {
+                    "2XX": {
+                        "description": "Successful response.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthorized"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationFailed"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/TooManyRequests"
+                    }
+                }
+            }
+        },
         "/api/incidents/analytics": {
             "get": {
                 "operationId": "app.incidents.analytics",

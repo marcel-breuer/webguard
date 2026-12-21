@@ -30,6 +30,33 @@ final class IncidentDiagnosisController extends Controller
         ]);
     }
 
+    public function index(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'state' => ['sometimes', 'in:open,resolved,all'],
+            'monitoring_id' => ['sometimes', 'string', 'exists:monitorings,id'],
+            'from' => ['sometimes', 'date_format:Y-m-d'],
+            'to' => ['sometimes', 'date_format:Y-m-d', 'after_or_equal:from'],
+            'page' => ['sometimes', 'integer', 'min:1'],
+            'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
+        ]);
+        /** @var User $user */
+        $user = $request->user();
+        $state = $validated['state'] ?? 'open';
+        $incidents = $this->incidentDiagnosisAccessService->list($user, $state, $validated);
+
+        return response()->json(['data' => $incidents->through(fn ($incident): array => [
+            'id' => $incident->id,
+            'monitoring_id' => $incident->monitoring_id,
+            'monitoring_name' => $incident->monitoring->name,
+            'status' => $incident->up_at === null ? 'open' : 'resolved',
+            'started_at' => $incident->down_at?->toIso8601String(),
+            'resolved_at' => $incident->up_at?->toIso8601String(),
+            'severity' => $incident->severity?->value,
+            'diagnosis_summary' => $this->incidentDiagnosisAccessService->payload($incident)['diagnosis']['summary'] ?? null,
+        ])]);
+    }
+
     public function show(Request $request, string $incident): JsonResponse
     {
         /** @var User $user */

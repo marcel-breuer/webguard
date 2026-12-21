@@ -10,6 +10,7 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Collection;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 
 /**
  * Single authorization boundary for reading and recomputing incident
@@ -45,6 +46,19 @@ final class IncidentDiagnosisAccessService
             ->latest('id')
             ->limit($limit)
             ->get();
+    }
+
+    /** @param array<string, mixed> $filters @return LengthAwarePaginator<int, Incident> */
+    public function list(User $user, string $state, array $filters): LengthAwarePaginator
+    {
+        return $this->visibleQuery($user)
+            ->when($state === 'open', static fn (Builder $query): Builder => $query->whereNull('up_at'))
+            ->when($state === 'resolved', static fn (Builder $query): Builder => $query->whereNotNull('up_at'))
+            ->when(isset($filters['monitoring_id']), static fn (Builder $query): Builder => $query->where('monitoring_id', $filters['monitoring_id']))
+            ->when(isset($filters['from']), static fn (Builder $query): Builder => $query->whereDate('down_at', '>=', $filters['from']))
+            ->when(isset($filters['to']), static fn (Builder $query): Builder => $query->whereDate('down_at', '<=', $filters['to']))
+            ->with('monitoring')->latest('down_at')->latest('id')
+            ->paginate($filters['per_page'] ?? 20);
     }
 
     /**
