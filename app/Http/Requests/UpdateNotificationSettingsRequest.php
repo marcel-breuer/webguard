@@ -38,6 +38,7 @@ final class UpdateNotificationSettingsRequest extends FormRequest
             'unread_notifications_reminder_enabled' => ['nullable', 'boolean'],
             'unread_notifications_reminder_frequency' => ['nullable', 'string', Rule::in(['daily', 'weekly', 'monthly'])],
             'quiet_hours' => ['nullable', 'array'],
+            'group_alerts' => ['nullable', 'boolean'],
             'quiet_hours.enabled' => ['nullable', 'boolean'],
             'quiet_hours.starts_at' => ['required_if:quiet_hours.enabled,1', 'date_format:H:i'],
             'quiet_hours.ends_at' => ['required_if:quiet_hours.enabled,1', 'date_format:H:i'],

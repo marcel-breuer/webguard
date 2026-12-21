@@ -20,6 +20,9 @@ final class NotificationSettingsService
             'timezone' => (string) $request->input('quiet_hours.timezone', 'UTC'),
             'channels' => array_values($request->input('quiet_hours.channels', [])),
         ];
+        if ($request->has('group_alerts')) {
+            $user->group_alerts = $request->boolean('group_alerts');
+        }
         $user->monitoring_digest_enabled = $request->boolean('monitoring_digest_enabled');
         $user->monitoring_digest_frequency = $this->normalizeFrequency(
             $request->input('monitoring_digest_frequency'),
@@ -41,6 +44,7 @@ final class NotificationSettingsService
         return [
             'notification_channels' => $this->normalizeStoredNotificationChannels($user),
             'quiet_hours' => array_merge(['enabled' => false, 'starts_at' => '22:00', 'ends_at' => '07:00', 'timezone' => 'UTC', 'channels' => []], is_array($user->quiet_hours) ? $user->quiet_hours : []),
+            'group_alerts' => (bool) $user->group_alerts,
             'monitoring_digest_enabled' => $user->monitoring_digest_enabled,
             'monitoring_digest_frequency' => $user->monitoring_digest_frequency,
             'unread_notifications_reminder_enabled' => $user->unread_notifications_reminder_enabled,

@@ -5001,6 +5001,12 @@
                             "schema": {
                                 "type": "object",
                                 "properties": {
+                                    "group_alerts": {
+                                        "type": [
+                                            "boolean",
+                                            "null"
+                                        ]
+                                    },
                                     "monitoring_digest_enabled": {
                                         "type": [
                                             "boolean",

@@ -18,6 +18,7 @@ use App\Services\IncidentAcknowledgementLink;
 use App\Services\Notifications\FlappingStatusService;
 use App\Services\Notifications\MonitoringNotificationPreferenceResolver;
 use App\Services\Notifications\MonitoringNotificationStateService;
+use App\Services\Notifications\GroupedAlertBuffer;
 use App\Services\Notifications\NotificationPayload;
 use App\Services\Notifications\NotificationRouter;
 use Illuminate\Console\Attributes\Description;
@@ -34,7 +35,8 @@ class DispatchStatusChangeNotificationsCommand extends Command
         private readonly NotificationRouter $notificationRouter,
         private readonly MonitoringNotificationPreferenceResolver $monitoringNotificationPreferenceResolver,
         private readonly MonitoringNotificationStateService $monitoringNotificationStateService,
-        private readonly FlappingStatusService $flappingStatusService
+        private readonly FlappingStatusService $flappingStatusService,
+        private readonly GroupedAlertBuffer $groupedAlertBuffer
     ) {
         parent::__construct();
     }
@@ -187,7 +189,7 @@ class DispatchStatusChangeNotificationsCommand extends Command
                 : $this->monitoringNotificationPreferenceResolver->recipientsFor($monitoring);
 
             $recipients
-                ->each(function (array $recipient) use ($notification, $payload, $repeatChannels): void {
+                ->each(function (array $recipient) use ($notification, $payload, $repeatChannels, $monitoring, $isEscalationNotification, $isFlappingNotification): void {
                     $user = $recipient['user'];
                     $preference = $recipient['preference'];
 
@@ -209,6 +211,21 @@ class DispatchStatusChangeNotificationsCommand extends Command
                     }
 
                     if ($channels === []) {
+                        return;
+                    }
+
+                    $incidentId = $payload->meta['incident_id'] ?? null;
+                    $groupable = $user->group_alerts
+                        && $payload->eventType === NotificationEventType::INCIDENT
+                        && ! $isEscalationNotification
+                        && ! $isFlappingNotification
+                        && $repeatChannels === null
+                        && is_string($incidentId);
+
+                    if ($groupable && ($incident = Incident::query()->find($incidentId)) !== null) {
+                        $this->groupedAlertBuffer->add($user, $monitoring, $incident, $channels);
+                        $this->monitoringNotificationStateService->markSent($notification, $user);
+
                         return;
                     }
 
