@@ -171,7 +171,7 @@ REST response body. Errors are tool errors (`isError: true`) with a short messag
 
 All of these change data. Destructive tools cannot be undone.
 
-Every write tool accepts optional `dry_run: true`. A dry run never dispatches the REST controller and returns the intended method, route and redacted arguments with `executed: false`. It validates the tool schema only; server-side validation rules and target authorization are not evaluated. Every write attempt, including dry runs, is recorded in the activity log as an MCP action with the tool, key ID, dry-run flag and redacted arguments.
+Every write tool accepts optional `dry_run: true`. A dry run does not execute the write. Most tools return the intended method, route and redacted arguments with `executed: false`; these previews validate the tool schema only, without server-side validation or target authorization. `pause_monitoring` and `resume_monitoring` resolve the requested monitoring using the same manageability check as the REST update endpoint and return `would_change` with its ID, name, current status and requested status. They do not persist a change, and reject monitorings the key owner cannot manage. Every write attempt, including dry runs, is recorded in the activity log as an MCP action with the tool, key ID, dry-run flag and redacted arguments.
 
 | Tool | Inputs (`?` optional) | Description |
 | --- | --- | --- |

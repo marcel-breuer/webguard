@@ -120,6 +120,52 @@ class McpManagementToolsTest extends TestCase
         ]);
     }
 
+    public function test_pause_and_resume_dry_runs_report_the_status_change_without_persisting(): void
+    {
+        $user = User::factory()->create();
+        $monitoring = Monitoring::factory()->for($user)->create(['name' => 'Preview monitor', 'status' => 'active']);
+        $token = $this->key($user, [ApiKeyAbility::MANAGEMENT_WRITE]);
+        $session = $this->initialize($token);
+
+        $pause = $this->callTool($token, $session, 'pause_monitoring', [
+            'monitoring_id' => (string) $monitoring->getKey(), 'dry_run' => true,
+        ]);
+        $pause->assertOk()->assertJsonPath('result.structuredContent.would_change.monitoring_id', (string) $monitoring->getKey())
+            ->assertJsonPath('result.structuredContent.would_change.name', 'Preview monitor')
+            ->assertJsonPath('result.structuredContent.would_change.from_status', 'active')
+            ->assertJsonPath('result.structuredContent.would_change.to_status', 'paused');
+        $this->assertSame('active', $monitoring->fresh()->status->value);
+
+        $monitoring->update(['status' => 'paused']);
+        $resume = $this->callTool($token, $session, 'resume_monitoring', [
+            'monitoring_id' => (string) $monitoring->getKey(), 'dry_run' => true,
+        ]);
+        $resume->assertOk()->assertJsonPath('result.structuredContent.would_change.from_status', 'paused')
+            ->assertJsonPath('result.structuredContent.would_change.to_status', 'active');
+        $this->assertSame('paused', $monitoring->fresh()->status->value);
+
+        $alreadyPaused = $this->callTool($token, $session, 'pause_monitoring', [
+            'monitoring_id' => (string) $monitoring->getKey(), 'dry_run' => true,
+        ]);
+        $alreadyPaused->assertOk()->assertJsonPath('result.structuredContent.would_change.from_status', 'paused')
+            ->assertJsonPath('result.structuredContent.would_change.to_status', 'paused');
+    }
+
+    public function test_pause_and_resume_dry_runs_reject_monitorings_the_key_owner_cannot_manage(): void
+    {
+        $user = User::factory()->create();
+        $foreign = Monitoring::factory()->create();
+        $token = $this->key($user, [ApiKeyAbility::MANAGEMENT_WRITE]);
+        $session = $this->initialize($token);
+
+        $response = $this->callTool($token, $session, 'pause_monitoring', [
+            'monitoring_id' => (string) $foreign->getKey(), 'dry_run' => true,
+        ]);
+
+        $this->assertTrue($response->json('result.isError'));
+        $this->assertDatabaseHas('monitorings', ['id' => $foreign->getKey(), 'status' => 'active']);
+    }
+
     public function test_write_only_key_gets_only_write_tools(): void
     {
         $user = User::factory()->create();
