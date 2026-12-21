@@ -41,6 +41,15 @@ final readonly class McpPromptHandler implements PromptHandlerInterface
                 $this->argument($arguments, 'incident_id'),
                 $this->argument($arguments, 'status_page_id'),
             ),
+            'triage_incident' => sprintf(
+                'Triage WebGuard incident %s. Read its diagnosis and monitoring analytics, summarize impact, timeline and likely causes, then recommend safe next steps. Ask before taking any action.',
+                $this->argument($arguments, 'incident_id'),
+            ),
+            'weekly_review' => 'Review the past seven days of WebGuard monitoring health and open incidents. Highlight uptime changes, recurring problems and practical follow-ups. Do not change anything.',
+            'onboard_website' => sprintf(
+                'Help me onboard %s to WebGuard. Ask for missing requirements, inspect available monitoring options, and present a proposed configuration. Do not create the monitoring until I confirm.',
+                $this->argument($arguments, 'website_url'),
+            ),
             default => '',
         };
 

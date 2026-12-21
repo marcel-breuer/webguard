@@ -28,6 +28,41 @@ final readonly class McpRestToolHandler implements ToolHandlerInterface
      */
     public function execute(array $arguments, ClientGateway $gateway): mixed
     {
+        $toolName = (string) ($this->definition['name'] ?? 'unknown');
+        if (($this->definition['access'] ?? null) === 'write') {
+            $user = $this->request->user();
+            if ($user !== null) {
+                $token = $user->currentAccessToken();
+                activity('mcp')
+                    ->causedBy($user)
+                    ->performedOn($user)
+                    ->event('mcp_write')
+                    ->withProperties([
+                        'source' => 'mcp',
+                        'tool' => $toolName,
+                        'key_id' => $token->getKey(),
+                        'dry_run' => (bool) ($arguments['dry_run'] ?? false),
+                        'arguments' => $this->bridge->redact($arguments),
+                    ])
+                    ->log('mcp_write');
+            }
+        }
+        $dryRun = (bool) ($arguments['dry_run'] ?? false);
+        unset($arguments['dry_run']);
+        if ($dryRun) {
+            $this->validateSchema($arguments);
+
+            return [
+                'dry_run' => true,
+                'executed' => false,
+                'would_call' => [
+                    'method' => $this->definition['method'],
+                    'route' => $this->definition['route'],
+                    'arguments' => $this->bridge->redact($arguments),
+                ],
+                'validation' => 'schema',
+            ];
+        }
         $hasCursor = array_key_exists('cursor', $arguments);
         $page = 0;
         if ($hasCursor) {
@@ -133,5 +168,39 @@ final readonly class McpRestToolHandler implements ToolHandlerInterface
         $result['truncated'] = $currentPage < $lastPage || ($result['truncated'] ?? false) === true;
 
         return $result;
+    }
+
+    /** @param array<string, mixed> $arguments */
+    private function validateSchema(array $arguments): void
+    {
+        $schema = $this->definition['schema'];
+        foreach ($this->definition['required'] as $required) {
+            if (! array_key_exists($required, $arguments)) {
+                throw new \Mcp\Server\Exception\ToolCallException("The {$required} field is required.");
+            }
+        }
+        if (! ($this->definition['additional'] ?? false)) {
+            foreach (array_keys($arguments) as $key) {
+                if (! array_key_exists($key, $schema)) {
+                    throw new \Mcp\Server\Exception\ToolCallException("The {$key} field is not supported.");
+                }
+            }
+        }
+        foreach ($schema as $key => $rule) {
+            if (! array_key_exists($key, $arguments)) {
+                continue;
+            }
+            $value = $arguments[$key];
+            $types = (array) ($rule['type'] ?? '');
+            $valid = $value === null && in_array('null', $types, true)
+                || in_array('string', $types, true) && is_string($value)
+                || in_array('integer', $types, true) && is_int($value)
+                || in_array('number', $types, true) && is_numeric($value)
+                || in_array('boolean', $types, true) && is_bool($value)
+                || in_array('array', $types, true) && is_array($value);
+            if (! $valid || isset($rule['enum']) && ! in_array($value, $rule['enum'], true)) {
+                throw new \Mcp\Server\Exception\ToolCallException("The {$key} field is invalid.");
+            }
+        }
     }
 }

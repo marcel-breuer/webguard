@@ -283,6 +283,9 @@ final class McpServerFactory
                 new PromptArgument('status_page_id', 'Status page ID.', true),
                 new PromptArgument('incident_id', 'Incident ID.', true),
             ]],
+            ['triage_incident', 'Triage an incident', 'Review an incident, identify likely causes, and recommend a response. Do not make changes without confirmation.', [new PromptArgument('incident_id', 'Incident ID.', true)]],
+            ['weekly_review', 'Weekly monitoring review', 'Review monitoring uptime and incidents from the past week and suggest follow-ups.', []],
+            ['onboard_website', 'Onboard a website', 'Guide setup of a website monitoring, inspect available options, and ask before creating anything.', [new PromptArgument('website_url', 'Website URL to consider monitoring.', true)]],
         ];
 
         foreach ($prompts as [$name, $title, $description, $arguments]) {
