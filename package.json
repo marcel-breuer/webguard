@@ -8,7 +8,8 @@
     "scripts": {
         "frontend:build": "bun run --cwd frontend build",
         "frontend:check": "bun run --cwd frontend check",
-        "frontend:dev": "bun run --cwd frontend dev"
+        "frontend:dev": "bun run --cwd frontend dev",
+        "frontend:contrast": "bun run --cwd frontend contrast"
     },
     "type": "module",
     "workspaces": [

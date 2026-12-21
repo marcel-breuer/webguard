@@ -27,6 +27,9 @@ monitoring list/detail pages, monitoring forms, status pages, and incident workb
 - [ ] The page has no horizontal overflow at 320px, 375px, and 390px widths.
 - [ ] Primary controls remain touch-friendly and wrap without overlapping.
 - [ ] Dark mode preserves readable contrast, focus visibility, and status meaning.
+- [ ] `bun run frontend:contrast` passes for light, dark, status, focus, and glass token pairs.
+- [ ] Reduced transparency and increased contrast produce solid, clearly separated surfaces; reduced motion removes nonessential animation.
+- [ ] Tooltips and popovers remain readable, keyboard reachable, and persistent while hovered or focused.
 - [ ] Spacing, button hierarchy, badges, and disclosure patterns reuse existing components.
 - [ ] Reduced-motion preferences do not make the workflow unusable.
 
