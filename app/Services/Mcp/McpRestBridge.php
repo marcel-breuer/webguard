@@ -24,6 +24,8 @@ use Symfony\Component\HttpFoundation\Response;
  */
 final class McpRestBridge
 {
+    private const MAX_RESPONSE_BYTES = 16_384;
+
     private const REDACTED = '[redacted]';
 
     private const SENSITIVE_KEY_PATTERN = '/(token|secret|password|authorization|api[_-]?key|credential|webhook_url|signing)/i';
@@ -132,7 +134,43 @@ final class McpRestBridge
 
         $redacted = $shouldRedact ? $this->redact($decoded) : $decoded;
 
+        $wasTruncated = false;
+        while (strlen(json_encode($redacted, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) ?: '') > self::MAX_RESPONSE_BYTES - 128) {
+            $changed = $this->removeLastListItem($redacted);
+            $wasTruncated = true;
+            if (! $changed) {
+                $redacted = ['truncated' => true, 'next_cursor' => null];
+                break;
+            }
+        }
+        if ($wasTruncated) {
+            $redacted['truncated'] = true;
+            $redacted['next_cursor'] ??= null;
+        }
+
         return array_is_list($redacted) ? ['data' => $redacted] : $redacted;
+    }
+
+    /** @param array<array-key, mixed> $value */
+    private function removeLastListItem(array &$value): bool
+    {
+        foreach ($value as &$item) {
+            if (! is_array($item)) {
+                continue;
+            }
+
+            if (array_is_list($item) && $item !== []) {
+                array_pop($item);
+
+                return true;
+            }
+
+            if ($this->removeLastListItem($item)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

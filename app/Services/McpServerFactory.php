@@ -77,6 +77,7 @@ final class McpServerFactory
                     'type' => 'object',
                     'properties' => [
                         'limit' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 100],
+                        'cursor' => ['type' => 'string'],
                     ],
                     'additionalProperties' => false,
                 ],
@@ -98,8 +99,10 @@ final class McpServerFactory
                             ],
                         ],
                         'count' => ['type' => 'integer'],
+                        'truncated' => ['type' => 'boolean'],
+                        'next_cursor' => ['type' => ['string', 'null']],
                     ],
-                    'required' => ['monitorings', 'count'],
+                    'required' => ['monitorings', 'count', 'truncated', 'next_cursor'],
                     'additionalProperties' => false,
                 ],
             )
@@ -147,6 +150,7 @@ final class McpServerFactory
                     'type' => 'object',
                     'properties' => [
                         'limit' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 50],
+                        'cursor' => ['type' => 'string'],
                     ],
                     'additionalProperties' => false,
                 ],
@@ -155,8 +159,10 @@ final class McpServerFactory
                     'properties' => [
                         'incidents' => ['type' => 'array', 'items' => ['type' => 'object']],
                         'count' => ['type' => 'integer'],
+                        'truncated' => ['type' => 'boolean'],
+                        'next_cursor' => ['type' => ['string', 'null']],
                     ],
-                    'required' => ['incidents', 'count'],
+                    'required' => ['incidents', 'count', 'truncated', 'next_cursor'],
                     'additionalProperties' => false,
                 ],
             )

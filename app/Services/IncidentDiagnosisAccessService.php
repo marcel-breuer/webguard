@@ -37,13 +37,14 @@ final class IncidentDiagnosisAccessService
     /**
      * @return Collection<int, Incident>
      */
-    public function listOpen(User $user, int $limit): Collection
+    public function listOpen(User $user, int $limit, int $offset = 0): Collection
     {
         return $this->visibleQuery($user)
             ->whereNull('up_at')
             ->with('monitoring')
             ->latest('down_at')
             ->latest('id')
+            ->offset($offset)
             ->limit($limit)
             ->get();
     }
