@@ -44,6 +44,9 @@
             "name": "monitoring-imports"
         },
         {
+            "name": "monitoring-saved-views"
+        },
+        {
             "name": "monitoring-tags"
         },
         {
@@ -2462,6 +2465,135 @@
                         }
                     }
                 },
+                "responses": {
+                    "2XX": {
+                        "description": "Successful response.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthorized"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationFailed"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/TooManyRequests"
+                    }
+                }
+            }
+        },
+        "/api/monitoring-saved-views": {
+            "get": {
+                "operationId": "app.monitoring-saved-views.index",
+                "summary": "List monitoring saved views",
+                "tags": [
+                    "monitoring-saved-views"
+                ],
+                "x-required-ability": "unscoped",
+                "responses": {
+                    "2XX": {
+                        "description": "Successful response.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthorized"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationFailed"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/TooManyRequests"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "app.monitoring-saved-views.store",
+                "summary": "Create in monitoring saved views",
+                "tags": [
+                    "monitoring-saved-views"
+                ],
+                "x-required-ability": "unscoped",
+                "requestBody": {
+                    "required": false,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/Object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "2XX": {
+                        "description": "Successful response.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthorized"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationFailed"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/TooManyRequests"
+                    }
+                }
+            }
+        },
+        "/api/monitoring-saved-views/{monitoringSavedView}": {
+            "delete": {
+                "operationId": "app.monitoring-saved-views.destroy",
+                "summary": "Delete from monitoring saved views",
+                "tags": [
+                    "monitoring-saved-views"
+                ],
+                "x-required-ability": "unscoped",
+                "parameters": [
+                    {
+                        "name": "monitoringSavedView",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
                 "responses": {
                     "2XX": {
                         "description": "Successful response.",

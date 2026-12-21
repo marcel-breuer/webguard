@@ -18,6 +18,7 @@ use App\Http\Controllers\Api\Internal\Ui\MonitoringIndexController;
 use App\Http\Controllers\Api\Internal\Ui\MonitoringManagementController;
 use App\Http\Controllers\Api\Internal\Ui\MonitoringTagController;
 use App\Http\Controllers\Api\Internal\Ui\MonitoringBulkActionController;
+use App\Http\Controllers\Api\Internal\Ui\MonitoringSavedViewController;
 use App\Http\Controllers\Api\Internal\Ui\MonitoringOwnershipController;
 use App\Http\Controllers\Api\Internal\Ui\MonitoringSearchController;
 use App\Http\Controllers\Api\Internal\Ui\MonitoringShowController;
@@ -181,6 +182,9 @@ Route::middleware(MeasureInternalUiRequest::class)->group(function (): void {
         Route::post('/incidents/{incident}/acknowledge', IncidentAcknowledgementController::class)->name('incidents.acknowledge');
         Route::get('/monitorings', MonitoringIndexController::class)->name('monitorings.index');
         Route::post('/monitorings/bulk', MonitoringBulkActionController::class)->name('monitorings.bulk');
+        Route::get('/monitoring-saved-views', [MonitoringSavedViewController::class, 'index'])->name('monitoring-saved-views.index');
+        Route::post('/monitoring-saved-views', [MonitoringSavedViewController::class, 'store'])->name('monitoring-saved-views.store');
+        Route::delete('/monitoring-saved-views/{monitoringSavedView}', [MonitoringSavedViewController::class, 'destroy'])->name('monitoring-saved-views.destroy');
         Route::get('/monitoring-tags', [MonitoringTagController::class, 'index'])->name('monitoring-tags.index');
         Route::post('/monitoring-tags', [MonitoringTagController::class, 'store'])->name('monitoring-tags.store');
         Route::patch('/monitoring-tags/{monitoringTag}', [MonitoringTagController::class, 'update'])->name('monitoring-tags.update');

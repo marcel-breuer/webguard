@@ -9,6 +9,18 @@ use Tests\TestCase;
 
 class SvelteKitQualityGateTest extends TestCase
 {
+    public function test_monitoring_list_supports_saved_views_density_and_bulk_selection(): void
+    {
+        $monitorings = file_get_contents(base_path('frontend/src/routes/(app)/monitorings/+page.svelte'));
+
+        $this->assertIsString($monitorings);
+        $this->assertStringContainsString('/api/monitoring-saved-views', $monitorings);
+        $this->assertStringContainsString('localStorage.setItem("monitorings-density"', $monitorings);
+        $this->assertStringContainsString('selectVisible(event.currentTarget.checked)', $monitorings);
+        $this->assertStringContainsString('aria-live="polite"', $monitorings);
+        $this->assertStringContainsString('/api/monitorings/bulk', $monitorings);
+    }
+
     public function test_incident_workspace_exposes_mobile_and_command_palette_actions(): void
     {
         $incident = file_get_contents(base_path('frontend/src/routes/(app)/incidents/[id]/+page.svelte'));
