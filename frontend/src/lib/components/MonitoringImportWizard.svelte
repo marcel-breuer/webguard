@@ -5,8 +5,8 @@
     import { translate } from "#lib/i18n/localize.ts";
 
     interface Change { key: string; action: string; reason?: string; }
-    interface Preview { run_key: string; summary: Record<string, number>; changes: Change[]; unsupported: Array<{ name?: string; reason: string }> }
-    interface Result { run_key: string; applied: boolean; results: Array<{ key: string; status: string }>; unsupported: Array<{ name?: string; reason: string }> }
+    interface Preview { run_key: string; summary: Record<string, number>; changes: Change[]; unsupported: Array<{ item?: string; reason: string }> }
+    interface Result { run_key: string; applied: boolean; results: Array<{ key: string; status: string }>; unsupported: Array<{ item?: string; reason: string }> }
     let provider = $state("uptimerobot");
     let file = $state<File | null>(null);
     let preview = $state<Preview | null>(null);
@@ -50,7 +50,7 @@
             <p>{text("Create")}: {preview.summary.create ?? 0} · {text("Update")}: {preview.summary.update ?? 0} · {text("Unsupported")}: {preview.unsupported.length}</p>
             {#if preview.changes.length === 0 && preview.unsupported.length === 0}<p>{text("No changes found in this file.")}</p>{/if}
             <ul class="list-disc space-y-1 pl-5">{#each preview.changes as change}<li>{change.action}: {change.key}{change.reason ? ` — ${change.reason}` : ""}</li>{/each}</ul>
-            {#if preview.unsupported.length}<h4 class="font-medium">{text("Unsupported items")}</h4><ul class="list-disc pl-5">{#each preview.unsupported as item}<li>{item.name ?? text("Unnamed item")}: {item.reason}</li>{/each}</ul>{/if}
+            {#if preview.unsupported.length}<h4 class="font-medium">{text("Unsupported items")}</h4><ul class="list-disc pl-5">{#each preview.unsupported as item}<li>{item.item ?? text("Unnamed item")}: {item.reason}</li>{/each}</ul>{/if}
         </div>
         <Button type="button" onclick={confirmImport} disabled={busy}>{busy ? text("Importing…") : text("Confirm import")}</Button>
     {:else if !result && busy}<p role="status">{text("Preparing preview…")}</p>{/if}
