@@ -130,6 +130,7 @@ REST response body. Errors are tool errors (`isError: true`) with a short messag
 | `list_monitorings` | `limit`? | Visible monitoring IDs, names, types, and statuses. Targets and credentials are omitted. |
 | `get_monitoring_analytics` | `monitoring_id`, `days`? | Analytics payload (uptime, response times, incidents) for 1 to 365 days. |
 | `list_open_incidents` | `limit`? | Open incidents with ranked probable-cause diagnoses. |
+| `list_incidents` | `state`?, `monitoring_id`?, `from`?, `to`?, `page`?, `per_page`? | Paginated incidents with diagnosis summaries. State defaults to `open`; page size defaults to 20 and is capped at 100. Dates use `YYYY-MM-DD`. |
 | `diagnose_incident` | `incident_id`, `recompute`? | Root-cause diagnosis for one incident. `recompute` refreshes the stored diagnosis. |
 
 ### Read tools (`management:read`)

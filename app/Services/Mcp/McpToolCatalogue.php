@@ -59,7 +59,12 @@ final class McpToolCatalogue
             self::read('get_incident_analytics', 'Get incident analytics', 'Aggregate incident statistics (by type, severity, recurrence, recovery time). Optional filters are passed through to the API.', 'app.incidents.analytics', schema: [
                 'days' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 365],
             ]),
-            self::read('list_incidents', 'List incidents', 'List open incidents visible to the authenticated user with diagnosis summaries.', 'app.incidents.diagnoses.open', schema: []),
+            self::read('list_incidents', 'List incidents', 'List incidents visible to the authenticated user with status, monitoring, severity and a short diagnosis summary. Filter by state (open, resolved or all), monitoring_id and date range. Results are paginated.', 'app.incidents.index', schema: [
+                'state' => ['type' => 'string', 'enum' => ['open', 'resolved', 'all'], 'default' => 'open'],
+                'monitoring_id' => $monitoringId,
+                'from' => ['type' => 'string', 'format' => 'date'],
+                'to' => ['type' => 'string', 'format' => 'date'],
+            ] + $paging),
 
             self::write('create_monitoring', 'Create monitoring', 'Create a monitoring. Required: name, type (http, ping, keyword, port, heartbeat, server_health, domain_expiration, dns_record), status (active or paused), preferred_location and preferred_locations (location codes), plus the fields of the chosen type such as target. Package limits and validation apply.', 'POST', 'app.monitorings.store', schema: [
                 'name' => ['type' => 'string', 'maxLength' => 255],

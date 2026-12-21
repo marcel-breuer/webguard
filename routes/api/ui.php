@@ -173,6 +173,7 @@ Route::middleware(MeasureInternalUiRequest::class)->group(function (): void {
         Route::get('/dashboard', DashboardController::class)->name('dashboard');
         Route::get('/metrics', PrometheusMetricsController::class)->name('metrics.index');
         Route::get('/incidents/analytics', IncidentAnalyticsController::class)->name('incidents.analytics');
+        Route::get('/incidents', [IncidentDiagnosisController::class, 'index'])->name('incidents.index');
         Route::get('/incidents/open/diagnoses', [IncidentDiagnosisController::class, 'open'])->name('incidents.diagnoses.open');
         Route::get('/incidents/{incident}/diagnosis', [IncidentDiagnosisController::class, 'show'])->name('incidents.diagnosis.show');
         Route::post('/incidents/{incident}/diagnosis', [IncidentDiagnosisController::class, 'recompute'])->name('incidents.diagnosis.recompute');
