@@ -496,7 +496,7 @@ class SvelteKitQualityGateTest extends TestCase
         $this->assertIsString($button);
         $this->assertIsString($analytics);
         $this->assertIsString($health);
-        $this->assertStringContainsString('aria-invalid={error ? "true" : undefined}', $field);
+        $this->assertStringContainsString('data-invalid={error ? "true" : undefined}', $field);
         $this->assertStringContainsString('aria-describedby={error || hint ? messageId : undefined}', $field);
         $this->assertStringContainsString('min-h-6 min-w-6', $button);
         $this->assertStringContainsString('role="img" aria-label="Response time line chart in milliseconds"', $analytics);
