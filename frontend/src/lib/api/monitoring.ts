@@ -77,6 +77,7 @@ export interface MonitoringSummary {
     type: string | null;
     lifecycle_status: "active" | "paused";
     groups: Array<{ id: string; name: string }>;
+    tags: MonitoringTag[];
     latest_check: {
         status: "up" | "down" | "unknown";
         checked_at: string | null;
@@ -91,6 +92,13 @@ export interface MonitoringSummary {
         ends_at: string | null;
         has_recurring_window: boolean;
     };
+}
+
+export interface MonitoringTag {
+    id: string;
+    name: string;
+    color: string | null;
+    team_id?: string | null;
 }
 
 export interface MonitoringListResponse {

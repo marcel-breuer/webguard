@@ -21,13 +21,17 @@
     import Select from "#lib/components/Select.svelte";
     import StatusBadge from "#lib/components/StatusBadge.svelte";
     import type { DashboardResponse, MonitoringCardsResponse, MonitoringFormOptions, MonitoringHeatmapPoint, MonitoringListResponse, MonitoringMutationResult, MonitoringSummary } from "#lib/api/monitoring.ts";
+    import type { MonitoringTag } from "#lib/api/monitoring.ts";
+    import { page } from "$app/state";
+    import { goto } from "$app/navigation";
+    import { translate } from "#lib/i18n/localize.ts";
 
     type QuickView = "all" | "attention" | "paused" | "maintenance";
     type SortOrder = "name_asc" | "name_desc";
 
     interface Props {
         data: {
-            filters: { lifecycleStatus: string; search: string };
+            filters: { lifecycleStatus: string; search: string; tag: string };
             streamed: {
                 monitorings: Promise<MonitoringListResponse | null>;
                 dashboard: Promise<DashboardResponse | null>;
@@ -50,6 +54,12 @@
     let createForm = $state<MonitoringFormOptions | null>(null);
     let createLoading = $state(false);
     let createError = $state("");
+    let tags = $state<MonitoringTag[]>([]);
+    let selectedIds = $state<string[]>([]);
+    let bulkAction = $state("");
+    let bulkError = $state("");
+    let bulkResults = $state<Array<{id:string;success:boolean;message?:string}>>([]);
+    const text = (value: string): string => translate(value, page.data.locale, page.data.messages);
 
     const allSystemsOperational = $derived(dashboard?.overall_state === "healthy");
     const openIncidents = $derived(dashboard?.recent_incidents.filter((incident) => !incident.resolved) ?? []);
@@ -71,6 +81,7 @@
     );
 
     $effect(() => {
+        void requestFirstPartyApi<MonitoringTag[]>("/api/monitoring-tags").then((response) => { tags = response.data; }).catch(() => { tags = []; });
         let active = true;
         void data.streamed.monitorings.then((response) => {
             if (active) {
@@ -137,7 +148,25 @@
         if (page > 1) params.set("page", String(page));
         if (data.filters.search !== "") params.set("search", data.filters.search);
         if (data.filters.lifecycleStatus !== "") params.set("lifecycle_status", data.filters.lifecycleStatus);
+        if (data.filters.tag !== "") params.set("tag", data.filters.tag);
         return params.size === 0 ? appRoutes.monitorings : `${appRoutes.monitorings}?${params}`;
+    }
+
+    function toggleSelected(id: string): void { selectedIds = selectedIds.includes(id) ? selectedIds.filter((selected) => selected !== id) : [...selectedIds, id]; }
+    function selectVisible(checked: boolean): void { selectedIds = checked ? [...new Set([...selectedIds, ...visibleMonitorings.map((item) => item.id)])] : selectedIds.filter((id) => !visibleMonitorings.some((item) => item.id === id)); }
+    async function runBulk(action: string): Promise<void> {
+        if (!selectedIds.length) return;
+        if (action === "delete" && !window.confirm(text("Delete the selected monitorings?"))) return;
+        bulkAction = action; bulkError = ""; bulkResults = [];
+        try {
+            const body: Record<string, unknown> = { monitoring_ids: selectedIds, action };
+            if (action === "set_tags") body.tag_ids = [];
+            const result = await requestFirstPartyApi<Array<{id:string;success:boolean;message?:string}>>("/api/monitorings/bulk", { method: "POST", body: JSON.stringify(body) });
+            bulkResults = result.data;
+            selectedIds = selectedIds.filter((id) => !result.data.find((item) => item.id === id)?.success);
+            await invalidateAll();
+        } catch (exception) { bulkError = exception instanceof FirstPartyApiError ? exception.message : text("Bulk action failed"); }
+        finally { bulkAction = ""; }
     }
 
     async function handleCreateSuccess(_monitoring: MonitoringMutationResult): Promise<void> {
@@ -189,7 +218,7 @@
                 <Button class={`min-h-8 rounded-full px-3 py-1.5 text-xs normal-case ${quickView === view ? "" : "border-wg-border bg-wg-surface-muted text-wg-text hover:bg-wg-surface"}`} variant={quickView === view ? "primary" : "secondary"} aria-pressed={quickView === view} type="button" onclick={() => (quickView = view as QuickView)}>{label}</Button>
             {/each}
         </div>
-        <form class="mt-5 grid gap-3 sm:max-w-md" method="GET"><FormField><FieldLabel for="monitoring-filter-search" class="sr-only">Search monitorings</FieldLabel><Input id="monitoring-filter-search" name="search" type="search" value={data.filters.search} placeholder="Search by name, target, port or keyword" /></FormField><input name="lifecycle_status" type="hidden" value={data.filters.lifecycleStatus} /></form>
+        <form class="mt-5 grid gap-3 sm:max-w-md" method="GET"><FormField><FieldLabel for="monitoring-filter-search" class="sr-only">Search monitorings</FieldLabel><Input id="monitoring-filter-search" name="search" type="search" value={data.filters.search} placeholder="Search by name, target, port or keyword" /></FormField><FieldLabel for="tag-filter">Tag</FieldLabel><Select id="tag-filter" name="tag" value={data.filters.tag} onchange={(event) => event.currentTarget.form?.requestSubmit()}><option value="">All tags</option>{#each tags as tag}<option value={tag.id}>{tag.name}</option>{/each}</Select><input name="lifecycle_status" type="hidden" value={data.filters.lifecycleStatus} /></form>
         <Card.Root variant="inset" class="mt-4 rounded-lg p-3.5">
             <Collapsible.Root>
                 <Collapsible.Trigger class="cursor-pointer text-sm font-bold">Advanced filters</Collapsible.Trigger>
@@ -222,10 +251,13 @@
                 {#if visibleMonitorings.length === 0}
                     <Empty.Root class="items-start gap-0 rounded-none border-0 p-6 text-left text-sm text-wg-text-muted md:p-6">No monitorings match the selected quick view and filters.</Empty.Root>
                 {:else}
+                    {#if selectedIds.length}<section class="mb-3 flex flex-wrap items-center gap-2 rounded-lg border border-wg-border bg-wg-surface p-3" aria-label={text("Bulk actions")}><span aria-live="polite" class="mr-2 text-sm font-medium">{selectedIds.length} {text("selected")}</span><Button type="button" disabled={bulkAction !== ""} onclick={() => runBulk("pause")}>{text("Pause")}</Button><Button type="button" disabled={bulkAction !== ""} onclick={() => runBulk("resume")}>{text("Resume")}</Button><Button type="button" disabled={bulkAction !== ""} onclick={() => runBulk("delete")}>{text("Delete")}</Button></section>{/if}
+                    {#if bulkError}<Alert variant="destructive" role="alert">{bulkError}</Alert>{/if}
+                    {#if bulkResults.length}<ul class="mb-3 text-sm" aria-live="polite">{#each bulkResults as result (result.id)}<li class={result.success ? "text-wg-text" : "text-wg-status-down-foreground"}>{monitorings.data.find((item) => item.id === result.id)?.name ?? result.id}: {result.success ? text("Succeeded") : result.message ?? text("Failed")}</li>{/each}</ul>{/if}
                     <DataTable caption="Monitorings">
-                        <Table.Header><Table.Row><Table.Head scope="col">Name</Table.Head><Table.Head scope="col">Target and last check</Table.Head><Table.Head scope="col">24-hour uptime</Table.Head><Table.Head scope="col">Response time</Table.Head><Table.Head scope="col">Status</Table.Head></Table.Row></Table.Header>
+                        <Table.Header><Table.Row><Table.Head scope="col"><input type="checkbox" aria-label={text("Select all monitorings on this page")} checked={visibleMonitorings.length > 0 && visibleMonitorings.every((item) => selectedIds.includes(item.id))} onchange={(event) => selectVisible(event.currentTarget.checked)} /></Table.Head><Table.Head scope="col">Name</Table.Head><Table.Head scope="col">Target and last check</Table.Head><Table.Head scope="col">24-hour uptime</Table.Head><Table.Head scope="col">Response time</Table.Head><Table.Head scope="col">Status</Table.Head></Table.Row></Table.Header>
                         <Table.Body>{#each visibleMonitorings as monitoring (monitoring.id)}<Table.Row class="transition-colors hover:bg-wg-surface-muted/50">
-                            <Table.Cell class="!p-0"><a class="block h-full px-4 py-3.5 text-wg-text no-underline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-wg-focus" href={`/monitorings/${monitoring.id}`} aria-label={`View ${monitoring.name}`}><div class="flex min-w-40 items-center gap-2"><Badge variant="dot" class={`size-2.5 ${statusTone(monitoring) === "healthy" ? "bg-emerald-500" : statusTone(monitoring) === "danger" ? "bg-red-500" : statusTone(monitoring) === "degraded" ? "bg-amber-500" : "bg-wg-text-muted"}`} aria-hidden="true" /><span class="truncate font-bold transition-colors hover:text-wg-accent">{monitoring.name}</span></div><div class="mt-2 flex flex-wrap items-center gap-2"><Badge variant="neutral" class="px-2 py-0.5">{monitoring.type ?? "Monitoring"}</Badge>{#if monitoring.groups.length > 0}<span class="max-w-36 truncate text-xs text-wg-text-muted" title={monitoring.groups.map((group) => group.name).join(", ")}>{monitoring.groups.map((group) => group.name).join(", ")}</span>{/if}</div></a></Table.Cell>
+                            <Table.Cell><input type="checkbox" aria-label={`${text("Select")} ${monitoring.name}`} checked={selectedIds.includes(monitoring.id)} onchange={() => toggleSelected(monitoring.id)} /></Table.Cell><Table.Cell class="!p-0"><a class="block h-full px-4 py-3.5 text-wg-text no-underline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-wg-focus" href={`/monitorings/${monitoring.id}`} aria-label={`View ${monitoring.name}`}><div class="flex min-w-40 items-center gap-2"><Badge variant="dot" class={`size-2.5 ${statusTone(monitoring) === "healthy" ? "bg-emerald-500" : statusTone(monitoring) === "danger" ? "bg-red-500" : statusTone(monitoring) === "degraded" ? "bg-amber-500" : "bg-wg-text-muted"}`} aria-hidden="true" /><span class="truncate font-bold transition-colors hover:text-wg-accent">{monitoring.name}</span></div><div class="mt-2 flex flex-wrap items-center gap-2"><Badge variant="neutral" class="px-2 py-0.5">{monitoring.type ?? "Monitoring"}</Badge>{#each monitoring.tags ?? [] as tag}<Badge variant="neutral" class="px-2 py-0.5">{tag.name}</Badge>{/each}{#if monitoring.groups.length > 0}<span class="max-w-36 truncate text-xs text-wg-text-muted" title={monitoring.groups.map((group) => group.name).join(", ")}>{monitoring.groups.map((group) => group.name).join(", ")}</span>{/if}</div></a></Table.Cell>
                             <Table.Cell class="!p-0"><a class="block h-full px-4 py-3.5 text-wg-text no-underline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-wg-focus" href={`/monitorings/${monitoring.id}`} aria-label={`View ${monitoring.name}`}><span class="block max-w-52 truncate text-sm" title={monitoring.target}>{monitoring.target}</span><p class="mt-1 text-xs text-wg-text-muted">{checkedAt(monitoring)}</p></a></Table.Cell>
                             <Table.Cell class="!p-0"><a class="block h-full px-4 py-3.5 text-wg-text no-underline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-wg-focus" href={`/monitorings/${monitoring.id}`} aria-label={`View ${monitoring.name} details`}><span class="text-sm font-medium tabular-nums">{uptimePercentage(monitoring)}</span><div class="mt-2 flex min-w-36 gap-0.5" aria-label={`24-hour availability for ${monitoring.name}`}>{#each heatmapPoints(monitoring) as point}<span class={`h-5 w-1.5 rounded-sm ${heatmapClass(point)}`} aria-hidden="true"></span>{/each}</div></a></Table.Cell>
                             <Table.Cell class="!p-0"><a class="block h-full px-4 py-3.5 text-wg-text no-underline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-wg-focus" href={`/monitorings/${monitoring.id}`} aria-label={`View ${monitoring.name} details`}><span class="whitespace-nowrap text-sm tabular-nums">{monitoring.latest_check?.response_time_ms === null || monitoring.latest_check === null ? "—" : `${formatNumber(Math.round(monitoring.latest_check.response_time_ms))} ms`}</span></a></Table.Cell>
