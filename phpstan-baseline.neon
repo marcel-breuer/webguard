@@ -445,12 +445,6 @@ parameters:
 			path: app/Services/MaintenanceOverviewService.php
 
 		-
-			message: '#^Method App\\Services\\McpMonitoringQueryService\:\:listAccessible\(\) should return array\{monitorings\: list\<array\{id\: string, name\: string, type\: string, status\: string\}\>, count\: int\} but returns array\{monitorings\: array\<int, array\{id\: string, name\: string, type\: string, status\: string\}\>, count\: int\<0, max\>\}\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Services/McpMonitoringQueryService.php
-
-		-
 			message: '#^Method App\\Services\\MonitoringAvailabilityService\:\:getUptimeDowntimesForRanges\(\) should return array\<string, App\\Data\\MonitoringAvailabilityPayload\> but returns array\<int, App\\Data\\MonitoringAvailabilityPayload\>\.$#'
 			identifier: return.type
 			count: 1

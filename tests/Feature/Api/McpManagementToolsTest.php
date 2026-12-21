@@ -53,6 +53,12 @@ class McpManagementToolsTest extends TestCase
         $this->assertNotContains('delete_monitoring', $names);
         $this->assertNotContains('post_incident_update', $names);
 
+        $overview = $this->callTool($token, $session, 'get_status_overview', []);
+        $overview->assertOk()
+            ->assertJsonStructure([
+                'result' => ['structuredContent' => ['data' => ['maintenance', 'on_call' => ['on_call_now']]]],
+            ]);
+
         $resources = $this->rpc($token, $session, 'resources/list')->json('result.resources.*.uri');
         $this->assertContains('webguard://monitorings', $resources);
         $this->assertContains('webguard://overview', $resources);

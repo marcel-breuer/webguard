@@ -44,6 +44,7 @@ class McpApiTest extends TestCase
         $owner = User::factory()->create();
         $otherUser = User::factory()->create();
         $visible = Monitoring::factory()->for($owner)->create(['name' => 'Visible monitor']);
+        $nextVisible = Monitoring::factory()->for($owner)->create(['name' => 'Visible monitor 2']);
         Monitoring::factory()->for($otherUser)->create(['name' => 'Private monitor']);
         $token = $owner->createToken(
             ApiKeyService::storedName('Analytics'),
@@ -91,16 +92,29 @@ class McpApiTest extends TestCase
             'method' => 'tools/call',
             'params' => [
                 'name' => 'list_monitorings',
-                'arguments' => ['limit' => 100],
+                'arguments' => ['limit' => 1],
             ],
         ], $token, [
             'Mcp-Session-Id' => $sessionId,
             'Mcp-Protocol-Version' => '2025-11-25',
         ])->assertOk();
 
+        $cursor = $result->json('result.structuredContent.next_cursor');
         $result->assertJsonPath('result.structuredContent.count', 1)
+            ->assertJsonPath('result.structuredContent.truncated', true)
             ->assertJsonPath('result.structuredContent.monitorings.0.id', (string) $visible->getKey())
             ->assertJsonMissing(['name' => 'Private monitor']);
+
+        $nextPage = $this->postMcp([
+            'jsonrpc' => '2.0', 'id' => 5, 'method' => 'tools/call',
+            'params' => ['name' => 'list_monitorings', 'arguments' => ['limit' => 1, 'cursor' => $cursor]],
+        ], $token, [
+            'Mcp-Session-Id' => $sessionId,
+            'Mcp-Protocol-Version' => '2025-11-25',
+        ])->assertOk();
+        $nextPage->assertJsonPath('result.structuredContent.monitorings.0.id', (string) $nextVisible->getKey())
+            ->assertJsonPath('result.structuredContent.truncated', false)
+            ->assertJsonPath('result.structuredContent.next_cursor', null);
 
         $analytics = $this->postMcp([
             'jsonrpc' => '2.0',

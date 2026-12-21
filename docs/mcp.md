@@ -6,6 +6,11 @@ and agents can monitor and operate WebGuard on a user's behalf. It is a thin lay
 so validation, ownership checks, role checks, package limits, and rate limits are exactly those of the
 UI and the REST API. The MCP layer adds no business logic and no privilege of its own.
 
+List tools accept an opaque `cursor` and return `next_cursor` when more results are available. Responses
+are capped at 16 KiB; when the cap removes list entries, `truncated` is true. Continue with the returned
+cursor to retrieve later pages. Entries removed by the cap are not repeated by `next_cursor`; use a smaller
+`per_page` or `limit` when `truncated` is true.
+
 Incident acknowledgement is available through the `acknowledge_incident` write tool. Signed, recipient-specific confirmation links remain part of the web alert flow.
 
 - Endpoint: `POST <APP_URL>/api/mcp` (MCP Streamable HTTP transport).
@@ -127,10 +132,10 @@ REST response body. Errors are tool errors (`isError: true`) with a short messag
 
 | Tool | Inputs | Description |
 | --- | --- | --- |
-| `list_monitorings` | `limit`? | Visible monitoring IDs, names, types, and statuses. Targets and credentials are omitted. |
+| `list_monitorings` | `limit`?, `cursor`? | Visible monitoring IDs, names, types, and statuses. Targets and credentials are omitted. |
 | `get_monitoring_analytics` | `monitoring_id`, `days`? | Analytics payload (uptime, response times, incidents) for 1 to 365 days. |
-| `list_open_incidents` | `limit`? | Open incidents with ranked probable-cause diagnoses. |
-| `list_incidents` | `state`?, `monitoring_id`?, `from`?, `to`?, `page`?, `per_page`? | Paginated incidents with diagnosis summaries. State defaults to `open`; page size defaults to 20 and is capped at 100. Dates use `YYYY-MM-DD`. |
+| `list_open_incidents` | `limit`?, `cursor`? | Open incidents with ranked probable-cause diagnoses. |
+| `list_incidents` | `state`?, `monitoring_id`?, `from`?, `to`?, `cursor`?, `per_page`? | Paginated incidents with diagnosis summaries. State defaults to `open`; page size defaults to 20 and is capped at 100. Dates use `YYYY-MM-DD`. |
 | `diagnose_incident` | `incident_id`, `recompute`? | Root-cause diagnosis for one incident. `recompute` refreshes the stored diagnosis. |
 
 ### Read tools (`management:read`)
@@ -139,25 +144,25 @@ REST response body. Errors are tool errors (`isError: true`) with a short messag
 | --- | --- | --- |
 | `get_dashboard` | none | Summarise the monitoring dashboard of the authenticated user: counts per status and recent activity. |
 | `get_status_overview` | none | Compact dashboard overview. |
-| `get_monitoring_checks` | `monitoring_id`, `limit`?, `offset`?, `days`? | Recent check history, without response bodies. |
-| `list_incidents` | none | List currently open incidents visible to the user with diagnosis summaries. |
+| `get_monitoring_checks` | `monitoring_id`, `limit`?, `cursor`?, `days`? | Recent check history, without response bodies. |
+| `list_incidents` | `state`?, `monitoring_id`?, `from`?, `to`?, `cursor`?, `per_page`? | List incidents visible to the user with diagnosis summaries. |
 | `get_monitoring` | `monitoring_id` | Return the configuration and current state of one monitoring the user can see. Secrets such as heartbeat tokens are redacted. |
 | `search_monitorings` | `search` | Search monitorings by name or target with pagination. The search term must have at least two characters. |
 | `get_monitoring_notification_preferences` | `monitoring_id` | Return which of the user's notification channels fire for one monitoring. |
 | `list_monitoring_groups` | none | List the user's monitoring groups. |
 | `get_monitoring_group` | `group_id` | Return one monitoring group with its monitorings. |
-| `list_status_pages` | `page`?, `per_page`? | List the status pages the user can manage, with publication state. |
+| `list_status_pages` | `cursor`?, `per_page`? | List the status pages the user can manage, with publication state. |
 | `get_status_page` | `status_page_id` | Return one status page with its components and publication settings. |
-| `list_status_page_incidents` | `status_page_id`, `page`?, `per_page`? | List incidents that affect a status page, newest first. |
+| `list_status_page_incidents` | `status_page_id`, `cursor`?, `per_page`? | List incidents that affect a status page, newest first. |
 | `get_status_page_incident` | `status_page_id`, `incident_id` | Return one incident of a status page with updates, review, follow-ups and timeline. |
-| `list_one_off_maintenance` | `page`?, `per_page`? | List scheduled and running one-off maintenance windows. |
-| `list_recurring_maintenance` | `page`?, `per_page`? | List recurring maintenance windows. |
+| `list_one_off_maintenance` | `cursor`?, `per_page`? | List scheduled and running one-off maintenance windows. |
+| `list_recurring_maintenance` | `cursor`?, `per_page`? | List recurring maintenance windows. |
 | `list_teams` | none | List the teams the user belongs to with their role. |
 | `get_team` | `team_id` | Return one team with members and pending invitations. |
 | `who_is_on_call` | `team_id`, `schedule_id` | Return the current on-call person for a schedule in a team you belong to. |
 | `list_escalations` | `team_id` | List the team's escalation policies and steps. |
 | `get_notification_settings` | none | Return which notification channels are enabled and the digest settings. Webhook URLs and bot credentials are never returned; configure them in the WebGuard UI. |
-| `list_notifications` | `page`?, `per_page`? | List the in-app notification inbox of the user. |
+| `list_notifications` | `cursor`?, `per_page`? | List the in-app notification inbox of the user. |
 | `get_incident_analytics` | `days`? | Aggregate incident statistics (by type, severity, recurrence, recovery time). Optional filters are passed through to the API. |
 
 ### Write tools (`management:write`)

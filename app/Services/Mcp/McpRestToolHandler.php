@@ -28,6 +28,26 @@ final readonly class McpRestToolHandler implements ToolHandlerInterface
      */
     public function execute(array $arguments, ClientGateway $gateway): mixed
     {
+        $hasCursor = array_key_exists('cursor', $arguments);
+        $page = 0;
+        if ($hasCursor) {
+            $decodedCursor = base64_decode((string) $arguments['cursor'], true);
+            if ($decodedCursor === false || filter_var($decodedCursor, FILTER_VALIDATE_INT) === false || (int) $decodedCursor < 1) {
+                throw new \Mcp\Server\Exception\ToolCallException('The cursor is invalid.');
+            }
+            $page = (int) $decodedCursor;
+            unset($arguments['cursor']);
+        }
+        $isCheckHistory = ($this->definition['name'] ?? null) === 'get_monitoring_checks';
+        if ($hasCursor && $isCheckHistory) {
+            $arguments['offset'] = $page;
+        }
+        $schema = $this->definition['schema'];
+        $isPagedList = array_key_exists('page', $schema) && array_key_exists('per_page', $schema);
+        if ($hasCursor && $isPagedList) {
+            $arguments['page'] = max(1, $page);
+        }
+
         $toolName = $this->definition['name'] ?? null;
         if (in_array($toolName, ['update_monitoring', 'pause_monitoring', 'resume_monitoring'], true)) {
             if (array_key_exists('type', $arguments)) {
@@ -86,7 +106,7 @@ final readonly class McpRestToolHandler implements ToolHandlerInterface
             unset($arguments['idempotency_key']);
         }
 
-        return $this->bridge->call(
+        $result = $this->bridge->call(
             $this->request,
             (string) $this->definition['method'],
             (string) $this->definition['route'],
@@ -94,5 +114,24 @@ final readonly class McpRestToolHandler implements ToolHandlerInterface
             $arguments,
             $headers,
         );
+
+        if ($isCheckHistory) {
+            $hasMore = (bool) ($result['has_more'] ?? false);
+            $result['truncated'] = $hasMore || ($result['truncated'] ?? false) === true;
+            $result['next_cursor'] = $hasMore ? base64_encode((string) ($result['next_offset'] ?? 0)) : null;
+
+            return $result;
+        }
+
+        if (! $isPagedList) {
+            return $result;
+        }
+
+        $currentPage = (int) ($result['meta']['current_page'] ?? $arguments['page'] ?? 1);
+        $lastPage = (int) ($result['meta']['last_page'] ?? $currentPage);
+        $result['next_cursor'] = $currentPage < $lastPage ? base64_encode((string) ($currentPage + 1)) : null;
+        $result['truncated'] = $currentPage < $lastPage || ($result['truncated'] ?? false) === true;
+
+        return $result;
     }
 }
