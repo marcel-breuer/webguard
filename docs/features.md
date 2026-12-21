@@ -28,6 +28,7 @@ WebGuard helps teams observe public websites, operational tasks, certificates, d
 - **Monitoring as code:** validate, plan, apply, and export monitoring configuration from versioned files. See [Monitoring as code](monitoring-as-code.md).
 - **Team collaboration:** create teams, invite registered or new users by email, assign admin/member roles, and share team-owned monitorings with read-only members.
 - **SLA reporting:** set a monthly uptime target for a monitoring group, download its previous calendar month's CSV report, and optionally email the report to the verified group owner on the first of each month. Unknown monitoring time is excluded from the measured uptime denominator; planned maintenance is excluded from reported totals.
+- **Monitoring tags and bulk API actions:** assign owner or team scoped tags to monitorings, combine tag filters with list filters, and pause, resume, tag, group, schedule maintenance, or delete multiple monitorings with per-item results and authorization checks.
 - **Admin panel:** manage users, subscription packages, and API usage logs.
 - **REST API:** everything the management UI can do is available through a token-authenticated REST API with scoped `management:read` / `management:write` keys, rate limiting, and a checked-in OpenAPI contract. See the [REST API guide](api/rest-api.md).
 - **Prometheus and Grafana:** pull account-scoped monitoring metrics using a `management:read` token. See the [Prometheus and Grafana guide](integrations/prometheus-grafana.md).
