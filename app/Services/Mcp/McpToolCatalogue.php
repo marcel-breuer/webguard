@@ -60,6 +60,10 @@ final class McpToolCatalogue
             self::read('get_incident_analytics', 'Get incident analytics', 'Aggregate incident statistics (by type, severity, recurrence, recovery time). Optional filters are passed through to the API.', 'app.incidents.analytics', schema: [
                 'days' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 365],
             ]),
+            self::read('export_monitoring_config', 'Export monitoring configuration', 'Export the authenticated user\'s or an administered team\'s monitoring configuration. Secrets are omitted.', 'app.config.export', schema: [
+                'team_id' => ['type' => 'string', 'minLength' => 1],
+            ]),
+            self::read('plan_monitoring_config', 'Plan monitoring configuration', 'Preview configuration changes and return the proposed diff without applying it.', 'app.config.plan', schema: [], method: 'POST', additional: true),
             self::read('list_incidents', 'List incidents', 'List incidents visible to the authenticated user with status, monitoring, severity and a short diagnosis summary. Filter by state (open, resolved or all), monitoring_id and date range. Results are paginated.', 'app.incidents.index', schema: [
                 'state' => ['type' => 'string', 'enum' => ['open', 'resolved', 'all'], 'default' => 'open'],
                 'monitoring_id' => $monitoringId,
@@ -76,6 +80,9 @@ final class McpToolCatalogue
                 'preferred_locations' => ['type' => 'array', 'items' => ['type' => 'string'], 'minItems' => 1],
                 'team_id' => ['type' => ['string', 'null'], 'description' => 'Create the monitoring for a team the user administers.'],
             ], required: ['name', 'type', 'status', 'preferred_location', 'preferred_locations'], additional: true),
+            self::write('apply_monitoring_config', 'Apply monitoring configuration', 'Apply a previously reviewed monitoring configuration plan. Use the same idempotency_key when retrying.', 'POST', 'app.config.apply', schema: [
+                'idempotency_key' => self::idempotencyKeyProperty(),
+            ], idempotencyKey: true, additional: true),
             self::write('update_monitoring', 'Update monitoring', 'Update only the fields supplied. Omitted fields and redacted secrets keep their current values. Monitoring type cannot be changed.', 'PATCH', 'app.monitorings.update', ['monitoring' => 'monitoring_id'], [
                 'monitoring_id' => $monitoringId,
                 'name' => ['type' => 'string', 'maxLength' => 255],
@@ -208,19 +215,19 @@ final class McpToolCatalogue
      * @param  list<string>  $required
      * @return array<string, mixed>
      */
-    private static function read(string $name, string $title, string $description, string $route, array $path = [], array $schema = [], array $required = [], string $access = 'read'): array
+    private static function read(string $name, string $title, string $description, string $route, array $path = [], array $schema = [], array $required = [], string $access = 'read', string $method = 'GET', bool $additional = false): array
     {
         return [
             'name' => $name,
             'title' => $title,
             'description' => $description,
             'access' => $access,
-            'method' => 'GET',
+            'method' => $method,
             'route' => $route,
             'path' => $path,
             'schema' => $schema,
             'required' => $required,
-            'additional' => false,
+            'additional' => $additional,
             'destructive' => false,
             'idempotent' => true,
             'openWorld' => false,
