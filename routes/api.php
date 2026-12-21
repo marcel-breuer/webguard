@@ -74,7 +74,7 @@ Route::post('/v1/server-health/monitorings/{monitoring}', BearerServerHealthRepo
     ->name('server-health.bearer.legacy.store');
 
 Route::any('/mcp', McpController::class)
-    ->middleware(['auth:sanctum', 'mcp.read', 'throttle:60,1'])
+    ->middleware([\App\Http\Middleware\AuthenticateMcpRequest::class, 'mcp.read', 'throttle:60,1'])
     ->name('mcp');
 
 Route::group(['prefix' => 'api-keys', 'as' => 'api-keys.', 'middleware' => ['auth:sanctum', 'api-key.manage']], function (): void {

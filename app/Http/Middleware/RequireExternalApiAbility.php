@@ -19,6 +19,8 @@ class RequireExternalApiAbility
     {
         $token = $request->user()?->currentAccessToken();
 
+        abort_if($token instanceof \App\Models\PersonalAccessToken && str_starts_with((string) $token->name, 'oauth:'), 403);
+
         if (! $token instanceof PersonalAccessToken) {
             return $next($request);
         }

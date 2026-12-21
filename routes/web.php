@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Http\Controllers\HeartbeatPingController;
 use App\Http\Controllers\IncidentAcknowledgementController;
 use App\Http\Controllers\LegacyPublicStatusPageController;
+use App\Http\Controllers\Api\OAuthController;
 use App\Http\Controllers\OnCallCalendarController;
 use App\Http\Controllers\PublicCrawlerPolicyController;
 use App\Http\Controllers\PublicStatusSubscriptionController;
@@ -16,6 +17,10 @@ use App\Support\PublicStatusResourceResolver;
 use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/login')->name('home');
+Route::get('/.well-known/oauth-protected-resource', [OAuthController::class, 'protectedResource'])->name('oauth.protected-resource');
+Route::get('/.well-known/oauth-authorization-server', [OAuthController::class, 'metadata'])->name('oauth.metadata');
+Route::post('/oauth/register', [OAuthController::class, 'register'])->middleware('throttle:10,1')->name('oauth.register');
+
 Route::get('/robots.txt', [PublicCrawlerPolicyController::class, 'robots'])->name('public.robots');
 Route::get('/sitemap.xml', [PublicCrawlerPolicyController::class, 'sitemap'])->name('public.sitemap');
 Route::match(['get', 'post'], '/heartbeat/{token}', HeartbeatPingController::class)->name('monitorings.heartbeat.ping');
