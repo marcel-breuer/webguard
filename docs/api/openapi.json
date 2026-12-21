@@ -41,6 +41,9 @@
             "name": "monitoring-groups"
         },
         {
+            "name": "monitoring-imports"
+        },
+        {
             "name": "monitoring-tags"
         },
         {
@@ -2308,6 +2311,120 @@
                         }
                     }
                 ],
+                "responses": {
+                    "2XX": {
+                        "description": "Successful response.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthorized"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationFailed"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/TooManyRequests"
+                    }
+                }
+            }
+        },
+        "/api/monitoring-imports/confirm": {
+            "post": {
+                "operationId": "app.monitoring-imports.confirm",
+                "summary": "Monitoring imports confirm",
+                "tags": [
+                    "monitoring-imports"
+                ],
+                "x-required-ability": "management:write",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "run_key": {
+                                        "type": "string"
+                                    }
+                                },
+                                "required": [
+                                    "run_key"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "2XX": {
+                        "description": "Successful response.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthorized"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationFailed"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/TooManyRequests"
+                    }
+                }
+            }
+        },
+        "/api/monitoring-imports/preview": {
+            "post": {
+                "operationId": "app.monitoring-imports.preview",
+                "summary": "Monitoring imports preview",
+                "tags": [
+                    "monitoring-imports"
+                ],
+                "x-required-ability": "management:read",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "file": {
+                                        "type": "string"
+                                    },
+                                    "provider": {
+                                        "type": "string"
+                                    }
+                                },
+                                "required": [
+                                    "file",
+                                    "provider"
+                                ]
+                            }
+                        }
+                    }
+                },
                 "responses": {
                     "2XX": {
                         "description": "Successful response.",

@@ -12,6 +12,7 @@ use App\Http\Controllers\Api\McpController;
 use App\Http\Controllers\Api\Mobile\MobileAuthController;
 use App\Http\Controllers\Api\Monitoring\MonitoringAvailabilityController;
 use App\Http\Controllers\Api\Monitoring\PublicMonitoringBadgeController;
+use App\Http\Controllers\Api\MonitoringImportController;
 use App\Http\Controllers\Api\PublicStatusPayloadController;
 use App\Http\Controllers\Api\PublicStatusSubscriptionController;
 use App\Http\Controllers\Api\ServerHealthReportController;
@@ -93,6 +94,8 @@ Route::group(['prefix' => 'mobile', 'as' => 'mobile.', 'middleware' => ['auth:sa
 });
 
 Route::group(['as' => 'app.', 'middleware' => ['auth:sanctum', TrackApiUsage::class, RequireExternalApiAbility::class]], function (): void {
+    Route::post('/monitoring-imports/preview', [MonitoringImportController::class, 'preview'])->middleware('throttle:10,1')->name('monitoring-imports.preview');
+    Route::post('/monitoring-imports/confirm', [MonitoringImportController::class, 'confirm'])->middleware('throttle:10,1')->name('monitoring-imports.confirm');
     Route::get('/teams/{team}/on-call-schedules', [OnCallScheduleController::class, 'index'])->name('teams.on-call-schedules.index');
     Route::post('/teams/{team}/on-call-schedules', [OnCallScheduleController::class, 'store'])->name('teams.on-call-schedules.store');
     Route::get('/teams/{team}/on-call-schedules/{schedule}', [OnCallScheduleController::class, 'show'])->name('teams.on-call-schedules.show');

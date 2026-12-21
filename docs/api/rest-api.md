@@ -135,6 +135,8 @@ A validation error:
 The config endpoints validate, plan, apply, and export versioned monitoring files. See
 [Monitoring as code](../monitoring-as-code.md) for the document format and CLI workflow.
 
+`POST /api/monitoring-imports/preview` accepts a `provider` (`uptimerobot` or `betterstack`) and a JSON or CSV `file` up to 1 MiB. It returns a short-lived `run_key`, the monitoring-as-code plan, and unsupported items with reasons. `POST /api/monitoring-imports/confirm` accepts that `run_key` and applies the preview. Preview requires `management:read`; confirmation requires `management:write`. Confirmation results are retained for 24 hours so retries do not duplicate monitorings.
+
 ## Endpoint reference
 
 Each operation below is part of `openapi.json`, which also lists path and query parameters, request

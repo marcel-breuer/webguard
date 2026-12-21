@@ -26,6 +26,7 @@ WebGuard helps teams observe public websites, operational tasks, certificates, d
 - **Real-time dashboard:** visualize monitoring data with statistics and charts.
 - **Monitoring management:** create and edit monitorings through structured forms, assign them to monitoring groups, and manage ownership with team-admin controls.
 - **Monitoring as code:** validate, plan, apply, and export monitoring configuration from versioned files. See [Monitoring as code](monitoring-as-code.md).
+- **Monitoring import:** preview UptimeRobot and Better Stack JSON or CSV exports, review supported and unsupported items, then confirm creation through the monitoring-as-code validation and apply path.
 - **Team collaboration:** create teams, invite registered or new users by email, assign admin/member roles, and share team-owned monitorings with read-only members.
 - **SLA reporting:** set a monthly uptime target for a monitoring group, download its previous calendar month's CSV report, and optionally email the report to the verified group owner on the first of each month. Unknown monitoring time is excluded from the measured uptime denominator; planned maintenance is excluded from reported totals.
 - **Monitoring tags and bulk API actions:** assign owner or team scoped tags to monitorings, combine tag filters with list filters, and pause, resume, tag, group, schedule maintenance, or delete multiple monitorings with per-item results and authorization checks.
