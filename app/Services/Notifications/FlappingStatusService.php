@@ -19,7 +19,8 @@ final class FlappingStatusService
 
         if ($monitoring->is_flapping) {
             $monitoring->forceFill([
-                'flapping_stable_since' => $identifier === 'up' ? ($monitoring->flapping_stable_since ?? now()) : null,
+                'flapping_stable_since' => now(),
+                'flapping_stable_status' => in_array($identifier, ['up', 'down'], true) ? $identifier : $monitoring->flapping_stable_status,
             ])->save();
             $notification->update(['sent' => true]);
 
@@ -53,7 +54,8 @@ final class FlappingStatusService
             }
             $monitoring->forceFill([
                 'is_flapping' => true,
-                'flapping_stable_since' => $identifier === 'up' ? now() : null,
+                'flapping_stable_since' => now(),
+                'flapping_stable_status' => $identifier,
             ])->save();
             $notification->forceFill([
                 'message' => 'FLAPPING',

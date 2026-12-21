@@ -52,18 +52,23 @@ class FlappingStatusTest extends TestCase
     {
         Carbon::setTestNow('2026-12-21 12:10:00 UTC');
         Package::factory()->create();
-        $monitoring = Monitoring::factory()->create(['is_flapping' => true]);
+        $monitoring = Monitoring::factory()->create([
+            'is_flapping' => true,
+            'flapping_stable_since' => now()->subMinutes(2),
+            'flapping_stable_status' => 'up',
+        ]);
         $notification = MonitoringNotification::query()->create([
             'monitoring_id' => $monitoring->id,
             'type' => NotificationType::STATUS_CHANGE,
-            'message' => 'UP',
+            'message' => 'DOWN',
             'metadata' => [],
             'read' => false,
             'sent' => false,
         ]);
 
-        self::assertSame('suppressed', resolve(FlappingStatusService::class)->process($monitoring, $notification, 'up'));
+        self::assertSame('suppressed', resolve(FlappingStatusService::class)->process($monitoring, $notification, 'down'));
         self::assertTrue($monitoring->fresh()->flapping_stable_since->equalTo(now()));
+        self::assertSame('down', $monitoring->fresh()->flapping_stable_status);
         self::assertTrue($notification->fresh()->sent);
 
         Carbon::setTestNow();
@@ -86,6 +91,23 @@ class FlappingStatusTest extends TestCase
             'message' => 'UP',
             'metadata->flapping_recovery' => true,
         ]);
+        Carbon::setTestNow();
+    }
+
+    public function test_a_stable_down_state_queues_one_down_alert_after_flapping(): void
+    {
+        Carbon::setTestNow('2026-12-21 12:10:00 UTC');
+        Package::factory()->create();
+        $monitoring = Monitoring::factory()->create([
+            'is_flapping' => true,
+            'flapping_stable_since' => now()->subMinutes(6),
+            'flapping_stable_status' => 'down',
+        ]);
+
+        $this->artisan('notifications:dispatch-status-changes')->assertSuccessful();
+
+        self::assertFalse($monitoring->fresh()->is_flapping);
+        self::assertSame(1, MonitoringNotification::query()->where('monitoring_id', $monitoring->id)->where('message', 'DOWN')->count());
         Carbon::setTestNow();
     }
 }

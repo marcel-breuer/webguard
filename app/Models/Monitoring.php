@@ -64,6 +64,7 @@ use Spatie\Activitylog\Support\LogOptions;
     'incident_repeat_interval_minutes',
     'is_flapping',
     'flapping_stable_since',
+    'flapping_stable_status',
     'response_time_threshold_ms',
     'response_time_confirmation_threshold',
     'response_time_degradation_percent',

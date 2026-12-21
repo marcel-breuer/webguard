@@ -244,12 +244,13 @@ class DispatchStatusChangeNotificationsCommand extends Command
                             return;
                         }
 
-                        $locked->forceFill(['is_flapping' => false, 'flapping_stable_since' => null])->save();
+                        $stableStatus = $locked->flapping_stable_status === 'down' ? 'DOWN' : 'UP';
+                        $locked->forceFill(['is_flapping' => false, 'flapping_stable_since' => null, 'flapping_stable_status' => null])->save();
                         MonitoringNotification::query()->create([
                             'monitoring_id' => $locked->id,
                             'type' => NotificationType::STATUS_CHANGE,
-                            'message' => 'UP',
-                            'metadata' => ['flapping_recovery' => true],
+                            'message' => $stableStatus,
+                            'metadata' => ['flapping_recovery' => true, 'stable_status' => mb_strtolower($stableStatus)],
                             'read' => false,
                             'sent' => false,
                         ]);
