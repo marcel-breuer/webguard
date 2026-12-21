@@ -249,7 +249,8 @@ If a command cannot be executed, agents MUST state why.
 
 - Use GitHub tools (MCP or `gh`) for issues, pull requests, reviews, and labels. Use local `git` for working-tree and branch operations.
 - Record concrete current or future work as a GitHub issue before implementation. Implementation pull requests MUST reference the relevant issue and SHOULD use a closing keyword such as `Closes #123` when merging the pull request completes that issue.
-- For every substantial product, API, or user-facing capability change, a tracking issue MUST be opened in `marcel-breuer/webguard-landingpage` before implementation so its pages and feature copy can be updated. Routine fixes, refactors, and dependency-only changes do not qualify.
+- For every new feature and every user-facing, API, or MCP change, a tracking issue MUST be opened in `marcel-breuer/webguard-landingpage` before implementation, so its pages and feature copy are updated and the change is always logged there. Group related issues into one landing page issue and link the core issues. Update the landing page copy only after the change has shipped. Routine fixes, refactors, and dependency-only changes with no user-visible effect do not qualify.
+- Check the repositories that depend on or mirror this one for every such change: `webguard-instance` (instance API contract and check payloads), `webguard-app` (external API and mobile behavior), `webguard-server-agent` (server health report API), and `portfolio` (project representation). Open a scoped issue in each affected repository before implementation, or note in the core issue that no change is needed. Do not silently assume sibling repositories are current.
 - Keep changes limited to the task.
 - Do not perform unrelated refactors or formatting of untouched files.
 - Do not overwrite local changes you did not make.
