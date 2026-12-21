@@ -34,7 +34,8 @@ class MonitoringManagementController extends Controller
         $validated = $internalUiMonitoringRequest->validated();
         $teamId = $validated['team_id'] ?? null;
         $groupIds = $validated['group_ids'] ?? [];
-        unset($validated['group_ids'], $validated['team_id']);
+        $tagIds = $validated['tag_ids'] ?? [];
+        unset($validated['group_ids'], $validated['team_id'], $validated['tag_ids']);
 
         if ($teamId !== null && $groupIds !== []) {
             throw ValidationException::withMessages([
@@ -42,7 +43,7 @@ class MonitoringManagementController extends Controller
             ]);
         }
 
-        $monitoring = DB::transaction(function () use ($teamId, $monitoringGroupAssignmentService, $groupIds, $user, $validated): Monitoring {
+        $monitoring = DB::transaction(function () use ($teamId, $monitoringGroupAssignmentService, $groupIds, $tagIds, $user, $validated): Monitoring {
             $payload = MonitoringPayload::prepareStore($validated);
 
             if ($teamId !== null) {
@@ -50,11 +51,14 @@ class MonitoringManagementController extends Controller
                 $payload['team_id'] = $teamId;
                 $payload['created_by_user_id'] = $user->id;
 
-                return Monitoring::query()->create($payload);
+                $monitoring = Monitoring::query()->create($payload);
+                $monitoring->tags()->sync($tagIds);
+                return $monitoring;
             }
 
             $monitoring = $user->monitorings()->create($payload);
             $monitoringGroupAssignmentService->syncGroupsForPrivateMonitoring($monitoring, $user, $groupIds);
+            $monitoring->tags()->sync($tagIds);
 
             return $monitoring;
         });
@@ -71,8 +75,10 @@ class MonitoringManagementController extends Controller
 
         $validated = $internalUiMonitoringRequest->validated();
         $hasGroupIds = array_key_exists('group_ids', $validated);
+        $hasTagIds = array_key_exists('tag_ids', $validated);
+        $tagIds = $validated['tag_ids'] ?? [];
         $groupIds = $validated['group_ids'] ?? [];
-        unset($validated['group_ids'], $validated['team_id']);
+        unset($validated['group_ids'], $validated['team_id'], $validated['tag_ids']);
 
         if (in_array($monitoring->type, [MonitoringType::HTTP, MonitoringType::KEYWORD], true)) {
             $validated['http_headers'] = $monitoring->http_headers ?? [];
@@ -89,12 +95,13 @@ class MonitoringManagementController extends Controller
 
         $payload = MonitoringPayload::prepareUpdate($validated, $monitoring);
 
-        DB::transaction(function () use ($monitoringGroupAssignmentService, $groupIds, $hasGroupIds, $monitoring, $payload, $user): void {
+        DB::transaction(function () use ($monitoringGroupAssignmentService, $groupIds, $hasGroupIds, $hasTagIds, $tagIds, $monitoring, $payload, $user): void {
             $monitoring->update($payload);
 
             if ($hasGroupIds) {
                 $monitoringGroupAssignmentService->syncGroupsForPrivateMonitoring($monitoring, $user, $groupIds);
             }
+            if ($hasTagIds) $monitoring->tags()->sync($tagIds);
         });
 
         return response()->json(['data' => $this->successPayload($monitoring->refresh(), $user)]);

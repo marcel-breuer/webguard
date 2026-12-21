@@ -14,6 +14,11 @@ class InternalUiMonitoringRequest extends MonitoringRequest
     {
         return [
             ...parent::rules(),
+            'tag_ids' => ['sometimes', 'array', 'max:20'],
+            'tag_ids.*' => ['required', 'string', 'ulid', Rule::exists('monitoring_tags', 'id')->where(function ($query): void {
+                $teamId = $this->input('team_id') ?? ($this->route('monitoring') instanceof Monitoring ? $this->route('monitoring')->team_id : null);
+                $teamId === null ? $query->where('user_id', $this->user()?->id)->whereNull('team_id') : $query->where('team_id', $teamId);
+            })],
             'incident_repeat_interval_minutes' => ['nullable', 'integer', 'between:0,10080'],
             'escalation_policy_id' => [
                 'nullable',
