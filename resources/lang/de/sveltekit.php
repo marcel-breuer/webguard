@@ -780,6 +780,8 @@ return [
         'Start time' => 'Startzeit',
         'End time' => 'Endzeit',
         'Channels (leave all unchecked for every channel)' => 'Kanäle (alle nicht markieren, um alle Kanäle einzuschließen)',
+        'Flapping detected' => 'Instabiler Status erkannt',
+        'Repeated status alerts are grouped until this monitoring remains stable.' => 'Wiederholte Statusmeldungen werden zusammengefasst, bis diese Überwachung stabil bleibt.',
         'Critical incidents and escalation alerts always bypass quiet hours. Deferred alerts are delivered after the schedule ends.' => 'Kritische Incidents und Eskalationsmeldungen umgehen Ruhezeiten immer. Zurückgestellte Meldungen werden nach Ende des Zeitplans zugestellt.',
         'Verify a phone number before enabling SMS or voice alerts.' => 'Bestätigen Sie eine Telefonnummer, bevor Sie SMS- oder Sprachnachrichten aktivieren.',
         'Verified number ending in' => 'Bestätigte Nummer mit der Endung',

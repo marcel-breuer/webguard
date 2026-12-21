@@ -14,6 +14,8 @@ export interface DashboardService {
     group: string;
     status: string;
     open_incident: boolean;
+    is_flapping: boolean;
+    flapping_stable_since: string | null;
     last_checked_at: string | null;
     response_time_ms: number | null;
 }
