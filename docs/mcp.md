@@ -137,6 +137,9 @@ REST response body. Errors are tool errors (`isError: true`) with a short messag
 | Tool | Inputs (`?` optional) | Description |
 | --- | --- | --- |
 | `get_dashboard` | none | Summarise the monitoring dashboard of the authenticated user: counts per status and recent activity. |
+| `get_status_overview` | none | Compact dashboard overview. |
+| `get_monitoring_checks` | `monitoring_id`, `limit`?, `offset`?, `days`? | Recent check history, without response bodies. |
+| `list_incidents` | none | List currently open incidents visible to the user with diagnosis summaries. |
 | `get_monitoring` | `monitoring_id` | Return the configuration and current state of one monitoring the user can see. Secrets such as heartbeat tokens are redacted. |
 | `search_monitorings` | `search` | Search monitorings by name or target with pagination. The search term must have at least two characters. |
 | `get_monitoring_notification_preferences` | `monitoring_id` | Return which of the user's notification channels fire for one monitoring. |
@@ -163,7 +166,9 @@ All of these change data. Destructive tools cannot be undone.
 | Tool | Inputs (`?` optional) | Description |
 | --- | --- | --- |
 | `create_monitoring` | `name`, `type`, `target`?, `status`, `preferred_location`, `preferred_locations`, `team_id`? | Create a monitoring. Required: name, type (http, ping, keyword, port, heartbeat, server_health, domain_expiration, dns_record), status (active or paused), preferred_location and preferred_locations (location codes), plus the fields of the chosen type such as target. Package limits and validation apply. |
-| `update_monitoring` | `monitoring_id`, `name`, `type`, `status`, `preferred_location`, `preferred_locations` | Replace the configuration of a monitoring. The API requires the complete definition (name, type, status, locations and the fields of its type), so call get_monitoring first and send the full object with your changes. Set status to paused or active to pause or resume checks. |
+| `update_monitoring` | `monitoring_id`, any supported monitoring fields (partial) | Update only supplied fields. Omitted values, including redacted secrets, are retained. The type cannot be changed. |
+| `pause_monitoring` | `monitoring_id` | Pause checks using the existing monitoring update authorization. |
+| `resume_monitoring` | `monitoring_id` | Resume checks using the existing monitoring update authorization. |
 | `delete_monitoring` | `monitoring_id` | Delete a monitoring (soft delete). Checks stop immediately. **Destructive.** |
 | `reset_monitoring_results` | `monitoring_id` | Permanently delete the stored check results and incidents of a monitoring. This cannot be undone. **Destructive.** |
 | `update_monitoring_notification_preferences` | `monitoring_id`, `notification_on_failure`?, `notification_channels`? | Choose which of the user's notification channels fire for one monitoring. |

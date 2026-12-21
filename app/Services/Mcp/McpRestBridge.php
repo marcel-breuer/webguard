@@ -39,7 +39,7 @@ final class McpRestBridge
      * @param  array<string, string>  $headers  Extra request headers, such as Idempotency-Key.
      * @return array<string, mixed>
      */
-    public function call(Request $original, string $method, string $routeName, array $routeParameters = [], array $payload = [], array $headers = []): array
+    public function call(Request $original, string $method, string $routeName, array $routeParameters = [], array $payload = [], array $headers = [], bool $redact = true): array
     {
         $uri = route($routeName, $routeParameters, false);
         $isRead = $method === 'GET';
@@ -74,7 +74,7 @@ final class McpRestBridge
             $this->application->instance('request', $original);
         }
 
-        return $this->interpret($response);
+        return $this->interpret($response, $redact);
     }
 
     /**
@@ -109,7 +109,7 @@ final class McpRestBridge
     /**
      * @return array<string, mixed>
      */
-    private function interpret(Response $response): array
+    private function interpret(Response $response, bool $shouldRedact = true): array
     {
         $status = $response->getStatusCode();
         $content = (string) $response->getContent();
@@ -130,7 +130,7 @@ final class McpRestBridge
             return ['status' => 'ok'];
         }
 
-        $redacted = $this->redact($decoded);
+        $redacted = $shouldRedact ? $this->redact($decoded) : $decoded;
 
         return array_is_list($redacted) ? ['data' => $redacted] : $redacted;
     }
