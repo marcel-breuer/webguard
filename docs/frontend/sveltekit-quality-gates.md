@@ -28,6 +28,18 @@ it. When the job runs, its summary records the scope decision.
 
 ## Browser, accessibility, and performance evidence
 
+### Automated accessibility baseline
+
+Run `A11Y_BASE_URL=http://127.0.0.1:3000 A11Y_EMAIL=demo.operator@example.test A11Y_PASSWORD=password bun run --cwd frontend a11y` with a seeded development stack available. Set `A11Y_BASE_URL` to the SvelteKit origin and credentials to a seeded account.
+The Playwright suite scans the route matrix at 1280px and 390px in both
+emulated color schemes using axe-core WCAG 2.0/2.1/2.2 A and AA tags. The
+committed allowlist is `frontend/tests/a11y/baseline.json`; only findings
+already listed there are tolerated. Remove entries when their underlying
+issues are fixed. Never add findings to the baseline to make a run pass.
+
+The test signs in through the UI before scanning each route. Seed demo data
+with `php artisan webguard:seed-screenshot-demo` in the PHP service first.
+
 Before a migrated route family is released, capture the following in staging at
 1280px and 390px and attach it to the release evidence:
 
