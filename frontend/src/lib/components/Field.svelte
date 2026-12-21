@@ -16,7 +16,7 @@
     let { label, hint, error, required = false, children }: Props = $props();
 </script>
 
-<Field class="w-auto gap-2" aria-describedby={error || hint ? messageId : undefined}>
+<Field class="w-auto gap-2" data-invalid={error ? "true" : undefined} aria-invalid={error ? "true" : undefined} aria-describedby={error || hint ? messageId : undefined}>
     <Label>
         <span class="text-sm leading-5 font-medium">
             {label}
