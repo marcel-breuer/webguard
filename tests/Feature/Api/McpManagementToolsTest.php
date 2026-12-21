@@ -42,6 +42,9 @@ class McpManagementToolsTest extends TestCase
         $names = $this->rpc($token, $session, 'tools/list')->json('result.tools.*.name');
 
         $this->assertContains('list_monitorings', $names);
+        $this->assertContains('get_status_overview', $names);
+        $this->assertContains('get_monitoring_checks', $names);
+        $this->assertContains('list_incidents', $names);
         $this->assertContains('get_monitoring', $names);
         $this->assertContains('list_status_pages', $names);
         $this->assertContains('who_is_on_call', $names);
@@ -53,6 +56,7 @@ class McpManagementToolsTest extends TestCase
 
         $resources = $this->rpc($token, $session, 'resources/list')->json('result.resources.*.uri');
         $this->assertContains('webguard://monitorings', $resources);
+        $this->assertContains('webguard://overview', $resources);
 
         $resourceTemplates = $this->rpc($token, $session, 'resources/templates/list')->json('result.resourceTemplates.*.uriTemplate');
         $this->assertContains('webguard://teams/{team_id}/on-call-schedules', $resourceTemplates);
@@ -188,9 +192,12 @@ class McpManagementToolsTest extends TestCase
         $this->assertNotTrue($created->json('result.isError'), (string) $created->getContent());
         $monitoring = Monitoring::query()->where('name', 'MCP check')->firstOrFail();
 
-        $updated = $this->callTool($token, $session, 'update_monitoring', ['monitoring_id' => (string) $monitoring->getKey()] + array_replace($payload, ['status' => 'paused']));
+        $updated = $this->callTool($token, $session, 'update_monitoring', ['monitoring_id' => (string) $monitoring->getKey(), 'status' => 'paused']);
         $this->assertNotTrue($updated->json('result.isError'), (string) $updated->getContent());
         $this->assertSame('paused', $monitoring->fresh()->status->value);
+
+        $this->callTool($token, $session, 'resume_monitoring', ['monitoring_id' => (string) $monitoring->getKey()]);
+        $this->assertSame('active', $monitoring->fresh()->status->value);
 
         $shown = $this->callTool($token, $session, 'get_monitoring', ['monitoring_id' => (string) $monitoring->getKey()]);
         $this->assertSame('MCP check', $shown->json('result.structuredContent.data.name'));

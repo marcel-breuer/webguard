@@ -37,6 +37,8 @@ final class McpToolCatalogue
 
         return [
             self::read('get_dashboard', 'Get dashboard summary', 'Summarise the monitoring dashboard of the authenticated user: counts per status and recent activity.', 'app.dashboard', schema: []),
+            self::read('get_status_overview', 'Get status overview', 'Return the authenticated user dashboard overview and open incident summary.', 'app.dashboard', schema: []),
+            self::read('get_monitoring_checks', 'Get monitoring checks', 'Return recent check history for a visible monitoring. Results omit response bodies.', 'app.monitorings.analytics.checks', ['monitoring' => 'monitoring_id'], ['monitoring_id' => $monitoringId, 'limit' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 100], 'offset' => ['type' => 'integer', 'minimum' => 0], 'days' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 365]], ['monitoring_id']),
             self::read('get_monitoring', 'Get monitoring', 'Return the configuration and current state of one monitoring the user can see. Secrets such as heartbeat tokens are redacted.', 'app.monitorings.show', ['monitoring' => 'monitoring_id'], ['monitoring_id' => $monitoringId], ['monitoring_id']),
             self::read('search_monitorings', 'Search monitorings', 'Search monitorings by name or target with pagination. The search term must have at least two characters.', 'app.monitorings.search', schema: ['search' => ['type' => 'string', 'minLength' => 2, 'maxLength' => 120, 'description' => 'Search term.']], required: ['search']),
             self::read('get_monitoring_notification_preferences', 'Get monitoring notification preferences', 'Return which of the user\'s notification channels fire for one monitoring.', 'app.monitorings.notification-preferences.show', ['monitoring' => 'monitoring_id'], ['monitoring_id' => $monitoringId], ['monitoring_id']),
@@ -57,6 +59,7 @@ final class McpToolCatalogue
             self::read('get_incident_analytics', 'Get incident analytics', 'Aggregate incident statistics (by type, severity, recurrence, recovery time). Optional filters are passed through to the API.', 'app.incidents.analytics', schema: [
                 'days' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 365],
             ]),
+            self::read('list_incidents', 'List incidents', 'List open incidents visible to the authenticated user with diagnosis summaries.', 'app.incidents.diagnoses.open', schema: []),
 
             self::write('create_monitoring', 'Create monitoring', 'Create a monitoring. Required: name, type (http, ping, keyword, port, heartbeat, server_health, domain_expiration, dns_record), status (active or paused), preferred_location and preferred_locations (location codes), plus the fields of the chosen type such as target. Package limits and validation apply.', 'POST', 'app.monitorings.store', schema: [
                 'name' => ['type' => 'string', 'maxLength' => 255],
@@ -67,14 +70,16 @@ final class McpToolCatalogue
                 'preferred_locations' => ['type' => 'array', 'items' => ['type' => 'string'], 'minItems' => 1],
                 'team_id' => ['type' => ['string', 'null'], 'description' => 'Create the monitoring for a team the user administers.'],
             ], required: ['name', 'type', 'status', 'preferred_location', 'preferred_locations'], additional: true),
-            self::write('update_monitoring', 'Update monitoring', 'Replace the configuration of a monitoring. The API requires the complete definition (name, type, status, locations and the fields of its type), so call get_monitoring first and send the full object with your changes. Set status to paused or active to pause or resume checks.', 'PATCH', 'app.monitorings.update', ['monitoring' => 'monitoring_id'], [
+            self::write('update_monitoring', 'Update monitoring', 'Update only the fields supplied. Omitted fields and redacted secrets keep their current values. Monitoring type cannot be changed.', 'PATCH', 'app.monitorings.update', ['monitoring' => 'monitoring_id'], [
                 'monitoring_id' => $monitoringId,
                 'name' => ['type' => 'string', 'maxLength' => 255],
                 'type' => ['type' => 'string'],
                 'status' => ['type' => 'string', 'enum' => ['active', 'paused']],
                 'preferred_location' => ['type' => 'string'],
                 'preferred_locations' => ['type' => 'array', 'items' => ['type' => 'string']],
-            ], ['monitoring_id', 'name', 'type', 'status', 'preferred_location', 'preferred_locations'], additional: true, idempotent: true),
+            ], ['monitoring_id'], additional: true, idempotent: true),
+            self::write('pause_monitoring', 'Pause monitoring', 'Pause checks for a monitoring visible to the caller.', 'PATCH', 'app.monitorings.update', ['monitoring' => 'monitoring_id'], ['monitoring_id' => $monitoringId], ['monitoring_id'], additional: true, idempotent: true),
+            self::write('resume_monitoring', 'Resume monitoring', 'Resume checks for a monitoring visible to the caller.', 'PATCH', 'app.monitorings.update', ['monitoring' => 'monitoring_id'], ['monitoring_id' => $monitoringId], ['monitoring_id'], additional: true, idempotent: true),
             self::write('delete_monitoring', 'Delete monitoring', 'Delete a monitoring (soft delete). Checks stop immediately.', 'DELETE', 'app.monitorings.destroy', ['monitoring' => 'monitoring_id'], ['monitoring_id' => $monitoringId], ['monitoring_id'], destructive: true, idempotent: true),
             self::write('reset_monitoring_results', 'Reset monitoring results', 'Permanently delete the stored check results and incidents of a monitoring. This cannot be undone.', 'DELETE', 'app.monitorings.results.destroy', ['monitoring' => 'monitoring_id'], ['monitoring_id' => $monitoringId], ['monitoring_id'], destructive: true, idempotent: true),
             self::write('update_monitoring_notification_preferences', 'Update monitoring notification preferences', 'Choose which of the user\'s notification channels fire for one monitoring.', 'PATCH', 'app.monitorings.notification-preferences.update', ['monitoring' => 'monitoring_id'], [

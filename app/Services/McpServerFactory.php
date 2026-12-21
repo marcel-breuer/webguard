@@ -233,6 +233,7 @@ final class McpServerFactory
         }
 
         $static = [
+            ['webguard://overview', 'overview', 'Status overview', 'Compact dashboard status overview.', 'app.dashboard', []],
             ['webguard://monitorings', 'monitorings', 'Monitorings', 'First 100 monitorings visible to the user.', 'app.monitorings.index', ['per_page' => 100]],
             ['webguard://status-pages', 'status-pages', 'Status pages', 'Status pages managed by the user.', 'app.status-pages.index', []],
             ['webguard://incidents/open', 'open-incidents', 'Open incidents', 'Open incidents with probable-cause diagnoses.', 'app.incidents.diagnoses.open', []],
