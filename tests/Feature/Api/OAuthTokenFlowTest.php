@@ -296,4 +296,14 @@ class OAuthTokenFlowTest extends TestCase
         $this->forgetAuth();
         $this->withToken($mine['access_token'])->postJson('/api/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'ping'])->assertUnauthorized();
     }
+
+    public function test_authorize_entry_point_sends_guests_through_login_and_users_to_the_consent_screen(): void
+    {
+        $query = 'client_id=abc&state=xyz';
+
+        $this->get('/oauth/authorize?'.$query)->assertRedirect('/login');
+        self::assertSame('/oauth/consent?'.$query, session('url.intended'));
+
+        $this->actingAs(User::factory()->create())->get('/oauth/authorize?'.$query)->assertRedirect('/oauth/consent?'.$query);
+    }
 }

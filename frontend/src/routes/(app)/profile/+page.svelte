@@ -20,7 +20,8 @@
 
     interface ApiKeySummary { id: number; name: string; abilities: string[]; last_used_at: string | null; revoked_at: string | null; }
     interface CreatedApiKey { api_key: ApiKeySummary; token: string; }
-    interface Props { data: { session: FirstPartySession; apiKeys: ApiKeySummary[] }; }
+    interface ConnectedApp { id: string; client_name: string | null; scopes: string[]; last_used_at: string | null; }
+    interface Props { data: { session: FirstPartySession; apiKeys: ApiKeySummary[]; connectedApps: ConnectedApp[] }; }
 
     let { data }: Props = $props();
     let preferredLocale = $state(untrack(() => data.session.user.locale));
@@ -28,16 +29,20 @@
     let apiKeys = $state<ApiKeySummary[]>([]);
     let createOpen = $state(false);
     let revokeTarget = $state<ApiKeySummary | null>(null);
+    let connectedApps = $state<ConnectedApp[]>([]);
+    let disconnectTarget = $state<ConnectedApp | null>(null);
     let deleteOpen = $state(false);
     let revealedToken = $state<string | null>(null);
 
     $effect(() => {
         apiKeys = data.apiKeys;
+        connectedApps = data.connectedApps;
     });
 
     function refreshProfile(): void { window.location.reload(); }
     function revealCreatedApiKey(created: CreatedApiKey): void { apiKeys = [created.api_key, ...apiKeys]; revealedToken = created.token; createOpen = false; }
     function markApiKeyRevoked(apiKey: ApiKeySummary): void { apiKeys = apiKeys.map((candidate) => candidate.id === apiKey.id ? apiKey : candidate); revokeTarget = null; }
+    function removeConnectedApp(): void { connectedApps = connectedApps.filter((app) => app.id !== disconnectTarget?.id); disconnectTarget = null; }
     function finishDeletion(): void { window.location.assign("/"); }
     function dateTime(value: string | null): string { return formatDateTime(value, "Never used"); }
 </script>
@@ -87,6 +92,10 @@
             {#if apiKeys.length === 0}<Empty.Root class="items-start border-0 p-0 text-left"><Empty.Description>No API keys have been created.</Empty.Description></Empty.Root>{:else}<Surface variant="inset" class="divide-y divide-wg-border overflow-visible rounded-xl border-wg-border bg-transparent shadow-none">{#each apiKeys as apiKey (apiKey.id)}<article class="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between"><div><p class="m-0 font-bold">{apiKey.name}</p><p class="mt-1 text-sm text-wg-text-muted">{apiKey.abilities.join(", ")} · {dateTime(apiKey.last_used_at)}</p></div>{#if apiKey.revoked_at}<Badge variant="secondary">Revoked</Badge>{:else}<Button variant="danger" onclick={() => (revokeTarget = apiKey)}>Revoke</Button>{/if}</article>{/each}</Surface>{/if}
         </Card>
 
+        <Card title="Connected apps" description="Applications you authorized to use WebGuard through MCP.">
+            {#if connectedApps.length === 0}<Empty.Root class="items-start border-0 p-0 text-left"><Empty.Description>No applications are connected.</Empty.Description></Empty.Root>{:else}<Surface variant="inset" class="divide-y divide-wg-border overflow-visible rounded-xl border-wg-border bg-transparent shadow-none">{#each connectedApps as app (app.id)}<article class="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between"><div><p class="m-0 font-bold">{app.client_name ?? "Unknown application"}</p><p class="mt-1 text-sm text-wg-text-muted">{app.scopes.join(", ")} · {dateTime(app.last_used_at)}</p></div><Button variant="danger" onclick={() => (disconnectTarget = app)}>Disconnect</Button></article>{/each}</Surface>{/if}
+        </Card>
+
         <Card title="Notification settings" description="Configure alert channels, monitoring digests, and unread-message reminders.">
             {#snippet actions()}<UiButton variant="ghost" class="border-wg-border bg-wg-surface" href={appRoutes.profileNotifications}>Configure notifications</UiButton>{/snippet}
             <p class="m-0 text-sm leading-6 text-wg-text-muted">Send a test after changing a channel to verify its delivery configuration.</p>
@@ -107,5 +116,6 @@
 </Dialog>
 
 <Dialog open={revokeTarget !== null} onclose={() => (revokeTarget = null)} title="Revoke API key" description="The key will stop working immediately.">{#if revokeTarget}<MutationForm action={`/api/profile/api-keys/${revokeTarget.id}`} method="DELETE" submitLabel="Revoke API key" successMessage="API key revoked." onSuccess={markApiKeyRevoked}><p class="m-0 text-sm text-wg-text-muted">Revoke <strong>{revokeTarget.name}</strong>?</p></MutationForm>{/if}</Dialog>
+<Dialog open={disconnectTarget !== null} onclose={() => (disconnectTarget = null)} title="Disconnect application" description="The application loses access immediately.">{#if disconnectTarget}<MutationForm action={`/api/oauth/grants/${disconnectTarget.id}`} method="DELETE" submitLabel="Disconnect" successMessage="Application disconnected." onSuccess={removeConnectedApp}><p class="m-0 text-sm text-wg-text-muted">Disconnect <strong>{disconnectTarget.client_name ?? "this application"}</strong>?</p></MutationForm>{/if}</Dialog>
 <Dialog bind:open={deleteOpen} title="Delete account" description="Confirm your password to permanently schedule the deletion of your account."><MutationForm action="/api/profile/account" method="DELETE" submitLabel="Delete account" successMessage="Account deletion scheduled." onSuccess={finishDeletion}><Field label="Current password" required><Input name="password" type="password" autocomplete="current-password" /></Field></MutationForm></Dialog>
 <Dialog open={revealedToken !== null} onclose={() => (revealedToken = null)} title="Copy your API key" description="Store this value securely. It cannot be recovered after this dialog is closed.">{#if revealedToken}<Surface variant="inset" class="break-all rounded-xl border-wg-border bg-wg-surface-muted p-4 font-mono text-sm shadow-none" aria-live="polite">{revealedToken}</Surface>{/if}</Dialog>

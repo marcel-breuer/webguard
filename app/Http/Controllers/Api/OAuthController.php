@@ -6,7 +6,9 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -18,6 +20,22 @@ final class OAuthController extends Controller
     private function resource(): string
     {
         return rtrim((string) config('app.url'), '/') . '/api/mcp';
+    }
+
+    /**
+     * Entry point for clients: sends guests through login and then on to the consent screen.
+     */
+    public function authorizeStart(Request $request): RedirectResponse
+    {
+        $consent = '/oauth/consent' . ($request->getQueryString() !== null ? '?' . $request->getQueryString() : '');
+
+        if (! Auth::check()) {
+            $request->session()->put('url.intended', $consent);
+
+            return redirect('/login');
+        }
+
+        return redirect($consent);
     }
 
     public function protectedResource(): JsonResponse
