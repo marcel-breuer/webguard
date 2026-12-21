@@ -20,7 +20,7 @@
     ]) }}</p>
 
     <h2>{{ __('mail.weekly_monitoring_digest.overview_heading') }}</h2>
-    <table class="digest-table" width="100%" cellpadding="8" cellspacing="0">
+    <table class="digest-table" width="100%" cellpadding="8" cellspacing="0" role="table">
         <tbody>
             <tr>
                 <td><strong>{{ __('mail.weekly_monitoring_digest.uptime_label') }}</strong></td>
@@ -38,7 +38,7 @@
     </table>
 
     <h2>{{ __('mail.weekly_monitoring_digest.monitorings_heading') }}</h2>
-    <table class="digest-table digest-monitorings-table" width="100%" cellpadding="8" cellspacing="0">
+    <table class="digest-table digest-monitorings-table" width="100%" cellpadding="8" cellspacing="0" role="table">
         <thead>
             <tr>
                 <th align="left" width="46%">{{ __('mail.weekly_monitoring_digest.monitor_label') }}</th>

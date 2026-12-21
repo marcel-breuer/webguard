@@ -46,8 +46,8 @@
             padding: 10px 8px;
             border-bottom: 1px solid #dcd9e8;
             color: #393d56;
-            font-size: 13px;
-            line-height: 19px;
+            font-size: 14px;
+            line-height: 20px;
             text-align: left;
             vertical-align: top;
         }

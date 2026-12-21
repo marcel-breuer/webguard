@@ -65,7 +65,7 @@
         ]) }}</p>
 
         @if ($evidence['locations'] !== [])
-            <table class="digest-table" width="100%" cellpadding="8" cellspacing="0">
+            <table class="digest-table" width="100%" cellpadding="8" cellspacing="0" role="table">
                 <thead>
                     <tr>
                         <th align="left">{{ __('mail.monitoring_alert.location_label') }}</th>
