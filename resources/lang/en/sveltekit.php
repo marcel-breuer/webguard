@@ -780,6 +780,8 @@ return [
         'Start time' => 'Start time',
         'End time' => 'End time',
         'Channels (leave all unchecked for every channel)' => 'Channels (leave all unchecked for every channel)',
+        'Flapping detected' => 'Flapping detected',
+        'Repeated status alerts are grouped until this monitoring remains stable.' => 'Repeated status alerts are grouped until this monitoring remains stable.',
         'Critical incidents and escalation alerts always bypass quiet hours. Deferred alerts are delivered after the schedule ends.' => 'Critical incidents and escalation alerts always bypass quiet hours. Deferred alerts are delivered after the schedule ends.',
         'Verify a phone number before enabling SMS or voice alerts.' => 'Verify a phone number before enabling SMS or voice alerts.',
         'Verified number ending in' => 'Verified number ending in',

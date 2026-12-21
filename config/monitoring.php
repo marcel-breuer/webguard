@@ -15,6 +15,9 @@ return [
     */
     'website_interval_minutes' => 15,
     'default_interval_minutes' => (int) env('MONITORING_DEFAULT_INTERVAL_MINUTES', 5),
+    'flapping_window_minutes' => (int) env('MONITORING_FLAPPING_WINDOW_MINUTES', 10),
+    'flapping_transition_threshold' => (int) env('MONITORING_FLAPPING_TRANSITION_THRESHOLD', 4),
+    'flapping_stability_minutes' => (int) env('MONITORING_FLAPPING_STABILITY_MINUTES', 5),
 
     /*
     |--------------------------------------------------------------------------

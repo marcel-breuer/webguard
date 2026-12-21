@@ -15,6 +15,7 @@ use App\Models\NotificationChannelDelivery;
 use App\Models\StatusPage;
 use App\Models\User;
 use App\Services\IncidentAcknowledgementLink;
+use App\Services\Notifications\FlappingStatusService;
 use App\Services\Notifications\MonitoringNotificationPreferenceResolver;
 use App\Services\Notifications\MonitoringNotificationStateService;
 use App\Services\Notifications\NotificationPayload;
@@ -32,7 +33,8 @@ class DispatchStatusChangeNotificationsCommand extends Command
     public function __construct(
         private readonly NotificationRouter $notificationRouter,
         private readonly MonitoringNotificationPreferenceResolver $monitoringNotificationPreferenceResolver,
-        private readonly MonitoringNotificationStateService $monitoringNotificationStateService
+        private readonly MonitoringNotificationStateService $monitoringNotificationStateService,
+        private readonly FlappingStatusService $flappingStatusService
     ) {
         parent::__construct();
     }
@@ -42,6 +44,7 @@ class DispatchStatusChangeNotificationsCommand extends Command
      */
     public function handle(): int
     {
+        $this->queueStableFlappingRecoveries();
         $notifications = MonitoringNotification::query()
             ->whereIn('type', [NotificationType::STATUS_CHANGE, NotificationType::PERFORMANCE])
             ->where('sent', false)
@@ -94,13 +97,22 @@ class DispatchStatusChangeNotificationsCommand extends Command
             }
 
             $isPerformanceNotification = $notification->type === NotificationType::PERFORMANCE;
-            $identifier = $isPerformanceNotification
+            $isFlappingRecovery = (bool) ($notification->metadata['flapping_recovery'] ?? false);
+            $flappingResult = ! $isPerformanceNotification && ! $isEscalationNotification && ! is_string($repeatSourceId) && ! $isFlappingRecovery
+                ? $this->flappingStatusService->process($monitoring, $notification, MonitoringNotification::extractStatusChangeIdentifierFromMessage($notification->message))
+                : 'normal';
+            if ($flappingResult === 'suppressed') {
+                continue;
+            }
+            $isFlappingNotification = $flappingResult === 'flapping' || (bool) ($notification->metadata['flapping'] ?? false);
+
+            $identifier = $isFlappingNotification ? 'flapping' : ($isPerformanceNotification
                 ? mb_strtolower($notification->message)
-                : MonitoringNotification::extractStatusChangeIdentifierFromMessage($notification->message);
+                : MonitoringNotification::extractStatusChangeIdentifierFromMessage($notification->message));
             $eventType = match ($identifier) {
                 'down' => NotificationEventType::INCIDENT,
                 'up' => NotificationEventType::RECOVERY,
-                'degraded' => NotificationEventType::PERFORMANCE_DEGRADED,
+                'degraded', 'flapping' => NotificationEventType::PERFORMANCE_DEGRADED,
                 default => NotificationEventType::PERFORMANCE_RECOVERED,
             };
             $performanceMetadata = $notification->metadata ?? [];
@@ -114,7 +126,9 @@ class DispatchStatusChangeNotificationsCommand extends Command
                 $this->dispatchPublicStatusSubscriberEmails($monitoring, $notification, $identifier);
             }
 
-            if (is_array($regionalConsensus)) {
+            if ($isFlappingNotification) {
+                $message = sprintf('%s is flapping. Notifications are grouped until it remains stable.', $monitoring->name);
+            } elseif (is_array($regionalConsensus)) {
                 $message = $this->regionalConsensusMessage($regionalConsensus);
             } elseif ($hasHistoricalResponseTimeDetails) {
                 $message = $notification->translated_message;
@@ -147,15 +161,15 @@ class DispatchStatusChangeNotificationsCommand extends Command
 
             $payload = new NotificationPayload(
                 eventType: $eventType,
-                title: $isEscalationNotification ? 'Incident escalation' : match ($eventType) {
+                title: $isFlappingNotification ? 'Monitoring flapping' : ($isEscalationNotification ? 'Incident escalation' : match ($eventType) {
                     NotificationEventType::INCIDENT => 'Monitoring incident',
                     NotificationEventType::RECOVERY => 'Monitoring recovered',
                     NotificationEventType::PERFORMANCE_DEGRADED => 'Monitoring performance degraded',
                     NotificationEventType::PERFORMANCE_RECOVERED => 'Monitoring performance recovered',
                     default => 'Monitoring update',
-                },
+                }),
                 message: $message,
-                severity: match ($eventType) {
+                severity: $isFlappingNotification ? 'warning' : match ($eventType) {
                     NotificationEventType::INCIDENT => 'critical',
                     NotificationEventType::PERFORMANCE_DEGRADED => 'warning',
                     default => 'info',
@@ -211,6 +225,38 @@ class DispatchStatusChangeNotificationsCommand extends Command
         }
 
         return Command::SUCCESS;
+    }
+
+    private function queueStableFlappingRecoveries(): void
+    {
+        $stabilityMinutes = max(1, (int) config('monitoring.flapping_stability_minutes', 5));
+        $stableBefore = now()->subMinutes($stabilityMinutes);
+
+        Monitoring::query()
+            ->where('is_flapping', true)
+            ->where('flapping_stable_since', '<=', $stableBefore)
+            ->chunkById(100, function ($monitorings) use ($stabilityMinutes): void {
+                foreach ($monitorings as $monitoring) {
+                    DB::transaction(function () use ($monitoring, $stabilityMinutes): void {
+                        $locked = Monitoring::query()->lockForUpdate()->find($monitoring->id);
+
+                        if (! $locked?->is_flapping || ! $locked->flapping_stable_since?->lessThanOrEqualTo(now()->subMinutes($stabilityMinutes))) {
+                            return;
+                        }
+
+                        $stableStatus = $locked->flapping_stable_status === 'down' ? 'DOWN' : 'UP';
+                        $locked->forceFill(['is_flapping' => false, 'flapping_stable_since' => null, 'flapping_stable_status' => null])->save();
+                        MonitoringNotification::query()->create([
+                            'monitoring_id' => $locked->id,
+                            'type' => NotificationType::STATUS_CHANGE,
+                            'message' => $stableStatus,
+                            'metadata' => ['flapping_recovery' => true, 'stable_status' => mb_strtolower($stableStatus)],
+                            'read' => false,
+                            'sent' => false,
+                        ]);
+                    });
+                }
+            });
     }
 
     /** @param array<string, mixed> $snapshot */

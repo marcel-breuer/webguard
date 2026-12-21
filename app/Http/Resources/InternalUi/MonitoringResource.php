@@ -47,6 +47,8 @@ class MonitoringResource extends JsonResource
                 'degraded_at' => $this->performanceState->degraded_at?->toIso8601String(),
             ] : null),
             'open_incident' => $this->whenLoaded('latestIncident', fn (): bool => $this->latestIncident?->up_at === null),
+            'is_flapping' => $this->is_flapping,
+            'flapping_stable_since' => $this->flapping_stable_since?->toIso8601String(),
             'can_manage' => $user !== null && ! $user->isDemo() && $this->isManageableBy($user),
             'maintenance' => [
                 'starts_at' => $this->maintenance_from?->toIso8601String(),
