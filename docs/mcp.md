@@ -171,6 +171,8 @@ REST response body. Errors are tool errors (`isError: true`) with a short messag
 
 All of these change data. Destructive tools cannot be undone.
 
+Every write tool accepts optional `dry_run: true`. A dry run never dispatches the REST controller and returns the intended method, route and redacted arguments with `executed: false`. It validates the tool schema only; server-side validation rules and target authorization are not evaluated. Every write attempt, including dry runs, is recorded in the activity log as an MCP action with the tool, key ID, dry-run flag and redacted arguments.
+
 | Tool | Inputs (`?` optional) | Description |
 | --- | --- | --- |
 | `create_monitoring` | `name`, `type`, `target`?, `status`, `preferred_location`, `preferred_locations`, `team_id`? | Create a monitoring. Required: name, type (http, ping, keyword, port, heartbeat, server_health, domain_expiration, dns_record), status (active or paused), preferred_location and preferred_locations (location codes), plus the fields of the chosen type such as target. Package limits and validation apply. |
@@ -232,6 +234,9 @@ Prompts are instruction templates. They contain no customer data and perform no 
 | `investigate_incident` | `incident_id` | Explain an incident from its diagnosis and analytics, read-only. |
 | `monitoring_health_review` | `days`? | Review uptime, response times, and open incidents across monitorings, read-only. |
 | `draft_status_page_update` | `status_page_id`, `incident_id` | Draft a customer-facing update and post it only after explicit confirmation. |
+| `triage_incident` | `incident_id` | Review incident impact and likely causes, then recommend safe next steps. |
+| `weekly_review` | none | Review seven days of monitoring health and incidents. |
+| `onboard_website` | `website_url` | Propose a monitoring configuration and wait for confirmation before creating it. |
 
 ## Example session
 

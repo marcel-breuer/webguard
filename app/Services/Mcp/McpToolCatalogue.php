@@ -243,6 +243,8 @@ final class McpToolCatalogue
      */
     private static function write(string $name, string $title, string $description, string $method, string $route, array $path = [], array $schema = [], array $required = [], bool $additional = false, bool $destructive = false, bool $idempotent = false, bool $openWorld = false, bool $idempotencyKey = false): array
     {
+        $schema['dry_run'] = ['type' => 'boolean', 'description' => 'Validate and preview the operation without executing it.'];
+
         return [
             'name' => $name,
             'title' => $title,
