@@ -9,6 +9,29 @@ use Tests\TestCase;
 
 class SvelteKitQualityGateTest extends TestCase
 {
+    public function test_monitoring_import_and_templates_are_available_from_the_monitoring_workflow(): void
+    {
+        $monitorings = file_get_contents(base_path('frontend/src/routes/(app)/monitorings/+page.svelte'));
+        $wizard = file_get_contents(base_path('frontend/src/lib/components/MonitoringImportWizard.svelte'));
+        $form = file_get_contents(base_path('frontend/src/lib/components/MonitoringForm.svelte'));
+
+        $this->assertIsString($monitorings);
+        $this->assertIsString($wizard);
+        $this->assertIsString($form);
+        $this->assertStringContainsString('MonitoringImportWizard', $monitorings);
+        $this->assertStringContainsString('/api/monitoring-imports/preview', $wizard);
+        $this->assertStringContainsString('/api/monitoring-imports/confirm', $wizard);
+        $this->assertStringContainsString('aria-live="polite"', $wizard);
+        $this->assertStringContainsString('template={selectedTemplate}', $monitorings);
+        $this->assertStringContainsString('templateDefaults', $form);
+    }
+
+    public function test_monitoring_import_gateway_endpoints_require_authentication(): void
+    {
+        $this->postJson('/api/monitoring-imports/preview')->assertUnauthorized();
+        $this->postJson('/api/monitoring-imports/confirm')->assertUnauthorized();
+    }
+
     public function test_sveltekit_operational_forms_guard_duplicate_submissions(): void
     {
         $singleSubmitComponents = [

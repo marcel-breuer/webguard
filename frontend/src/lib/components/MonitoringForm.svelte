@@ -25,15 +25,23 @@
         action: string;
         method: "POST" | "PATCH";
         presentation?: "default" | "edit-modal" | "first-website" | "guided-create";
+        template?: string;
         onSuccess?: (monitoring: MonitoringMutationResult) => void | Promise<void>;
         onCancel?: () => void;
     }
 
-    let { options, action, method, presentation = "default", onSuccess, onCancel }: Props = $props();
+    let { options, action, method, presentation = "default", template = "", onSuccess, onCancel }: Props = $props();
     const text = (value: string): string => translate(value, page.data.locale, page.data.messages);
     const initial = initialState();
     const monitoring = initial.monitoring;
-    let type = $state<MonitoringType>(initial.type);
+    const templateDefaults = $derived(template === "heartbeat"
+        ? { type: "heartbeat" as MonitoringType, name: "Cron job heartbeat", target: "", keyword: "" }
+        : template === "api-keyword"
+            ? { type: "keyword" as MonitoringType, name: "API health check", target: "https://api.example.com/health", keyword: "ok" }
+            : template === "website"
+                ? { type: "http" as MonitoringType, name: "Website availability", target: "https://example.com", keyword: "" }
+                : null);
+    let type = $state<MonitoringType>(templateDefaults?.type ?? initial.type);
     let checkIntervalMinutes = $state(String(monitoring?.check_interval_minutes ?? 15));
     let selectedLocations = $state<string[]>(initial.locations);
     let selectedGroups = $state<string[]>(initial.groups);
@@ -47,8 +55,8 @@
     let message = $state("");
     let errors = $state<Record<string, string[]>>({});
     let firstTarget = $state("");
-    let createName = $state(monitoring?.name ?? "");
-    let createTarget = $state(monitoring?.target ?? "");
+    let createName = $state(templateDefaults?.name ?? monitoring?.name ?? "");
+    let createTarget = $state(templateDefaults?.target ?? monitoring?.target ?? "");
     let advancedOpen = $state(false);
     let createStep = $state(1);
     let stepHeading = $state<HTMLHeadingElement>();
@@ -247,7 +255,7 @@
                 <Field label="Response-time increase tolerance (%)" error={errorFor("response_time_degradation_percent")}><Input name="response_time_degradation_percent" type="number" min="1" max="1000" value={monitoring?.response_time_degradation_percent ?? ""} placeholder="e.g. 50" /></Field>
                 <p class="mt-1 text-sm text-wg-text-muted">Choose how far response time may rise above its recent baseline before an alert is sent. The baseline uses successful checks from the previous 7 days and needs at least 20 historical checks; alerts trigger after two consecutive slow checks.</p>
             </div>
-            {#if type === "keyword"}<Field label="Required keyword" error={errorFor("keyword")} required><Input name="keyword" value={monitoring?.keyword ?? ""} required /></Field>{/if}
+            {#if type === "keyword"}<Field label="Required keyword" error={errorFor("keyword")} required><Input name="keyword" value={templateDefaults?.keyword || monitoring?.keyword || ""} required /></Field>{/if}
         </div>
         {#if monitoring}<FieldLabel class="flex-row text-sm font-normal text-wg-text-muted"><Checkbox name="clear_auth_password" /> Remove stored HTTP basic-auth password</FieldLabel>{/if}
     {/if}
