@@ -5386,6 +5386,56 @@
                 }
             }
         },
+        "/api/public/status-pages/{statusPage}/feed/{format}": {
+            "get": {
+                "operationId": "public.status-pages.feed",
+                "summary": "Status pages feed",
+                "tags": [
+                    "public"
+                ],
+                "x-required-ability": "none",
+                "security": [],
+                "parameters": [
+                    {
+                        "name": "statusPage",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "format",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "2XX": {
+                        "description": "Successful response.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Object"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationFailed"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/TooManyRequests"
+                    }
+                }
+            }
+        },
         "/api/public/status-pages/{statusPage}/uptime-calendar": {
             "get": {
                 "operationId": "public.status-pages.uptime-calendar",
@@ -5682,6 +5732,12 @@
                             "schema": {
                                 "type": "object",
                                 "properties": {
+                                    "accent_color": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
                                     "auto_publish_incident_updates": {
                                         "type": "boolean"
                                     },
@@ -5694,8 +5750,20 @@
                                             "null"
                                         ]
                                     },
+                                    "footer_text": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
                                     "is_public": {
                                         "type": "boolean"
+                                    },
+                                    "logo_url": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
                                     },
                                     "name": {
                                         "type": "string"
@@ -5880,6 +5948,12 @@
                             "schema": {
                                 "type": "object",
                                 "properties": {
+                                    "accent_color": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
                                     "auto_publish_incident_updates": {
                                         "type": "boolean"
                                     },
@@ -5892,8 +5966,20 @@
                                             "null"
                                         ]
                                     },
+                                    "footer_text": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
                                     "is_public": {
                                         "type": "boolean"
+                                    },
+                                    "logo_url": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
                                     },
                                     "name": {
                                         "type": "string"
