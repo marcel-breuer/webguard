@@ -8,6 +8,7 @@
     "scripts": {
         "build": "vite build",
         "budget": "node scripts/assert-production-budgets.mjs",
+        "contrast": "bun scripts/check-contrast.ts",
         "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
         "a11y": "playwright test --config=playwright.a11y.config.ts",
         "dev": "vite dev",

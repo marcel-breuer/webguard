@@ -40,6 +40,28 @@ issues are fixed. Never add findings to the baseline to make a run pass.
 The test signs in through the UI before scanning each route. Seed demo data
 with `php artisan webguard:seed-screenshot-demo` in the PHP service first.
 
+Run `bun run frontend:contrast` to evaluate the light and dark WebGuard tokens.
+It prints the current token table and fails if text falls below 4.5:1 or the
+focus indicator below 3:1. The checker includes the translucent panel fill
+composited over each theme canvas. Current results:
+
+| Pair | Light | Dark | Minimum |
+| --- | ---: | ---: | ---: |
+| Body text / canvas | 14.54:1 | 16.25:1 | 4.5:1 |
+| Muted text / surface | 8.23:1 | 9.26:1 | 4.5:1 |
+| Link / surface | 6.72:1 | 9.05:1 | 4.5:1 |
+| Primary / button | 5.18:1 | 6.77:1 | 4.5:1 |
+| Healthy status | 7.25:1 | 9.23:1 | 4.5:1 |
+| Down status | 6.88:1 | 8.52:1 | 4.5:1 |
+| Degraded status | 7.83:1 | 9.50:1 | 4.5:1 |
+| Maintenance status | 7.89:1 | 8.74:1 | 4.5:1 |
+| Focus ring / canvas | 3.60:1 | 4.52:1 | 3.0:1 |
+| Glass panel / canvas | 15.02:1 | 16.09:1 | 4.5:1 |
+
+The glass row composites the panel’s 56% light and 7% dark fills over their
+respective canvas tokens. These deterministic token checks do not replace
+axe, keyboard, screen reader, zoom, reflow, or text-spacing verification.
+
 Before a migrated route family is released, capture the following in staging at
 1280px and 390px and attach it to the release evidence:
 
