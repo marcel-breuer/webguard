@@ -16,6 +16,9 @@ export interface PublicStatusPayload {
     identifier: string;
     name: string;
     description: string | null;
+    logo_url?: string | null;
+    accent_color?: string | null;
+    footer_text?: string | null;
     status: "up" | "down" | "unknown";
     announcement?: { title: string; message: string; published_at: string | null } | null;
     components?: Array<{

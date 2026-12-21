@@ -32,6 +32,8 @@ Route::get('/public/status-pages/{statusPage}/uptime-calendar', PublicStatusPage
 Route::get('/public/status/{status}', PublicStatusPayloadController::class)
     ->middleware('throttle:60,1')
     ->name('public.status.show');
+Route::get('/public/status-pages/{statusPage}/feed/{format}', [PublicStatusPayloadController::class, 'feed'])
+    ->whereIn('format', ['rss', 'atom'])->name('public.status-pages.feed');
 Route::post('/public/status/{status}/subscribers', PublicStatusSubscriptionController::class)
     ->middleware('throttle:6,1')
     ->name('public.status.subscribers.store');

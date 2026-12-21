@@ -24,6 +24,9 @@ export interface StatusPage {
     id: string;
     name: string;
     description: string | null;
+    logo_url?: string | null;
+    accent_color?: string | null;
+    footer_text?: string | null;
     publication: { is_public: boolean; can_change: boolean };
     auto_publish_incident_updates: boolean;
     component_count: number;

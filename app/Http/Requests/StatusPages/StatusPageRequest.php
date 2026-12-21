@@ -27,6 +27,13 @@ class StatusPageRequest extends FormRequest
             'description' => ['nullable', 'string', 'max:1000'],
             'is_public' => ['boolean'],
             'auto_publish_incident_updates' => ['boolean'],
+            'logo_url' => ['nullable', 'url:http,https', 'max:2048'],
+            'accent_color' => ['nullable', 'regex:/^#[0-9A-Fa-f]{6}$/', function ($attribute, $value, $fail): void {
+                if (is_string($value) && ! $this->hasAccessibleContrast($value)) {
+                    $fail('The accent colour must meet WCAG AA contrast against white or dark text.');
+                }
+            }],
+            'footer_text' => ['nullable', 'string', 'max:1000'],
             'components' => ['required', 'array', 'min:1'],
             'components.*.name' => ['required', 'string', 'max:255'],
             'components.*.description' => ['nullable', 'string', 'max:1000'],
@@ -49,6 +56,17 @@ class StatusPageRequest extends FormRequest
                 },
             ],
         ];
+    }
+
+    private function hasAccessibleContrast(string $hex): bool
+    {
+        $channels = array_map(static fn (string $channel): float => hexdec($channel) / 255, str_split(substr($hex, 1), 2));
+        $linear = array_map(static fn (float $channel): float => $channel <= 0.04045 ? $channel / 12.92 : (($channel + 0.055) / 1.055) ** 2.4, $channels);
+        $luminance = 0.2126 * $linear[0] + 0.7152 * $linear[1] + 0.0722 * $linear[2];
+        $whiteContrast = 1.05 / ($luminance + 0.05);
+        $darkContrast = ($luminance + 0.05) / 0.05;
+
+        return max($whiteContrast, $darkContrast) >= 4.5;
     }
 
     public function withValidator(Validator $validator): void

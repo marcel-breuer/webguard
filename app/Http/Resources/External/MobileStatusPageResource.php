@@ -29,6 +29,9 @@ final class MobileStatusPageResource extends JsonResource
             'id' => $statusPage->id,
             'name' => $statusPage->name,
             'description' => $statusPage->description,
+            'logo_url' => $statusPage->logo_url,
+            'accent_color' => $statusPage->accent_color,
+            'footer_text' => $statusPage->footer_text,
             'publication' => [
                 'is_public' => $statusPage->is_public,
                 'can_change' => true,
