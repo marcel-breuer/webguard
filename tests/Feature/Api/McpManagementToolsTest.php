@@ -44,6 +44,8 @@ class McpManagementToolsTest extends TestCase
         $this->assertContains('list_monitorings', $names);
         $this->assertContains('get_status_overview', $names);
         $this->assertContains('list_incidents', $names);
+        $this->assertContains('plan_monitoring_config', $names);
+        $this->assertContains('export_monitoring_config', $names);
         $this->assertContains('get_monitoring', $names);
         $this->assertContains('list_status_pages', $names);
         $this->assertContains('who_is_on_call', $names);
@@ -52,6 +54,7 @@ class McpManagementToolsTest extends TestCase
         $this->assertNotContains('create_monitoring', $names);
         $this->assertNotContains('delete_monitoring', $names);
         $this->assertNotContains('post_incident_update', $names);
+        $this->assertNotContains('apply_monitoring_config', $names);
 
         $overview = $this->callTool($token, $session, 'get_status_overview', []);
         $overview->assertOk()
