@@ -4,6 +4,7 @@
     import { Command as CommandPrimitive } from "bits-ui";
     import * as Command from "#lib/components/ui/command/index.ts";
     import { Input } from "#lib/components/ui/input/index.ts";
+    import Button from "#lib/components/Button.svelte";
     import Dialog from "#lib/components/Dialog.svelte";
     import { requestFirstPartyApi } from "#lib/api/client.ts";
     import { appRoutes } from "#lib/routes.ts";
@@ -37,13 +38,21 @@
     let actionMessage = $state("");
     let actionPending = $state(false);
 
-    async function runContextAction(action: "pause" | "resume" | "acknowledge"): Promise<void> {
+    type ContextAction = "pause" | "resume" | "acknowledge";
+    let pendingAction = $state<ContextAction | null>(null);
+    const actionLabel = (action: ContextAction): string => action === "pause" ? text("Pause monitoring") : action === "resume" ? text("Resume monitoring") : text("Acknowledge incident");
+
+    // Destructive page actions ask for confirmation inside the palette, not with a native dialog.
+    function runContextAction(action: ContextAction): void {
+        if (!actionPending) pendingAction = action;
+    }
+
+    async function confirmContextAction(action: ContextAction): Promise<void> {
+        pendingAction = null;
         if (actionPending) return;
         const path = page.url.pathname;
         const monitoringId = path.match(/^\/monitorings\/([^/]+)$/)?.[1];
         const incidentId = path.match(/^\/incidents\/([^/]+)$/)?.[1];
-        const label = action === "pause" ? text("Pause monitoring") : action === "resume" ? text("Resume monitoring") : text("Acknowledge incident");
-        if (!globalThis.confirm(text("Confirm action for current page?").replace(":action", label))) return;
         actionPending = true;
         actionMessage = "";
         try {
@@ -72,6 +81,7 @@
     });
 
     function close(): void {
+        pendingAction = null;
         open = false;
         search = "";
         results = [];
@@ -135,15 +145,23 @@
         </Alert>
         <Command.List id="monitoring-search-results" aria-label="Command palette results" aria-busy={loading} class="max-h-[50dvh] overflow-y-auto">
             <CommandPrimitive.Viewport>
-                {#if search.trim().length === 0}
+                {#if pendingAction}
+                    <div class="mt-3 grid gap-3 rounded-lg border border-wg-border p-4" role="alertdialog" aria-labelledby="palette-confirm-text">
+                        <p id="palette-confirm-text" class="m-0 text-sm font-semibold">{text("Confirm action for current page?").replace(":action", actionLabel(pendingAction))}</p>
+                        <div class="flex justify-end gap-2">
+                            <Button type="button" variant="secondary" onclick={() => (pendingAction = null)}>{text("Cancel")}</Button>
+                            <Button type="button" onclick={() => void confirmContextAction(pendingAction!)}>{text("Confirm")}</Button>
+                        </div>
+                    </div>
+                {:else if search.trim().length === 0}
                     {#if page.url.pathname.match(/^\/monitorings\/[^/]+$/)}
                         <Command.Group heading={text("Current page actions")} class="mt-3 rounded-lg border border-wg-border">
-                            <Command.Item value="pause monitoring" class="min-h-11 px-3 py-2" disabled={actionPending} onSelect={() => void runContextAction("pause")}>{text("Pause monitoring")}</Command.Item>
-                            <Command.Item value="resume monitoring" class="min-h-11 px-3 py-2" disabled={actionPending} onSelect={() => void runContextAction("resume")}>{text("Resume monitoring")}</Command.Item>
+                            <Command.Item value="pause monitoring" class="min-h-11 px-3 py-2" disabled={actionPending} onSelect={() => runContextAction("pause")}>{text("Pause monitoring")}</Command.Item>
+                            <Command.Item value="resume monitoring" class="min-h-11 px-3 py-2" disabled={actionPending} onSelect={() => runContextAction("resume")}>{text("Resume monitoring")}</Command.Item>
                         </Command.Group>
                     {:else if page.url.pathname.match(/^\/incidents\/[^/]+$/)}
                         <Command.Group heading={text("Current page actions")} class="mt-3 rounded-lg border border-wg-border">
-                            <Command.Item value="acknowledge incident" class="min-h-11 px-3 py-2" disabled={actionPending} onSelect={() => void runContextAction("acknowledge")}>{text("Acknowledge incident")}</Command.Item>
+                            <Command.Item value="acknowledge incident" class="min-h-11 px-3 py-2" disabled={actionPending} onSelect={() => runContextAction("acknowledge")}>{text("Acknowledge incident")}</Command.Item>
                         </Command.Group>
                     {/if}
                     <Command.Group heading={text("Navigate")} class="mt-3 rounded-lg border border-wg-border">

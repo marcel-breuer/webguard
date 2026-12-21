@@ -36,7 +36,8 @@ class SvelteKitQualityGateTest extends TestCase
         $this->assertStringContainsString('runContextAction("pause")', $palette);
         $this->assertStringContainsString('runContextAction("resume")', $palette);
         $this->assertStringContainsString('runContextAction("acknowledge")', $palette);
-        $this->assertStringContainsString('globalThis.confirm', $palette);
+        $this->assertStringContainsString('confirmContextAction', $palette);
+        $this->assertStringNotContainsString('globalThis.confirm', $palette);
     }
 
     public function test_monitoring_import_and_templates_are_available_from_the_monitoring_workflow(): void

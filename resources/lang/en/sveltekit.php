@@ -42,6 +42,7 @@ return [
         'Basics' => 'Basics',
         'Bot token' => 'Bot token',
         'Cancel' => 'Cancel',
+        'Confirm' => 'Confirm',
         'Channels' => 'Channels',
         'Changes' => 'Changes',
         'Chat ID' => 'Chat ID',

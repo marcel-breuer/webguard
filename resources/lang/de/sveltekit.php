@@ -42,6 +42,7 @@ return [
         'Basics' => 'Grundlagen',
         'Bot token' => 'Bot-Token',
         'Cancel' => 'Abbrechen',
+        'Confirm' => 'Bestätigen',
         'Channels' => 'Kanäle',
         'Changes' => 'Änderungen',
         'Chat ID' => 'Chat-ID',
