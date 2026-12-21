@@ -4,7 +4,7 @@ WebGuard helps teams observe public websites, operational tasks, certificates, d
 
 ## Monitoring
 
-- **Global monitoring search:** open search from any authenticated page with Option (⌥) + K on macOS or Alt + K on Windows/Linux, or use the sidebar/mobile search button. Enter at least two characters of a name or target URL to see up to ten accessible private/team monitorings. Click a result or use the arrow keys and Enter to open its details; Escape closes the dialog and restores focus. Searches load on demand and cancel outdated requests.
+- **Command palette:** open the palette from any authenticated page with Option (⌥) + K on macOS or Alt + K on Windows/Linux, or use the sidebar/mobile search button. Browse authenticated navigation and recent destinations, or enter at least two characters of a name or target URL to see up to ten accessible private/team monitorings. Click a result or use the arrow keys and Enter; Escape closes the dialog and restores focus. Searches load on demand, announce status politely, and cancel outdated requests.
 
 - **Uptime monitoring:** keep a close eye on website availability with asynchronous uptime checks.
 - **Heartbeat and cron monitoring:** detect stalled cron jobs, workers, and background tasks with private heartbeat ping URLs.
