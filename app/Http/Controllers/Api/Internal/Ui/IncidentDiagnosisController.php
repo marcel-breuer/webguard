@@ -50,7 +50,7 @@ final class IncidentDiagnosisController extends Controller
             'monitoring_id' => $incident->monitoring_id,
             'monitoring_name' => $incident->monitoring->name,
             'status' => $incident->up_at === null ? 'open' : 'resolved',
-            'started_at' => $incident->down_at?->toIso8601String(),
+            'started_at' => $incident->down_at->toIso8601String(),
             'resolved_at' => $incident->up_at?->toIso8601String(),
             'severity' => $incident->severity?->value,
             'diagnosis_summary' => $this->incidentDiagnosisAccessService->payload($incident)['diagnosis']['summary'] ?? null,
