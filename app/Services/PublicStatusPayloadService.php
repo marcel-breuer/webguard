@@ -94,6 +94,9 @@ class PublicStatusPayloadService
             'identifier' => $statusPage->id,
             'name' => $statusPage->name,
             'description' => $statusPage->description,
+            'logo_url' => $statusPage->logo_url,
+            'accent_color' => $statusPage->accent_color,
+            'footer_text' => $statusPage->footer_text,
             'status' => $this->aggregateStatus($components->pluck('status')),
             'announcement' => $statusPage->activeAnnouncement === null ? null : [
                 'title' => $statusPage->activeAnnouncement->title,

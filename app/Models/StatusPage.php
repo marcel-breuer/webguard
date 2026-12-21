@@ -21,6 +21,9 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
     'description',
     'is_public',
     'auto_publish_incident_updates',
+    'logo_url',
+    'accent_color',
+    'footer_text',
 ])]
 #[WithoutIncrementing]
 class StatusPage extends Model
