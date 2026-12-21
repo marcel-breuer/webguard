@@ -9,8 +9,8 @@ use App\Models\Incident;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
-use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 
 /**
  * Single authorization boundary for reading and recomputing incident
@@ -48,7 +48,10 @@ final class IncidentDiagnosisAccessService
             ->get();
     }
 
-    /** @param array<string, mixed> $filters @return LengthAwarePaginator<int, Incident> */
+    /**
+     * @param  array<string, mixed>  $filters
+     * @return LengthAwarePaginator<int, Incident>
+     */
     public function list(User $user, string $state, array $filters): LengthAwarePaginator
     {
         return $this->visibleQuery($user)
