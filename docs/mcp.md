@@ -8,7 +8,8 @@ UI and the REST API. The MCP layer adds no business logic and no privilege of it
 
 List tools accept an opaque `cursor` and return `next_cursor` when more results are available. Responses
 are capped at 16 KiB; when the cap removes list entries, `truncated` is true. Continue with the returned
-cursor to retrieve later pages.
+cursor to retrieve later pages. Entries removed by the cap are not repeated by `next_cursor`; use a smaller
+`per_page` or `limit` when `truncated` is true.
 
 Incident acknowledgement is available through the `acknowledge_incident` write tool. Signed, recipient-specific confirmation links remain part of the web alert flow.
 

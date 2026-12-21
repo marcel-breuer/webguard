@@ -117,7 +117,7 @@ final readonly class McpRestToolHandler implements ToolHandlerInterface
 
         if ($isCheckHistory) {
             $hasMore = (bool) ($result['has_more'] ?? false);
-            $result['truncated'] = $hasMore;
+            $result['truncated'] = $hasMore || ($result['truncated'] ?? false) === true;
             $result['next_cursor'] = $hasMore ? base64_encode((string) ($result['next_offset'] ?? 0)) : null;
 
             return $result;
@@ -130,7 +130,7 @@ final readonly class McpRestToolHandler implements ToolHandlerInterface
         $currentPage = (int) ($result['meta']['current_page'] ?? $arguments['page'] ?? 1);
         $lastPage = (int) ($result['meta']['last_page'] ?? $currentPage);
         $result['next_cursor'] = $currentPage < $lastPage ? base64_encode((string) ($currentPage + 1)) : null;
-        $result['truncated'] = $currentPage < $lastPage;
+        $result['truncated'] = $currentPage < $lastPage || ($result['truncated'] ?? false) === true;
 
         return $result;
     }
