@@ -29,7 +29,7 @@ class RequireExternalApiAbility
 
             $allowed = $request->isMethodSafe() && $token->can(ApiKeyAbility::ANALYTICS_READ->value) && ExternalApiSurface::isAnalyticsRoute($route);
             // POST plan only computes a diff, so a read key is enough.
-            $readOnlyManagementRoute = $route->getName() === 'app.config.plan';
+            $readOnlyManagementRoute = in_array($route->getName(), ['app.config.plan', 'app.monitoring-imports.preview'], true);
 
             if (! $allowed && ExternalApiSurface::allowsManagementKey($route)) {
                 $allowed = $token->can(

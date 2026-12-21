@@ -16,10 +16,35 @@ use App\Models\TeamMembership;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Http\UploadedFile;
 use Tests\TestCase;
 
 class MonitoringConfigApiTest extends TestCase
 {
+    public function test_import_preview_can_be_confirmed_and_a_retry_returns_the_same_result(): void
+    {
+        $user = $this->user();
+        $this->withToken($this->token($user));
+        $preview = $this->post('/api/monitoring-imports/preview', [
+            'provider' => 'uptimerobot',
+            'file' => UploadedFile::fake()->createWithContent('monitors.json', json_encode([
+                ['id' => 'fixture-1', 'friendly_name' => 'Imported website', 'url' => 'https://example.test', 'type' => 'http'],
+            ], JSON_THROW_ON_ERROR)),
+        ])->assertOk()->assertJsonPath('data.summary.create', 1);
+
+        $payload = ['run_key' => $preview->json('data.run_key')];
+        $first = $this->postJson('/api/monitoring-imports/confirm', $payload)->assertOk()->assertJsonPath('data.applied', true);
+        $this->postJson('/api/monitoring-imports/confirm', $payload)->assertOk()->assertExactJson($first->json());
+        $this->assertDatabaseCount('monitorings', 1);
+    }
+
+    public function test_import_preview_rejects_oversized_files(): void
+    {
+        $this->withToken($this->token($this->user()))
+            ->post('/api/monitoring-imports/preview', ['provider' => 'uptimerobot', 'file' => UploadedFile::fake()->create('oversized.json', 1025)])
+            ->assertUnprocessable()->assertJsonValidationErrors(['file']);
+    }
+
     public function test_plan_has_no_side_effects_and_apply_is_idempotent(): void
     {
         $user = $this->user();

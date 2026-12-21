@@ -27,6 +27,7 @@ final class ExternalApiSurface
         'maintenance.',
         'metrics.',
         'monitoring-groups.',
+        'monitoring-imports.',
         'monitorings.',
         'notifications.',
         'profile.notification-settings.',

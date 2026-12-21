@@ -266,7 +266,7 @@ final class OpenApiSpecGenerator
             return 'analytics:read|' . self::READ_ABILITY;
         }
 
-        return in_array($method, ['GET', 'HEAD'], true) || (string) $route->getName() === 'app.config.plan'
+        return in_array($method, ['GET', 'HEAD'], true) || in_array((string) $route->getName(), ['app.config.plan', 'app.monitoring-imports.preview'], true)
             ? self::READ_ABILITY
             : self::WRITE_ABILITY;
     }
