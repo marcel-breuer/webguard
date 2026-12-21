@@ -9,6 +9,24 @@ use Tests\TestCase;
 
 class SvelteKitQualityGateTest extends TestCase
 {
+    public function test_incident_workspace_exposes_mobile_and_command_palette_actions(): void
+    {
+        $incident = file_get_contents(base_path('frontend/src/routes/(app)/incidents/[id]/+page.svelte'));
+        $palette = file_get_contents(base_path('frontend/src/lib/components/MonitoringSearch.svelte'));
+
+        $this->assertIsString($incident);
+        $this->assertIsString($palette);
+        $this->assertStringContainsString('aria-label={text("Incident response actions")}', $incident);
+        $this->assertStringContainsString('env(safe-area-inset-bottom)', $incident);
+        $this->assertStringContainsString('md:hidden', $incident);
+        $this->assertStringContainsString('Post update', $incident);
+        $this->assertStringContainsString('Open monitoring', $incident);
+        $this->assertStringContainsString('runContextAction("pause")', $palette);
+        $this->assertStringContainsString('runContextAction("resume")', $palette);
+        $this->assertStringContainsString('runContextAction("acknowledge")', $palette);
+        $this->assertStringContainsString('globalThis.confirm', $palette);
+    }
+
     public function test_monitoring_import_and_templates_are_available_from_the_monitoring_workflow(): void
     {
         $monitorings = file_get_contents(base_path('frontend/src/routes/(app)/monitorings/+page.svelte'));
