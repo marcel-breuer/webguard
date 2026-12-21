@@ -518,16 +518,32 @@ class SvelteKitQualityGateTest extends TestCase
     public function test_shared_accessibility_components_expose_error_target_and_chart_alternatives(): void
     {
         $field = file_get_contents(base_path('frontend/src/lib/components/Field.svelte'));
+        $input = file_get_contents(base_path('frontend/src/lib/components/Input.svelte'));
+        $select = file_get_contents(base_path('frontend/src/lib/components/Select.svelte'));
+        $textarea = file_get_contents(base_path('frontend/src/lib/components/Textarea.svelte'));
+        $monitoringForm = file_get_contents(base_path('frontend/src/lib/components/MonitoringForm.svelte'));
         $button = file_get_contents(base_path('frontend/src/lib/components/ui/button/button.svelte'));
         $analytics = file_get_contents(base_path('frontend/src/lib/components/MonitoringAnalytics.svelte'));
         $health = file_get_contents(base_path('frontend/src/lib/components/ServerHealthOverview.svelte'));
 
         $this->assertIsString($field);
+        $this->assertIsString($input);
+        $this->assertIsString($select);
+        $this->assertIsString($textarea);
+        $this->assertIsString($monitoringForm);
         $this->assertIsString($button);
         $this->assertIsString($analytics);
         $this->assertIsString($health);
         $this->assertStringContainsString('data-invalid={error ? "true" : undefined}', $field);
-        $this->assertStringContainsString('aria-describedby={error || hint ? messageId : undefined}', $field);
+        $this->assertStringNotContainsString('aria-describedby={error || hint ? messageId : undefined}', $field);
+        $this->assertStringContainsString('provideFieldContext', $field);
+        $this->assertStringContainsString('aria-describedby={describedBy}', $input);
+        $this->assertStringContainsString('aria-invalid={fieldContext?.invalid ? "true"', $input);
+        $this->assertStringContainsString('aria-describedby={describedBy}', $select);
+        $this->assertStringContainsString('aria-invalid={fieldContext?.invalid ? "true"', $select);
+        $this->assertStringContainsString('aria-describedby={describedBy}', $textarea);
+        $this->assertStringContainsString('aria-invalid={fieldContext?.invalid ? "true"', $textarea);
+        $this->assertStringContainsString("document.querySelector<HTMLElement>('[aria-invalid=\"true\"]')?.focus()", $monitoringForm);
         $this->assertStringContainsString('min-h-6 min-w-6', $button);
         $this->assertStringContainsString('role="img" aria-label="Response time line chart in milliseconds"', $analytics);
         $this->assertStringContainsString('role="img" aria-label="Server CPU RAM storage and load utilization history"', $health);

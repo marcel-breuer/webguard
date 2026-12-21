@@ -11,6 +11,7 @@
     import * as Popover from "#lib/components/ui/popover/index.ts";
     import type { Snippet } from "svelte";
     import type { HTMLSelectAttributes } from "svelte/elements";
+    import { useFieldContext } from "#lib/components/field-context.svelte.ts";
 
     export interface SelectOption {
         value: string;
@@ -62,6 +63,8 @@
     let query = $state("");
     let searchInput = $state<HTMLInputElement | null>(null);
     const uid = $props.id();
+    const fieldContext = useFieldContext();
+    const describedBy = $derived([attributes["aria-describedby"], fieldContext?.describedBy].filter(Boolean).join(" ") || undefined);
 
     const selectedValues = $derived(Array.isArray(value) ? value : value === "" ? [] : [value]);
     const selectedOptions = $derived((options ?? []).filter((option) => selectedValues.includes(option.value)));
@@ -112,7 +115,7 @@
             {/if}
         {/if}
         <Popover.Root bind:open onOpenChange={(nextOpen) => { if (!nextOpen) query = ""; }}>
-            <Popover.Trigger variant="control" id={id ?? undefined} title={title ?? undefined} {disabled} aria-label={attributes["aria-label"]} aria-labelledby={attributes["aria-labelledby"]} aria-describedby={attributes["aria-describedby"]} aria-invalid={attributes["aria-invalid"]}
+            <Popover.Trigger variant="control" id={id ?? undefined} title={title ?? undefined} {disabled} aria-label={attributes["aria-label"]} aria-labelledby={attributes["aria-labelledby"]} aria-describedby={describedBy} aria-invalid={fieldContext?.invalid ? "true" : attributes["aria-invalid"]}
                 class={`flex w-full items-center gap-2 pr-16 text-left outline-none ${controlClass}`}
                 onkeydown={(event) => {
                     if (!open && (event.key === "ArrowDown" || event.key === "ArrowUp")) {

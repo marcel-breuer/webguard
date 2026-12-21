@@ -151,6 +151,9 @@
             if (error instanceof FirstPartyApiError) {
                 errors = error.errors;
                 message = error.message;
+                requestAnimationFrame(() => {
+                    document.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+                });
                 if (presentation === "first-website" && Object.keys(error.errors).some((field) => field !== "target" && field !== "name")) {
                     advancedOpen = true;
                 }
