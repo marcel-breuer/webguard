@@ -15,7 +15,8 @@
     let { data, children }: Props = $props();
     let announcement = $state("");
 
-    afterNavigate(() => {
+    afterNavigate(({ from, to }) => {
+        if (from?.url.pathname === to?.url.pathname) return;
         const title = document.title;
         announcement = "";
         requestAnimationFrame(() => {
