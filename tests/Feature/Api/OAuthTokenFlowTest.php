@@ -249,4 +249,51 @@ class OAuthTokenFlowTest extends TestCase
         Log::shouldNotHaveReceived('info');
         Log::shouldNotHaveReceived('warning');
     }
+
+    public function test_revoke_endpoint_kills_the_grant_for_refresh_and_access_tokens_and_ignores_other_clients(): void
+    {
+        $user = User::factory()->create();
+        $client = $this->client();
+        $revoke = fn (string $token, string $clientId): TestResponse => $this->post('/oauth/revoke', ['token' => $token, 'client_id' => $clientId], ['Accept' => 'application/json']);
+
+        $tokens = $this->tokens($user, $client);
+        $revoke($tokens['refresh_token'], $this->client()->id)->assertOk();
+        $revoke('unknown-token', $client->id)->assertOk();
+        self::assertNull(OAuthGrant::query()->firstOrFail()->revoked_at);
+
+        $revoke($tokens['refresh_token'], $client->id)->assertOk();
+        self::assertNotNull(OAuthGrant::query()->firstOrFail()->revoked_at);
+        $this->forgetAuth();
+        $this->withToken($tokens['access_token'])->postJson('/api/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'ping'])->assertUnauthorized();
+
+        $second = $this->tokens($user, $client);
+        $revoke($second['access_token'], $client->id)->assertOk();
+        $this->forgetAuth();
+        $this->withToken($second['access_token'])->postJson('/api/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'ping'])->assertUnauthorized();
+        $this->post('/oauth/token', ['grant_type' => 'refresh_token', 'client_id' => $client->id, 'refresh_token' => $second['refresh_token']], ['Accept' => 'application/json'])->assertStatus(400);
+    }
+
+    public function test_users_list_and_revoke_only_their_own_connected_apps(): void
+    {
+        $user = User::factory()->create();
+        $other = User::factory()->create();
+        $client = $this->client();
+        $mine = $this->tokens($user, $client);
+        $this->tokens($other, $client);
+
+        $list = $this->actingAs($user)->getJson('/api/oauth/grants')->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.client_name', 'Claude');
+        $json = (string) $list->getContent();
+        self::assertStringNotContainsString($mine['refresh_token'], $json);
+        self::assertStringNotContainsString('hash', $json);
+
+        $foreign = OAuthGrant::query()->where('user_id', $other->id)->firstOrFail();
+        $this->actingAs($user)->deleteJson('/api/oauth/grants/'.$foreign->id)->assertNoContent();
+        self::assertNull($foreign->fresh()->revoked_at);
+
+        $own = OAuthGrant::query()->where('user_id', $user->id)->firstOrFail();
+        $this->actingAs($user)->deleteJson('/api/oauth/grants/'.$own->id)->assertNoContent();
+        $this->actingAs($user)->getJson('/api/oauth/grants')->assertOk()->assertJsonCount(0, 'data');
+        $this->forgetAuth();
+        $this->withToken($mine['access_token'])->postJson('/api/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'ping'])->assertUnauthorized();
+    }
 }

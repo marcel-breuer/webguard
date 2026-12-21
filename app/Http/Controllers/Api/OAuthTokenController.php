@@ -52,7 +52,7 @@ final class OAuthTokenController extends Controller
 
             if ($stored->used_at !== null) {
                 // A replayed code means it may have leaked: revoke what it produced.
-                $this->revokeGrant(OAuthGrant::query()->find((string) $stored->grant_id));
+                OAuthGrant::query()->find((string) $stored->grant_id)?->revoke();
 
                 return $this->error('invalid_grant');
             }
@@ -98,7 +98,7 @@ final class OAuthTokenController extends Controller
 
             if ($grant->refresh_token_hash !== $hash) {
                 // An already rotated refresh token was presented again: treat the grant as stolen.
-                $this->revokeGrant($grant);
+                $grant->revoke();
 
                 return $this->error('invalid_grant');
             }
@@ -139,16 +139,6 @@ final class OAuthTokenController extends Controller
             'refresh_token' => $refreshToken,
             'scope' => implode(' ', $grant->scopes),
         ])->withHeaders(['Cache-Control' => 'no-store', 'Pragma' => 'no-cache']);
-    }
-
-    private function revokeGrant(?OAuthGrant $grant): void
-    {
-        if (! $grant instanceof OAuthGrant) {
-            return;
-        }
-
-        $grant->forceFill(['revoked_at' => now(), 'refresh_token_hash' => null, 'previous_refresh_token_hash' => null])->save();
-        PersonalAccessToken::query()->whereKey($grant->personal_access_token_id)->delete();
     }
 
     private function error(string $error, int $status = 400): JsonResponse

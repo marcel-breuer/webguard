@@ -6,6 +6,7 @@ use App\Http\Controllers\HeartbeatPingController;
 use App\Http\Controllers\IncidentAcknowledgementController;
 use App\Http\Controllers\LegacyPublicStatusPageController;
 use App\Http\Controllers\Api\OAuthController;
+use App\Http\Controllers\Api\OAuthRevocationController;
 use App\Http\Controllers\Api\OAuthTokenController;
 use App\Http\Controllers\OnCallCalendarController;
 use App\Http\Controllers\PublicCrawlerPolicyController;
@@ -22,6 +23,7 @@ Route::get('/.well-known/oauth-protected-resource', [OAuthController::class, 'pr
 Route::get('/.well-known/oauth-authorization-server', [OAuthController::class, 'metadata'])->name('oauth.metadata');
 Route::post('/oauth/register', [OAuthController::class, 'register'])->middleware('throttle:10,1')->name('oauth.register');
 Route::post('/oauth/token', OAuthTokenController::class)->middleware('throttle:30,1')->name('oauth.token');
+Route::post('/oauth/revoke', OAuthRevocationController::class)->middleware('throttle:30,1')->name('oauth.revoke');
 
 Route::get('/robots.txt', [PublicCrawlerPolicyController::class, 'robots'])->name('public.robots');
 Route::get('/sitemap.xml', [PublicCrawlerPolicyController::class, 'sitemap'])->name('public.sitemap');
