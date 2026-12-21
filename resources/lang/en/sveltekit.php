@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 return [
     'common' => [
+        'Skip to status content' => 'Skip to status content',
         'Actions' => 'Actions',
         'Active' => 'Active',
         'Active incidents' => 'Active incidents',
