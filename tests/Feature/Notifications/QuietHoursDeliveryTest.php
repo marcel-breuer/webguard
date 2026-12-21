@@ -42,4 +42,25 @@ class QuietHoursDeliveryTest extends TestCase
         Http::assertSentCount(1);
         Carbon::setTestNow();
     }
+
+    public function test_replay_skips_deferred_down_alerts_for_recovered_incidents(): void
+    {
+        Carbon::setTestNow('2026-12-21 23:30:00 UTC');
+        Package::factory()->create();
+        $user = User::factory()->create([
+            'notification_channels' => ['slack' => ['enabled' => true, 'webhook_url' => 'https://hooks.slack.com/services/test']],
+            'quiet_hours' => ['enabled' => true, 'starts_at' => '22:00', 'ends_at' => '07:00', 'timezone' => 'UTC'],
+        ]);
+        $monitoring = \App\Models\Monitoring::factory()->for($user)->create();
+        $incident = \App\Models\Incident::query()->create(['monitoring_id' => $monitoring->id, 'down_at' => now(), 'up_at' => now()]);
+        Http::fake();
+        $payload = new NotificationPayload(NotificationEventType::INCIDENT, 'API down', 'It failed.', 'warning', $monitoring->id, 'API', 'https://example.test', now(), ['incident_id' => $incident->id]);
+        resolve(NotificationRouter::class)->dispatch($user, $payload, ['slack']);
+        \App\Models\DeferredNotification::query()->firstOrFail()->forceFill(['deliver_after' => now()->subMinute()])->save();
+
+        $this->artisan('notifications:dispatch-deferred')->assertSuccessful();
+
+        Http::assertNothingSent();
+        Carbon::setTestNow();
+    }
 }

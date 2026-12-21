@@ -6,6 +6,7 @@ namespace App\Console\Commands\Notifications;
 
 use App\Enums\NotificationEventType;
 use App\Models\DeferredNotification;
+use App\Models\Incident;
 use App\Models\User;
 use App\Services\Notifications\NotificationPayload;
 use App\Services\Notifications\NotificationRouter;
@@ -32,7 +33,15 @@ final class DispatchDeferredNotificationsCommand extends Command
                 continue;
             }
             $user = User::query()->find($first->user_id);
-            $payloads = $items->pluck('payload')->filter(fn (mixed $payload): bool => is_array($payload))->values();
+            $payloads = $items->pluck('payload')->filter(function (mixed $payload): bool {
+                if (! is_array($payload)) {
+                    return false;
+                }
+
+                $incidentId = data_get($payload, 'meta.incident_id');
+
+                return ! is_string($incidentId) || ! Incident::query()->whereKey($incidentId)->whereNull('up_at')->doesntExist();
+            })->values();
 
             if (! $user || $payloads->isEmpty()) {
                 continue;
