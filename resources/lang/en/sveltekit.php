@@ -4,6 +4,16 @@ declare(strict_types=1);
 
 return [
     'common' => [
+        'Accessibility statement' => 'Accessibility statement',
+        'Accessibility statement for WebGuard.' => 'Accessibility statement for WebGuard.',
+        'Back to WebGuard' => 'Back to WebGuard',
+        'WebGuard aims to make its website accessible and is working toward conformance with WCAG 2.2 Level AA.' => 'WebGuard aims to make its website accessible and is working toward conformance with WCAG 2.2 Level AA.',
+        'Known limitations' => 'Known limitations',
+        'Some pages and content may not yet fully meet this target. We are reviewing them and improving accessibility over time.' => 'Some pages and content may not yet fully meet this target. We are reviewing them and improving accessibility over time.',
+        'Contact us about accessibility' => 'Contact us about accessibility',
+        'To report an accessibility issue or request information in an accessible format, contact us using the details in our imprint.' => 'To report an accessibility issue or request information in an accessible format, contact us using the details in our imprint.',
+        'Imprint and contact details' => 'Imprint and contact details',
+        'Skip to status content' => 'Skip to status content',
         'Actions' => 'Actions',
         'Active' => 'Active',
         'Active incidents' => 'Active incidents',

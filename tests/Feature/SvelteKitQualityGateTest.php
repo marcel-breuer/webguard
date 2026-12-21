@@ -668,6 +668,39 @@ class SvelteKitQualityGateTest extends TestCase
         $this->assertStringContainsString('set **only** the gateway domain to `https://app.webguard.dev:8080`', $installationGuide);
     }
 
+    public function test_public_status_page_has_skip_navigation_and_machine_readable_incident_dates(): void
+    {
+        $statusPage = file_get_contents(base_path('frontend/src/routes/status/[id]/+page.svelte'));
+        $styles = file_get_contents(base_path('frontend/src/app.css'));
+
+        $this->assertIsString($statusPage);
+        $this->assertIsString($styles);
+        $this->assertStringContainsString('status-skip-link', $statusPage);
+        $this->assertStringContainsString('id="status-content"', $statusPage);
+        $this->assertStringContainsString('<time datetime={incident.down_at}>', $statusPage);
+        $this->assertStringContainsString('<time datetime={update.published_at}>', $statusPage);
+        $this->assertStringContainsString('prefers-reduced-transparency', $styles);
+        $this->assertStringContainsString('forced-colors: active', $styles);
+        $this->assertStringContainsString('prefers-reduced-motion: reduce', $styles);
+    }
+
+    public function test_accessibility_statement_uses_configured_imprint_contact_and_localized_copy(): void
+    {
+        $page = file_get_contents(base_path('frontend/src/routes/accessibility/+page.svelte'));
+        $server = file_get_contents(base_path('frontend/src/routes/accessibility/+page.server.ts'));
+        $english = file_get_contents(base_path('resources/lang/en/sveltekit.php'));
+        $german = file_get_contents(base_path('resources/lang/de/sveltekit.php'));
+
+        $this->assertIsString($page);
+        $this->assertIsString($server);
+        $this->assertIsString($english);
+        $this->assertIsString($german);
+        $this->assertStringContainsString('href={data.imprintUrl}', $page);
+        $this->assertStringContainsString('/api/auth/options', $server);
+        $this->assertStringContainsString('WCAG 2.2 Level AA', $english);
+        $this->assertStringContainsString('WCAG 2.2 Level AA', $german);
+    }
+
     public function test_only_the_gateway_declares_a_publicly_routable_compose_port(): void
     {
         $composeConfiguration = file_get_contents(base_path('docker-compose.yml'));
