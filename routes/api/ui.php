@@ -25,6 +25,7 @@ use App\Http\Controllers\Api\Internal\Ui\MonitoringShowController;
 use App\Http\Controllers\Api\Internal\Ui\NotificationInboxController;
 use App\Http\Controllers\Api\Internal\Ui\NotificationSettingsController;
 use App\Http\Controllers\Api\Internal\Ui\OnboardingController;
+use App\Http\Controllers\Api\Internal\Ui\OAuthConsentController;
 use App\Http\Controllers\Api\Internal\Ui\OnCallScheduleController;
 use App\Http\Controllers\Api\Internal\Ui\PasswordController;
 use App\Http\Controllers\Api\Internal\Ui\PhoneNumberVerificationController;
@@ -46,6 +47,8 @@ use App\Http\Middleware\MeasureInternalUiRequest;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(MeasureInternalUiRequest::class)->group(function (): void {
+    Route::get('/oauth/authorization-request', [OAuthConsentController::class, 'show'])->middleware('role:member,admin')->name('oauth.authorization-request');
+    Route::post('/oauth/authorize', [OAuthConsentController::class, 'store'])->middleware(['role:member,admin', 'throttle:20,1'])->name('oauth.authorize');
     Route::get('/session', [SessionController::class, 'show'])->name('session.show');
     Route::post('/session/logout', [SessionController::class, 'destroy'])->name('session.destroy');
     Route::patch('/onboarding', OnboardingController::class)

@@ -16,6 +16,8 @@ class OAuthClient extends Model
 
     public $timestamps = false;
 
+    protected $table = 'oauth_clients';
+
     protected $fillable = ['name', 'redirect_uris', 'client_secret_hash', 'registered_at', 'last_used_at'];
 
     protected function casts(): array
