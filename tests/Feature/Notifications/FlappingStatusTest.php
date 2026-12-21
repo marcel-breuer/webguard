@@ -110,4 +110,44 @@ class FlappingStatusTest extends TestCase
         self::assertSame(1, MonitoringNotification::query()->where('monitoring_id', $monitoring->id)->where('message', 'DOWN')->count());
         Carbon::setTestNow();
     }
+
+    public function test_escalation_notifications_bypass_flapping_suppression(): void
+    {
+        Package::factory()->create();
+        $monitoring = Monitoring::factory()->create(['is_flapping' => true]);
+        $notification = MonitoringNotification::query()->create([
+            'monitoring_id' => $monitoring->id,
+            'type' => NotificationType::STATUS_CHANGE,
+            'message' => 'DOWN',
+            'metadata' => ['escalation_target_user_ids' => ['01USER']],
+            'read' => false,
+            'sent' => false,
+        ]);
+
+        self::assertSame('normal', resolve(FlappingStatusService::class)->process($monitoring, $notification, 'down'));
+        self::assertFalse($notification->fresh()->sent);
+    }
+
+    public function test_maintenance_notifications_bypass_flapping_suppression(): void
+    {
+        Carbon::setTestNow('2026-12-21 12:10:00 UTC');
+        Package::factory()->create();
+        $monitoring = Monitoring::factory()->create([
+            'is_flapping' => true,
+            'maintenance_from' => now()->subMinute(),
+            'maintenance_until' => now()->addMinute(),
+        ]);
+        $notification = MonitoringNotification::query()->create([
+            'monitoring_id' => $monitoring->id,
+            'type' => NotificationType::STATUS_CHANGE,
+            'message' => 'DOWN',
+            'metadata' => [],
+            'read' => false,
+            'sent' => false,
+        ]);
+
+        self::assertSame('normal', resolve(FlappingStatusService::class)->process($monitoring, $notification, 'down'));
+        self::assertFalse($notification->fresh()->sent);
+        Carbon::setTestNow();
+    }
 }
