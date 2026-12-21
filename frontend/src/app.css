@@ -361,6 +361,24 @@ summary {
     cursor: pointer;
 }
 
+.status-skip-link {
+    position: fixed;
+    z-index: 100;
+    inset-block-start: 0.5rem;
+    inset-inline-start: 0.5rem;
+    transform: translateY(-200%);
+    border: 2px solid var(--wg-focus);
+    border-radius: 0.5rem;
+    background: var(--wg-glass-solid);
+    color: var(--wg-text);
+    padding: 0.75rem 1rem;
+    font-weight: 700;
+}
+
+.status-skip-link:focus {
+    transform: translateY(0);
+}
+
 :focus-visible {
     outline: 2px solid var(--wg-focus);
     outline-offset: 3px;

@@ -101,7 +101,7 @@
 
 <svelte:head><title>{text("Incident details")} | WebGuard</title></svelte:head>
 
-<main class="mx-auto w-[min(76rem,calc(100%_-_2rem))] py-6 sm:py-10">
+<main class="mx-auto w-[min(76rem,calc(100%_-_2rem))] pb-[calc(6rem+env(safe-area-inset-bottom))] py-6 sm:py-10 md:pb-10">
     {#if loading}
         <Card.Root class="p-6 text-sm text-wg-text-muted" role="status" aria-live="polite">{text("Loading incident details…")}</Card.Root>
     {:else if errorMessage}
@@ -198,3 +198,15 @@
         </div>
     {/if}
 </main>
+
+{#if workspace}
+    <nav aria-label={text("Incident response actions")} class="fixed inset-x-0 bottom-0 z-40 border-t border-wg-border bg-wg-surface/95 px-3 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] backdrop-blur md:hidden motion-reduce:backdrop-blur-none">
+        <div class="mx-auto grid w-full max-w-3xl grid-cols-3 gap-2">
+            {#if workspace.acknowledgement.can_acknowledge}
+                <Button class="min-h-11 px-2 text-xs" type="button" disabled={acknowledging} aria-busy={acknowledging} onclick={() => void acknowledgeIncident()}>{text("Acknowledge incident")}</Button>
+            {/if}
+            <a class="inline-flex min-h-11 items-center justify-center rounded-lg border border-wg-border px-2 text-center text-xs font-semibold text-wg-text no-underline" href="/status-pages">{text("Post update")}</a>
+            <a class="inline-flex min-h-11 items-center justify-center rounded-lg border border-wg-border px-2 text-center text-xs font-semibold text-wg-text no-underline" href={`/monitorings/${encodeURIComponent(workspace.monitoring.id)}`}>{text("Open monitoring")}</a>
+        </div>
+    </nav>
+{/if}

@@ -21,6 +21,24 @@ class SvelteKitQualityGateTest extends TestCase
         $this->assertStringContainsString('/api/monitorings/bulk', $monitorings);
     }
 
+    public function test_incident_workspace_exposes_mobile_and_command_palette_actions(): void
+    {
+        $incident = file_get_contents(base_path('frontend/src/routes/(app)/incidents/[id]/+page.svelte'));
+        $palette = file_get_contents(base_path('frontend/src/lib/components/MonitoringSearch.svelte'));
+
+        $this->assertIsString($incident);
+        $this->assertIsString($palette);
+        $this->assertStringContainsString('aria-label={text("Incident response actions")}', $incident);
+        $this->assertStringContainsString('env(safe-area-inset-bottom)', $incident);
+        $this->assertStringContainsString('md:hidden', $incident);
+        $this->assertStringContainsString('Post update', $incident);
+        $this->assertStringContainsString('Open monitoring', $incident);
+        $this->assertStringContainsString('runContextAction("pause")', $palette);
+        $this->assertStringContainsString('runContextAction("resume")', $palette);
+        $this->assertStringContainsString('runContextAction("acknowledge")', $palette);
+        $this->assertStringContainsString('globalThis.confirm', $palette);
+    }
+
     public function test_monitoring_import_and_templates_are_available_from_the_monitoring_workflow(): void
     {
         $monitorings = file_get_contents(base_path('frontend/src/routes/(app)/monitorings/+page.svelte'));
@@ -678,6 +696,39 @@ class SvelteKitQualityGateTest extends TestCase
         $this->assertStringNotContainsString('SERVICE_URL_PHP', $composeConfiguration);
         $this->assertStringContainsString('Do not set a `SERVICE_FQDN_GATEWAY*` variable to `${APP_URL}`.', $installationGuide);
         $this->assertStringContainsString('set **only** the gateway domain to `https://app.webguard.dev:8080`', $installationGuide);
+    }
+
+    public function test_public_status_page_has_skip_navigation_and_machine_readable_incident_dates(): void
+    {
+        $statusPage = file_get_contents(base_path('frontend/src/routes/status/[id]/+page.svelte'));
+        $styles = file_get_contents(base_path('frontend/src/app.css'));
+
+        $this->assertIsString($statusPage);
+        $this->assertIsString($styles);
+        $this->assertStringContainsString('status-skip-link', $statusPage);
+        $this->assertStringContainsString('id="status-content"', $statusPage);
+        $this->assertStringContainsString('<time datetime={incident.down_at}>', $statusPage);
+        $this->assertStringContainsString('<time datetime={update.published_at}>', $statusPage);
+        $this->assertStringContainsString('prefers-reduced-transparency', $styles);
+        $this->assertStringContainsString('forced-colors: active', $styles);
+        $this->assertStringContainsString('prefers-reduced-motion: reduce', $styles);
+    }
+
+    public function test_accessibility_statement_uses_configured_imprint_contact_and_localized_copy(): void
+    {
+        $page = file_get_contents(base_path('frontend/src/routes/accessibility/+page.svelte'));
+        $server = file_get_contents(base_path('frontend/src/routes/accessibility/+page.server.ts'));
+        $english = file_get_contents(base_path('resources/lang/en/sveltekit.php'));
+        $german = file_get_contents(base_path('resources/lang/de/sveltekit.php'));
+
+        $this->assertIsString($page);
+        $this->assertIsString($server);
+        $this->assertIsString($english);
+        $this->assertIsString($german);
+        $this->assertStringContainsString('href={data.imprintUrl}', $page);
+        $this->assertStringContainsString('/api/auth/options', $server);
+        $this->assertStringContainsString('WCAG 2.2 Level AA', $english);
+        $this->assertStringContainsString('WCAG 2.2 Level AA', $german);
     }
 
     public function test_only_the_gateway_declares_a_publicly_routable_compose_port(): void
