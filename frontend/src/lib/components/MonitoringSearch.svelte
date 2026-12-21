@@ -34,6 +34,32 @@
         { label: "API access", href: appRoutes.adminApi }, { label: "Activity logs", href: appRoutes.adminActivityLogs },
     ];
     let recent = $state<string[]>([]);
+    let actionMessage = $state("");
+    let actionPending = $state(false);
+
+    async function runContextAction(action: "pause" | "resume" | "acknowledge"): Promise<void> {
+        if (actionPending) return;
+        const path = page.url.pathname;
+        const monitoringId = path.match(/^\/monitorings\/([^/]+)$/)?.[1];
+        const incidentId = path.match(/^\/incidents\/([^/]+)$/)?.[1];
+        const label = action === "pause" ? text("Pause monitoring") : action === "resume" ? text("Resume monitoring") : text("Acknowledge incident");
+        if (!globalThis.confirm(text("Confirm action for current page?").replace(":action", label))) return;
+        actionPending = true;
+        actionMessage = "";
+        try {
+            if (monitoringId && action !== "acknowledge") {
+                await requestFirstPartyApi("/api/monitorings/bulk", { method: "POST", body: JSON.stringify({ monitoring_ids: [decodeURIComponent(monitoringId)], action }) });
+            } else if (incidentId && action === "acknowledge") {
+                await requestFirstPartyApi(`/api/incidents/${encodeURIComponent(decodeURIComponent(incidentId))}/acknowledge`, { method: "POST" });
+            }
+            actionMessage = text("Action completed.");
+            close();
+        } catch {
+            actionMessage = text("The action could not be completed.");
+        } finally {
+            actionPending = false;
+        }
+    }
 
     function remember(href: string): void {
         recent = [href, ...recent.filter((item) => item !== href)].slice(0, 5);
@@ -110,6 +136,16 @@
         <Command.List id="monitoring-search-results" aria-label="Command palette results" aria-busy={loading} class="max-h-[50dvh] overflow-y-auto">
             <CommandPrimitive.Viewport>
                 {#if search.trim().length === 0}
+                    {#if page.url.pathname.match(/^\/monitorings\/[^/]+$/)}
+                        <Command.Group heading={text("Current page actions")} class="mt-3 rounded-lg border border-wg-border">
+                            <Command.Item value="pause monitoring" class="min-h-11 px-3 py-2" disabled={actionPending} onSelect={() => void runContextAction("pause")}>{text("Pause monitoring")}</Command.Item>
+                            <Command.Item value="resume monitoring" class="min-h-11 px-3 py-2" disabled={actionPending} onSelect={() => void runContextAction("resume")}>{text("Resume monitoring")}</Command.Item>
+                        </Command.Group>
+                    {:else if page.url.pathname.match(/^\/incidents\/[^/]+$/)}
+                        <Command.Group heading={text("Current page actions")} class="mt-3 rounded-lg border border-wg-border">
+                            <Command.Item value="acknowledge incident" class="min-h-11 px-3 py-2" disabled={actionPending} onSelect={() => void runContextAction("acknowledge")}>{text("Acknowledge incident")}</Command.Item>
+                        </Command.Group>
+                    {/if}
                     <Command.Group heading={text("Navigate")} class="mt-3 rounded-lg border border-wg-border">
                         {#each [...navigation, ...(isAdmin ? adminNavigation : [])] as item (item.href)}
                             <Command.LinkItem value={`${item.label} ${item.href}`} href={item.href} class="min-h-10 px-3 py-2" onSelect={() => remember(item.href)}>{text(item.label)}</Command.LinkItem>
