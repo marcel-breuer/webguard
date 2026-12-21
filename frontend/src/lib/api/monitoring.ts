@@ -146,6 +146,7 @@ export interface MonitoringFormConfiguration {
     response_time_degradation_percent: number | null;
     preferred_locations: string[];
     group_ids: string[];
+    tags?: MonitoringTag[];
     can_assign_groups: boolean;
     ownership: {
         type: "private" | "team";

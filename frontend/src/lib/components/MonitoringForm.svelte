@@ -11,6 +11,7 @@
     import { goto } from "$app/navigation";
     import { requestFirstPartyApi, FirstPartyApiError } from "#lib/api/client.ts";
     import type { MonitoringFormOptions, MonitoringMutationResult, MonitoringType } from "#lib/api/monitoring.ts";
+    import type { MonitoringTag } from "#lib/api/monitoring.ts";
     import Button from "#lib/components/Button.svelte";
     import Checkbox from "#lib/components/Checkbox.svelte";
     import Field from "#lib/components/Field.svelte";
@@ -36,6 +37,10 @@
     let checkIntervalMinutes = $state(String(monitoring?.check_interval_minutes ?? 15));
     let selectedLocations = $state<string[]>(initial.locations);
     let selectedGroups = $state<string[]>(initial.groups);
+    let availableTags = $state<MonitoringTag[]>([]);
+    let selectedTags = $state<string[]>([]);
+    let newTagName = $state("");
+    let tagError = $state("");
     let selectedTeamId = $state(initial.monitoring?.ownership.team_id ?? "");
     let publicLabelEnabled = $state(initial.monitoring?.public_label_enabled ?? false);
     let submitting = $state(false);
@@ -48,8 +53,28 @@
     const generatedTarget = $derived(type === "heartbeat" || type === "server_health");
     const locationOptions = $derived<SelectOption[]>(options.location_options.map((location) => ({ value: location.code, label: location.name })));
     const groupOptions = $derived<SelectOption[]>(options.groups.map((group) => ({ value: group.id, label: group.name })));
+    const tagOptions = $derived<SelectOption[]>(availableTags.map((tag) => ({ value: tag.id, label: tag.name })));
     const policyOptions = $derived(options.teams.find((team) => team.id === selectedTeamId)?.escalation_policies ?? []);
     const websiteIntervalOptions = [1, 5, 10, 15, 30, 60];
+
+    $effect(() => {
+        void requestFirstPartyApi<MonitoringTag[]>("/api/monitoring-tags").then((response) => {
+            availableTags = response.data;
+            selectedTags = options.monitoring?.tags?.map((tag) => tag.id) ?? [];
+        }).catch(() => { tagError = text("Tags could not be loaded."); });
+    });
+
+    async function createTag(): Promise<void> {
+        const name = newTagName.trim();
+        if (!name) return;
+        tagError = "";
+        try {
+            const result = await requestFirstPartyApi<MonitoringTag>("/api/monitoring-tags", { method: "POST", body: JSON.stringify({ name, team_id: selectedTeamId || null }) });
+            availableTags = [...availableTags, result.data].sort((a, b) => a.name.localeCompare(b.name));
+            selectedTags = [...selectedTags, result.data.id];
+            newTagName = "";
+        } catch (error) { tagError = error instanceof FirstPartyApiError ? error.message : text("Tag could not be created."); }
+    }
 
     function initialState(): { monitoring: MonitoringFormOptions["monitoring"]; type: MonitoringType; locations: string[]; groups: string[] } {
         const configuredMonitoring = options.monitoring;
@@ -88,6 +113,8 @@
         try {
             const form = event.currentTarget as HTMLFormElement;
             const body = new FormData(form);
+            body.delete("tag_ids[]");
+            selectedTags.forEach((tagId) => body.append("tag_ids[]", tagId));
 
             if (presentation === "first-website" && !String(body.get("name") ?? "").trim()) {
                 body.set("name", defaultWebsiteName(String(body.get("target") ?? "")) || `${type.replaceAll("_", " ")} check`);
@@ -166,6 +193,11 @@
     {#if !monitoring || monitoring.can_assign_groups}
         <Field label="Groups"><Select options={groupOptions} name="group_ids[]" multiple searchable placeholder="Select groups" searchPlaceholder="Search groups" bind:value={selectedGroups} /></Field>
     {/if}
+    <Field label={text("Tags")} error={errorFor("tag_ids")}>
+        <Select options={tagOptions} multiple searchable placeholder={text("Select tags")} searchPlaceholder={text("Search tags")} bind:value={selectedTags} />
+    </Field>
+    <div class="flex flex-wrap items-end gap-2"><Field label={text("Create tag")}><Input bind:value={newTagName} maxlength={64} aria-describedby={tagError ? "monitoring-tag-error" : undefined} /></Field><Button type="button" variant="secondary" onclick={createTag}>{text("Add tag")}</Button></div>
+    {#if tagError}<p id="monitoring-tag-error" class="text-sm text-wg-status-down-foreground" role="alert">{tagError}</p>{/if}
     {#if selectedTeamId}
         <Field label={text("Escalation policy")} error={errorFor("escalation_policy_id")}>
             <Select name="escalation_policy_id" value={monitoring?.escalation_policy_id ?? ""}>

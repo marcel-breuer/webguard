@@ -59,6 +59,8 @@
     let bulkAction = $state("");
     let bulkError = $state("");
     let bulkResults = $state<Array<{id:string;success:boolean;message?:string}>>([]);
+    let bulkTagIds = $state<string[]>([]);
+    let bulkGroupId = $state("");
     const text = (value: string): string => translate(value, page.data.locale, page.data.messages);
 
     const allSystemsOperational = $derived(dashboard?.overall_state === "healthy");
@@ -160,7 +162,8 @@
         bulkAction = action; bulkError = ""; bulkResults = [];
         try {
             const body: Record<string, unknown> = { monitoring_ids: selectedIds, action };
-            if (action === "set_tags") body.tag_ids = [];
+            if (action === "set_tags") body.tag_ids = bulkTagIds;
+            if (action === "move_to_group") body.group_id = bulkGroupId;
             const result = await requestFirstPartyApi<Array<{id:string;success:boolean;message?:string}>>("/api/monitorings/bulk", { method: "POST", body: JSON.stringify(body) });
             bulkResults = result.data;
             selectedIds = selectedIds.filter((id) => !result.data.find((item) => item.id === id)?.success);
@@ -251,7 +254,7 @@
                 {#if visibleMonitorings.length === 0}
                     <Empty.Root class="items-start gap-0 rounded-none border-0 p-6 text-left text-sm text-wg-text-muted md:p-6">No monitorings match the selected quick view and filters.</Empty.Root>
                 {:else}
-                    {#if selectedIds.length}<section class="mb-3 flex flex-wrap items-center gap-2 rounded-lg border border-wg-border bg-wg-surface p-3" aria-label={text("Bulk actions")}><span aria-live="polite" class="mr-2 text-sm font-medium">{selectedIds.length} {text("selected")}</span><Button type="button" disabled={bulkAction !== ""} onclick={() => runBulk("pause")}>{text("Pause")}</Button><Button type="button" disabled={bulkAction !== ""} onclick={() => runBulk("resume")}>{text("Resume")}</Button><Button type="button" disabled={bulkAction !== ""} onclick={() => runBulk("delete")}>{text("Delete")}</Button></section>{/if}
+                    {#if selectedIds.length}<section class="mb-3 flex flex-wrap items-center gap-2 rounded-lg border border-wg-border bg-wg-surface p-3" aria-label={text("Bulk actions")}><span aria-live="polite" class="mr-2 text-sm font-medium">{selectedIds.length} {text("selected")}</span><Button type="button" disabled={bulkAction !== ""} onclick={() => runBulk("pause")}>{text("Pause")}</Button><Button type="button" disabled={bulkAction !== ""} onclick={() => runBulk("resume")}>{text("Resume")}</Button><label class="grid gap-1 text-sm">{text("Set tags")}<select class="min-h-8 rounded border border-wg-border bg-wg-surface px-2" multiple aria-label={text("Set tags")} bind:value={bulkTagIds}>{#each tags as tag}<option value={tag.id}>{tag.name}</option>{/each}</select></label><Button type="button" disabled={bulkAction !== ""} onclick={() => runBulk("set_tags")}>{text("Apply tags")}</Button><label class="grid gap-1 text-sm">{text("Move to group")}<select class="min-h-8 rounded border border-wg-border bg-wg-surface px-2" aria-label={text("Move to group")} bind:value={bulkGroupId}><option value="">{text("Choose group")}</option>{#each groupOptions as group}<option value={group.id}>{group.name}</option>{/each}</select></label><Button type="button" disabled={bulkAction !== "" || !bulkGroupId} onclick={() => runBulk("move_to_group")}>{text("Move")}</Button><Button type="button" disabled={bulkAction !== ""} onclick={() => runBulk("delete")}>{text("Delete")}</Button></section>{/if}
                     {#if bulkError}<Alert variant="destructive" role="alert">{bulkError}</Alert>{/if}
                     {#if bulkResults.length}<ul class="mb-3 text-sm" aria-live="polite">{#each bulkResults as result (result.id)}<li class={result.success ? "text-wg-text" : "text-wg-status-down-foreground"}>{monitorings.data.find((item) => item.id === result.id)?.name ?? result.id}: {result.success ? text("Succeeded") : result.message ?? text("Failed")}</li>{/each}</ul>{/if}
                     <DataTable caption="Monitorings">
