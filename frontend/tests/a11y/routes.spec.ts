@@ -7,6 +7,7 @@ const routes = [
     "/incidents", "/status-pages", "/maintenance", "/teams", "/profile",
     "/admin", "/status",
 ];
+const publicRoutes = new Set(["/login", "/login?mode=register", "/status"]);
 const viewports = [{ width: 1280, height: 900 }, { width: 390, height: 844 }];
 const themes = ["light", "dark"] as const;
 const tags = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
@@ -21,11 +22,13 @@ for (const path of routes) {
             test(`${path} ${viewport.width}px ${theme}`, async ({ page }) => {
                 await page.setViewportSize(viewport);
                 await page.emulateMedia({ colorScheme: theme });
-                await page.goto("/login");
-                await page.getByLabel("Email").fill(email);
-                await page.getByLabel("Password", { exact: true }).fill(password);
-                await page.getByRole("button", { name: "Sign in" }).last().click();
-                await page.waitForURL((url) => !url.pathname.startsWith("/login"));
+                if (!publicRoutes.has(path)) {
+                    await page.goto("/login");
+                    await page.getByLabel("Email").fill(email);
+                    await page.getByLabel("Password", { exact: true }).fill(password);
+                    await page.getByRole("button", { name: "Sign in" }).last().click();
+                    await page.waitForURL((url) => !url.pathname.startsWith("/login"));
+                }
                 await page.goto(path);
                 const results = await new AxeBuilder({ page }).withTags(tags).analyze();
                 const current = results.violations.map((violation) => `${path}|${viewport.width}|${theme}|${violation.id}`);
