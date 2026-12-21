@@ -14,6 +14,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Throwable;
+use LogicException;
 
 final class MonitoringBulkActionController extends Controller
 {
@@ -36,7 +37,9 @@ final class MonitoringBulkActionController extends Controller
         foreach (array_unique($data['monitoring_ids']) as $id) {
             try {
                 $monitoring = Monitoring::query()->withoutGlobalScopes()->find($id);
-                abort_if($monitoring === null || ! $monitoring->isManageableBy($user), 403, 'Not manageable');
+                if (! $monitoring instanceof Monitoring || ! $monitoring->isManageableBy($user)) {
+                    throw new LogicException('Not manageable');
+                }
                 DB::transaction(function () use ($data, $monitoring, $user): void {
                     match ($data['action']) {
                         'pause' => $monitoring->update(['status' => MonitoringLifecycleStatus::PAUSED]),
@@ -45,6 +48,7 @@ final class MonitoringBulkActionController extends Controller
                         'move_to_group' => $this->moveToGroup($monitoring, $user, $data['group_id']),
                         'schedule_maintenance' => $monitoring->update(['maintenance_from' => $data['maintenance_from'], 'maintenance_until' => $data['maintenance_until']]),
                         'delete' => $monitoring->delete(),
+                        default => throw new LogicException('Unsupported action'),
                     };
                 });
                 $results[] = ['id' => $id, 'success' => true];

@@ -16,6 +16,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 #[Table(name: 'monitoring_tags', key: 'id', keyType: 'string')]
 class MonitoringTag extends Model
 {
+    /** @use HasFactory<MonitoringTagFactory> */
     use HasFactory;
     use HasUlids;
 

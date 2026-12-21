@@ -22,6 +22,7 @@ final class MonitoringOverviewQuery
     }
 
     /**
+     * @param list<string> $tagIds
      * @return LengthAwarePaginator<int, Monitoring>
      */
     public function paginateFor(
