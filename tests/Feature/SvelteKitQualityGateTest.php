@@ -525,6 +525,7 @@ class SvelteKitQualityGateTest extends TestCase
         $button = file_get_contents(base_path('frontend/src/lib/components/ui/button/button.svelte'));
         $analytics = file_get_contents(base_path('frontend/src/lib/components/MonitoringAnalytics.svelte'));
         $health = file_get_contents(base_path('frontend/src/lib/components/ServerHealthOverview.svelte'));
+        $toast = file_get_contents(base_path('frontend/src/lib/components/ToastNotification.svelte'));
 
         $this->assertIsString($field);
         $this->assertIsString($input);
@@ -534,6 +535,7 @@ class SvelteKitQualityGateTest extends TestCase
         $this->assertIsString($button);
         $this->assertIsString($analytics);
         $this->assertIsString($health);
+        $this->assertIsString($toast);
         $this->assertStringContainsString('data-invalid={error ? "true" : undefined}', $field);
         $this->assertStringNotContainsString('aria-describedby={error || hint ? messageId : undefined}', $field);
         $this->assertStringContainsString('provideFieldContext', $field);
@@ -547,6 +549,13 @@ class SvelteKitQualityGateTest extends TestCase
         $this->assertStringContainsString('min-h-6 min-w-6', $button);
         $this->assertStringContainsString('role="img" aria-label="Response time line chart in milliseconds"', $analytics);
         $this->assertStringContainsString('role="img" aria-label="Server CPU RAM storage and load utilization history"', $health);
+        $this->assertStringContainsString('Show data table', $analytics);
+        $this->assertStringContainsString('latestResponseTime?.avg', $analytics);
+        $this->assertStringContainsString('function metricSummary', $health);
+        $this->assertStringContainsString('historyPeriod} days', $health);
+        $this->assertStringContainsString('prefers-reduced-motion: reduce', $analytics);
+        $this->assertStringContainsString('prefers-reduced-motion: reduce', $health);
+        $this->assertStringContainsString('aria-live={item.tone === "error" ? "assertive" : "polite"}', $toast);
     }
 
     public function test_ci_retains_the_sveltekit_container_topology_smoke_test(): void

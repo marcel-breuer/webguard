@@ -49,6 +49,7 @@
     let responseTimeChart: { destroy: () => void } | null = null;
 
     const points = $derived(responseTimes.data.filter((point) => point.avg !== null));
+    const latestResponseTime = $derived(points.at(-1) ?? null);
     let uptimeCalendar = $state<MonitoringDetailData["uptime_calendar"]>({});
     let loadingPreviousCalendarMonth = $state(false);
     let uptimeCalendarError = $state("");
@@ -276,6 +277,7 @@
                 ],
             },
             options: {
+                animation: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? false : undefined,
                 responsive: true,
                 maintainAspectRatio: false,
                 interaction: { mode: "index", intersect: false },
@@ -458,6 +460,11 @@
     <Surface role="article" class="mt-3 p-4 sm:p-6">
         {#if points.length > 0}
             <div class="h-64 sm:h-96" role="img" aria-label="Response time line chart in milliseconds"><canvas bind:this={responseTimeCanvas}></canvas></div>
+            <details class="mt-3 rounded-lg border border-wg-border p-3">
+                <summary class="cursor-pointer font-semibold">Show data table</summary>
+                <p class="sr-only">Response time for the last {responseTimeDays} days. Minimum {formatNumber(Math.round(responseTimes.aggregated.min ?? 0))} milliseconds, average {formatNumber(Math.round(responseTimes.aggregated.avg ?? 0))} milliseconds, maximum {formatNumber(Math.round(responseTimes.aggregated.max ?? 0))} milliseconds. Latest average {formatNumber(Math.round(latestResponseTime?.avg ?? 0))} milliseconds.</p>
+                <table class="mt-3 w-full text-left text-sm"><caption class="sr-only">Response time summary for the last {responseTimeDays} days</caption><thead><tr><th scope="col">Metric</th><th scope="col">Value (ms)</th></tr></thead><tbody><tr><th scope="row">Minimum</th><td>{formatNumber(Math.round(responseTimes.aggregated.min ?? 0))}</td></tr><tr><th scope="row">Average</th><td>{formatNumber(Math.round(responseTimes.aggregated.avg ?? 0))}</td></tr><tr><th scope="row">Maximum</th><td>{formatNumber(Math.round(responseTimes.aggregated.max ?? 0))}</td></tr><tr><th scope="row">Latest average</th><td>{formatNumber(Math.round(latestResponseTime?.avg ?? 0))}</td></tr></tbody></table>
+            </details>
         {:else}<p class="text-sm leading-6 text-wg-text-muted">{loadingResponseTimes ? "Loading response-time data…" : "Response-time data will appear after the monitoring collects results."}</p>{/if}
     </Surface>
     {#if responseTimesError}<Alert variant="destructive" class="mt-3 text-sm font-bold">{responseTimesError}</Alert>{/if}

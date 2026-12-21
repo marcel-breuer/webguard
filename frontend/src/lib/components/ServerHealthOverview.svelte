@@ -115,6 +115,11 @@
         return historyTelemetry.data.length === 1 ? 4 : 0;
     }
 
+    function metricSummary(key: "cpu_usage_percent" | "ram_usage_percent" | "storage_usage_percent" | "normalized_load") {
+        const values = historyTelemetry.data.map((point) => point[key]).filter((value): value is number => value !== null);
+        return { min: values.length ? Math.min(...values) : null, avg: values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : null, max: values.length ? Math.max(...values) : null, latest: values.at(-1) ?? null };
+    }
+
     async function renderChart(): Promise<void> {
         if (!canvas || !hasChartData) return;
 
@@ -137,6 +142,7 @@
                 ],
             },
             options: {
+                animation: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? false : undefined,
                 responsive: true,
                 maintainAspectRatio: false,
                 interaction: { mode: "index", intersect: false },
@@ -315,6 +321,7 @@
         <div class="flex items-center justify-between gap-3 bg-wg-surface-muted/50 px-5 py-3 text-xs font-bold text-wg-text-muted"><span>CPU · RAM · Storage · Load</span><span class="flex items-center gap-2"><span class="size-2 rounded-full bg-emerald-500"></span>{historyLoading ? "Updating" : "Reported values"}</span></div>
         <Separator class="bg-wg-border" />
         {#if hasChartData}<div class="h-64 p-4 sm:h-96 sm:p-6" role="img" aria-label="Server CPU RAM storage and load utilization history"><canvas bind:this={canvas}></canvas></div>
+        <details class="mx-4 mb-4 rounded-lg border border-wg-border p-3"><summary class="cursor-pointer font-semibold">Show data table</summary><p class="sr-only">Server health values for the last {historyPeriod} days.</p><table class="mt-3 w-full text-left text-sm"><caption class="sr-only">Server health summary for the last {historyPeriod} days</caption><thead><tr><th scope="col">Metric</th><th scope="col">Minimum</th><th scope="col">Average</th><th scope="col">Maximum</th><th scope="col">Latest</th></tr></thead><tbody>{#each [{ label: "CPU (%)", key: "cpu_usage_percent" }, { label: "RAM (%)", key: "ram_usage_percent" }, { label: "Storage (%)", key: "storage_usage_percent" }, { label: "Load per CPU", key: "normalized_load" }] as metric}<tr><th scope="row">{metric.label}</th>{#each Object.values(metricSummary(metric.key as "cpu_usage_percent" | "ram_usage_percent" | "storage_usage_percent" | "normalized_load")) as value}<td>{value === null ? "—" : formatNumber(value, { maximumFractionDigits: 1 })}</td>{/each}</tr>{/each}</tbody></table></details>
         {:else}<p class="p-6 text-sm leading-6 text-wg-text-muted">{historyLoading ? "Loading server-health telemetry…" : "Server-health history will appear after the monitoring collects reports."}</p>{/if}
     </Surface>
     {#if error}<Alert variant="destructive" class="mt-3 text-sm font-bold">{error}</Alert>{/if}
