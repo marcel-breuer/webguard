@@ -205,7 +205,7 @@
             {#if workspace.acknowledgement.can_acknowledge}
                 <Button class="min-h-11 px-2 text-xs" type="button" disabled={acknowledging} aria-busy={acknowledging} onclick={() => void acknowledgeIncident()}>{text("Acknowledge incident")}</Button>
             {/if}
-            <a class="inline-flex min-h-11 items-center justify-center rounded-lg border border-wg-border px-2 text-center text-xs font-semibold text-wg-text no-underline" href={`/status-pages?incident=${encodeURIComponent(workspace.id)}`}>{text("Post update")}</a>
+            <a class="inline-flex min-h-11 items-center justify-center rounded-lg border border-wg-border px-2 text-center text-xs font-semibold text-wg-text no-underline" href="/status-pages">{text("Post update")}</a>
             <a class="inline-flex min-h-11 items-center justify-center rounded-lg border border-wg-border px-2 text-center text-xs font-semibold text-wg-text no-underline" href={`/monitorings/${encodeURIComponent(workspace.monitoring.id)}`}>{text("Open monitoring")}</a>
         </div>
     </nav>
