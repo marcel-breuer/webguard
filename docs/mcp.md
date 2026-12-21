@@ -164,6 +164,8 @@ REST response body. Errors are tool errors (`isError: true`) with a short messag
 | `get_notification_settings` | none | Return which notification channels are enabled and the digest settings. Webhook URLs and bot credentials are never returned; configure them in the WebGuard UI. |
 | `list_notifications` | `cursor`?, `per_page`? | List the in-app notification inbox of the user. |
 | `get_incident_analytics` | `days`? | Aggregate incident statistics (by type, severity, recurrence, recovery time). Optional filters are passed through to the API. |
+| `export_monitoring_config` | `team_id`? | Export a user's or administered team's monitoring configuration. Secrets are omitted by the REST export. |
+| `plan_monitoring_config` | Monitoring configuration document | Preview the monitoring-as-code diff without applying changes. Available to read keys. |
 
 ### Write tools (`management:write`)
 
@@ -172,6 +174,7 @@ All of these change data. Destructive tools cannot be undone.
 | Tool | Inputs (`?` optional) | Description |
 | --- | --- | --- |
 | `create_monitoring` | `name`, `type`, `target`?, `status`, `preferred_location`, `preferred_locations`, `team_id`? | Create a monitoring. Required: name, type (http, ping, keyword, port, heartbeat, server_health, domain_expiration, dns_record), status (active or paused), preferred_location and preferred_locations (location codes), plus the fields of the chosen type such as target. Package limits and validation apply. |
+| `apply_monitoring_config` | Monitoring configuration document, `idempotency_key`? | Apply a monitoring-as-code configuration using the REST API's ownership, package limit, validation, and plan checks. Reuse the key when retrying. |
 | `update_monitoring` | `monitoring_id`, any supported monitoring fields (partial) | Update only supplied fields. Omitted values, including redacted secrets, are retained. The type cannot be changed. |
 | `pause_monitoring` | `monitoring_id` | Pause checks using the existing monitoring update authorization. |
 | `resume_monitoring` | `monitoring_id` | Resume checks using the existing monitoring update authorization. |
