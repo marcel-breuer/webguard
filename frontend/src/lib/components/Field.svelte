@@ -2,6 +2,7 @@
     import { Field, FieldDescription, FieldError } from "#lib/components/ui/field/index.ts";
     import { Label } from "#lib/components/ui/label/index.ts";
     import type { Snippet } from "svelte";
+    import { provideFieldContext } from "#lib/components/field-context.svelte.ts";
 
     interface Props {
         label: string;
@@ -14,9 +15,10 @@
     const uid = $props.id();
     const messageId = `${uid}-message`;
     let { label, hint, error, required = false, children }: Props = $props();
+    provideFieldContext({ get describedBy() { return error || hint ? messageId : undefined; }, get invalid() { return Boolean(error); } });
 </script>
 
-<Field class="w-auto gap-2" data-invalid={error ? "true" : undefined} aria-describedby={error || hint ? messageId : undefined}>
+<Field class="w-auto gap-2" data-invalid={error ? "true" : undefined}>
     <Label>
         <span class="text-sm leading-5 font-medium">
             {label}
