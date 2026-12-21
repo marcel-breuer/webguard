@@ -5,6 +5,8 @@ monitoring list/detail pages, monitoring forms, status pages, and incident workb
 
 ## Structure and interaction
 
+- [ ] Automated axe-core scan passes WCAG 2.0, 2.1, and 2.2 A/AA rules; existing findings are tracked in the shrinking baseline.
+
 - [ ] The primary task and next action are visible in the first viewport.
 - [ ] Heading levels describe the page hierarchy and do not skip levels.
 - [ ] Every interactive control has a visible label or accessible name.
@@ -29,6 +31,11 @@ monitoring list/detail pages, monitoring forms, status pages, and incident workb
 - [ ] Reduced-motion preferences do not make the workflow unusable.
 
 ## Required smoke checks
+
+Run `bun run --cwd frontend a11y` and review the committed baseline at
+`frontend/tests/a11y/baseline.json`. The baseline may only shrink. Automated
+checks cover WCAG 2.0, 2.1, and 2.2 A/AA rules; manual keyboard and screen
+reader review is still required.
 
 For affected surfaces, run the relevant browser checks at 1280px and 390px:
 
