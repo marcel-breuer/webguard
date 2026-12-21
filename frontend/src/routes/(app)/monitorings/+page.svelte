@@ -17,6 +17,7 @@
     import EmptyState from "#lib/components/EmptyState.svelte";
     import Input from "#lib/components/Input.svelte";
     import MonitoringForm from "#lib/components/MonitoringForm.svelte";
+    import MonitoringImportWizard from "#lib/components/MonitoringImportWizard.svelte";
     import Pagination from "#lib/components/Pagination.svelte";
     import Select from "#lib/components/Select.svelte";
     import StatusBadge from "#lib/components/StatusBadge.svelte";
@@ -51,7 +52,9 @@
     let selectedGroup = $state("");
     let sortOrder = $state<SortOrder>("name_asc");
     let createOpen = $state(false);
+    let importOpen = $state(false);
     let createForm = $state<MonitoringFormOptions | null>(null);
+    let selectedTemplate = $state("");
     let createLoading = $state(false);
     let createError = $state("");
     let tags = $state<MonitoringTag[]>([]);
@@ -201,6 +204,7 @@
     <header class="mb-6 flex flex-col gap-4 border-b border-wg-border pb-6 sm:flex-row sm:items-end sm:justify-between">
         <div><p class="m-0 text-sm font-medium text-wg-text-muted">Service operations</p><h1 class="mt-2 text-[clamp(2rem,5vw,2.75rem)] leading-[1.1] font-semibold">Monitorings</h1><p class="mt-3 max-w-2xl leading-6 text-wg-text-muted">Keep system health, monitoring groups, status pages, and incident patterns in one operational view.</p></div>
         {#if dashboard?.capabilities.can_create_monitoring}
+            <Button type="button" onclick={() => (importOpen = true)}>Import</Button>
             <Button type="button" loading={createLoading} onclick={openCreateModal}>Create</Button>
         {/if}
     </header>
@@ -286,4 +290,5 @@
     {/if}
 </main>
 
-<Dialog bind:open={createOpen} title="Create monitoring" description="Configure a monitoring and start collecting results." size="wide">{#if createForm}<MonitoringForm options={createForm} action="/api/monitorings" method="POST" presentation="guided-create" onSuccess={handleCreateSuccess} onCancel={() => (createOpen = false)} />{/if}</Dialog>
+<Dialog bind:open={createOpen} title="Create monitoring" description="Configure a monitoring and start collecting results." size="wide">{#if createForm}<label class="mb-4 block text-sm font-medium">{text("Start from a template")}<select class="mt-1 min-h-10 w-full rounded-md border border-wg-border bg-wg-surface px-3" bind:value={selectedTemplate}><option value="">{text("Blank monitoring")}</option><option value="website">{text("Website HTTP and SSL")}</option><option value="heartbeat">{text("Heartbeat cron job")}</option><option value="api-keyword">{text("API health with keyword")}</option></select></label>{#key selectedTemplate}<MonitoringForm options={createForm} template={selectedTemplate} action="/api/monitorings" method="POST" presentation="guided-create" onSuccess={handleCreateSuccess} onCancel={() => (createOpen = false)} />{/key}{/if}</Dialog>
+<Dialog bind:open={importOpen} title="Import monitorings" description="Review imported checks before applying them." size="wide"><MonitoringImportWizard /></Dialog>
