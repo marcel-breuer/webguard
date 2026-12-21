@@ -38,6 +38,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'api/monitorings/*',
             'gdpr',
         ]);
+        $middleware->validateCsrfTokens(except: ['oauth/register', 'oauth/token', 'oauth/revoke']);
         $middleware->trustProxies(at: [
             '127.0.0.1',
             '::1',

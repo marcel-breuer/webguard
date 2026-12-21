@@ -20,6 +20,10 @@ final class McpController extends Controller
 {
     public function __invoke(Request $request, McpServerFactory $mcpServerFactory): Response
     {
+        $token = $request->user()?->currentAccessToken();
+        if ($token instanceof \App\Models\PersonalAccessToken && str_starts_with((string) $token->name, 'oauth:')) {
+            abort_unless($token->can('analytics:read') || $token->can('management:read') || $token->can('management:write'), 403);
+        }
         /** @var User $user */
         $user = $request->user();
         $psr17Factory = new Psr17Factory();

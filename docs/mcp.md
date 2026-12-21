@@ -14,7 +14,7 @@ cursor to retrieve later pages. Entries removed by the cap are not repeated by `
 Incident acknowledgement is available through the `acknowledge_incident` write tool. Signed, recipient-specific confirmation links remain part of the web alert flow.
 
 - Endpoint: `POST <APP_URL>/api/mcp` (MCP Streamable HTTP transport).
-- Authentication: `Authorization: Bearer <WebGuard API key>`.
+- Authentication: `Authorization: Bearer <WebGuard API key>` or an OAuth access token bound to this resource.
 - Protocol revision: 2025-11-25 (the SDK negotiates older revisions).
 
 ## Permission model
@@ -269,3 +269,9 @@ returned `Mcp-Session-Id` header):
 - See the [REST API guide](api/rest-api.md) for the identical authorization and error behaviour of the
   routes behind each tool, and `php artisan openapi:generate` for the contract that the tests keep in
   sync with the tool catalogue.
+
+## OAuth 2.1 connection
+
+OAuth discovery is available at `/.well-known/oauth-protected-resource` and `/.well-known/oauth-authorization-server`. Clients can register with `POST /oauth/register`, then use authorization code with PKCE S256 against the authenticated first-party consent API and exchange the code at `POST /oauth/token`. Access tokens last one hour; refresh tokens rotate and expire after 30 days. `POST /oauth/revoke` revokes either token, and `/api/oauth/grants` lists or revokes connected applications. OAuth tokens are accepted only by `/api/mcp`; they cannot be used with the REST API.
+
+This implementation uses Sanctum personal access tokens and small first-party OAuth tables. The dependency review rejected Passport and league/oauth2-server because WebGuard needs one resource server, public PKCE clients, and a narrow authorization-code/refresh flow; either package would add substantial package and configuration surface. No new Composer dependency is required.
