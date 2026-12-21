@@ -571,6 +571,7 @@ return [
         'Website HTTP and SSL' => 'Website HTTP und SSL',
         'Heartbeat cron job' => 'Heartbeat für Cronjob',
         'API health with keyword' => 'API-Health-Check mit Schlüsselwort',
+        'Density' => 'Dichte',
     ],
     'incidents' => [
         'Affected service' => 'Betroffener Dienst',
