@@ -7,6 +7,8 @@
     import Dialog from "#lib/components/Dialog.svelte";
     import { requestFirstPartyApi } from "#lib/api/client.ts";
     import { appRoutes } from "#lib/routes.ts";
+    import { page } from "$app/state";
+    import { translate } from "#lib/i18n/localize.ts";
 
     interface MonitoringSearchResult {
         id: string;
@@ -19,19 +21,19 @@
     let results = $state<MonitoringSearchResult[]>([]);
     let loading = $state(false);
     let failed = $state(false);
+    const text = (value: string): string => translate(value, page.data.locale, page.data.messages);
     const navigation = [
-        { label: "Dashboard", href: "/dashboard" }, { label: "Notifications", href: "/notifications" },
-        { label: "Monitorings", href: "/monitorings" }, { label: "Monitoring groups", href: "/monitoring-groups" },
-        { label: "Status pages", href: "/status-pages" }, { label: "Incidents", href: "/incidents/analytics" },
-        { label: "Maintenance", href: "/maintenance" }, { label: "Teams", href: "/teams" }, { label: "Profile", href: "/profile" },
+        { label: "Dashboard", href: appRoutes.dashboard }, { label: "Notifications", href: appRoutes.notifications },
+        { label: "Monitorings", href: appRoutes.monitorings }, { label: "Monitoring groups", href: appRoutes.monitoringGroups },
+        { label: "Status pages", href: appRoutes.statusPages }, { label: "Incidents", href: appRoutes.incidents },
+        { label: "Maintenance", href: appRoutes.maintenance }, { label: "Teams", href: appRoutes.teams }, { label: "Profile", href: appRoutes.profile },
     ];
-    const adminNavigation = ["/admin", "/admin/users", "/admin/packages", "/admin/server-instances", "/admin/api", "/admin/activity-logs"];
+    const adminNavigation = [
+        { label: "Dashboard", href: appRoutes.adminDashboard }, { label: "Users", href: appRoutes.adminUsers },
+        { label: "Packages", href: appRoutes.adminPackages }, { label: "Server instances", href: appRoutes.adminInstances },
+        { label: "API access", href: appRoutes.adminApi }, { label: "Activity logs", href: appRoutes.adminActivityLogs },
+    ];
     let recent = $state<string[]>([]);
-
-    function text(value: string): string {
-        if (document.documentElement.lang !== "de") return value;
-        return ({ "Search monitorings": "Monitorings suchen", "Find a monitoring by name or target URL": "Monitoring nach Name oder Zieladresse suchen", "Type at least two characters": "Gib mindestens zwei Zeichen ein", "Searching monitorings…": "Monitorings werden gesucht …", "Search could not be loaded. Try again.": "Suche fehlgeschlagen. Bitte erneut versuchen.", "No matching monitorings": "Keine passenden Monitorings", Navigate: "Navigation", Actions: "Aktionen", Recent: "Zuletzt verwendet", "Create monitoring": "Monitoring erstellen", "Schedule maintenance": "Wartung planen" } as Record<string, string>)[value] ?? value;
-    }
 
     function remember(href: string): void {
         recent = [href, ...recent.filter((item) => item !== href)].slice(0, 5);
@@ -109,7 +111,7 @@
             <CommandPrimitive.Viewport>
                 {#if search.trim().length === 0}
                     <Command.Group heading={text("Navigate")} class="mt-3 rounded-lg border border-wg-border">
-                        {#each [...navigation, ...(isAdmin ? adminNavigation.map((href) => ({ label: href.split("/").at(-1)?.replaceAll("-", " ") ?? href, href })) : [])] as item (item.href)}
+                        {#each [...navigation, ...(isAdmin ? adminNavigation : [])] as item (item.href)}
                             <Command.LinkItem value={`${item.label} ${item.href}`} href={item.href} class="min-h-10 px-3 py-2" onSelect={() => remember(item.href)}>{text(item.label)}</Command.LinkItem>
                         {/each}
                     </Command.Group>

@@ -129,7 +129,7 @@
         monitoringSearchOpen = true;
     }
 </script>
-<MonitoringSearch bind:open={monitoringSearchOpen} isAdmin={isAdmin} />
+<MonitoringSearch bind:open={monitoringSearchOpen} isAdmin={isAdmin} canCreateMonitoring={isAdmin} canManageMaintenance={isAdmin} />
 
 <Button href="#main-content" class="sr-only fixed top-3 left-3 z-[60] min-h-0 border-0 px-4 py-2 font-bold tracking-normal no-underline shadow-none focus:not-sr-only">Skip to main content</Button>
 
