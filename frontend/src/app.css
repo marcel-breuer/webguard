@@ -366,6 +366,14 @@ summary {
     outline-offset: 3px;
 }
 
+html {
+    scroll-padding-block: 5rem 1rem;
+}
+
+main :is(h1, h2, h3, [tabindex]):focus {
+    scroll-margin-block: 5rem 1rem;
+}
+
 ::selection {
     color: var(--wg-accent-contrast);
     background: var(--wg-accent);

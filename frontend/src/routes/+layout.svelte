@@ -1,5 +1,6 @@
 <script lang="ts">
     import "../app.css";
+    import { afterNavigate } from "$app/navigation";
     import { localize } from "#lib/i18n/localize.ts";
     import type { TranslationMessages } from "#lib/i18n/localize.ts";
 
@@ -12,6 +13,16 @@
     }
 
     let { data, children }: Props = $props();
+    let announcement = $state("");
+
+    afterNavigate(() => {
+        const title = document.title;
+        announcement = "";
+        requestAnimationFrame(() => {
+            announcement = title;
+            document.querySelector<HTMLElement>("main#main-content")?.focus({ preventScroll: true });
+        });
+    });
 
 </script>
 
@@ -24,5 +35,6 @@
 </svelte:head>
 
 <div id="localized-app" use:localize={{ locale: data.locale, messages: data.messages }}>
+    <p class="sr-only" aria-live="polite" aria-atomic="true">{announcement}</p>
     {@render children()}
 </div>

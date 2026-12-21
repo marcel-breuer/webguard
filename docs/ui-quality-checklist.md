@@ -35,6 +35,16 @@ monitoring list/detail pages, monitoring forms, status pages, and incident workb
 
 ## Required smoke checks
 
+## Keyboard and focus checklist
+
+| Check | Code audit | Manual / axe |
+| --- | --- | --- |
+| Skip link targets the focusable `main#main-content` landmark | Verified | Still required |
+| Dialog, sheet, popover and menu keyboard behavior follows the shared primitives | Verified in source; browser focus restoration and Escape behavior need runtime confirmation | Still required |
+| SPA navigation updates the document title and announces it while moving focus to main | Verified in source | Still required |
+| Focus visibility and sticky-header scroll clearance | Global focus outline and scroll padding present in source | Contrast and obscuration need manual/axe confirmation |
+| All controls, drag/hover interactions, focus order and trap behavior | Partial source audit only | Full keyboard, VoiceOver and axe pass still required |
+
 Run `bun run --cwd frontend a11y` and review the committed baseline at
 `frontend/tests/a11y/baseline.json`. The baseline may only shrink. Automated
 checks cover WCAG 2.0, 2.1, and 2.2 A/AA rules; manual keyboard and screen
