@@ -21,6 +21,7 @@
     interface TestResult { channel: string; tested: boolean; }
 
     const frequencyOptions = ["daily", "weekly", "monthly"] as const;
+    const quietHourChannels = ["email", "slack", "telegram", "discord", "teams", "webhook", "mobile_push", "sms", "voice"];
     const t = (value: string): string => translate(value, page.data.locale, page.data.messages);
     let { data }: Props = $props();
     let testingChannel = $state<string | null>(null);
@@ -78,6 +79,23 @@
 
     <MutationForm action="/api/profile/notification-settings" method="PATCH" submitLabel="Save notification settings" successMessage="Notification settings saved. Refreshing…" onSuccess={refreshSettings}>
         <div class="grid gap-6">
+            <Card title={t("Quiet hours")} description={t("Defer non-critical alerts and receive them after quiet hours end.")}>
+                <div class="grid gap-4 sm:grid-cols-2">
+                    <Label class="flex min-h-11 items-center gap-2 text-sm font-bold"><Checkbox name="quiet_hours[enabled]" value="1" checked={data.settings.quiet_hours.enabled} /> {t("Enable quiet hours")}</Label>
+                    <Field label={t("Timezone (IANA)")}><Input name="quiet_hours[timezone]" value={data.settings.quiet_hours.timezone} placeholder="Europe/Berlin" /></Field>
+                    <Field label={t("Start time")}><Input name="quiet_hours[starts_at]" type="time" value={data.settings.quiet_hours.starts_at} /></Field>
+                    <Field label={t("End time")}><Input name="quiet_hours[ends_at]" type="time" value={data.settings.quiet_hours.ends_at} /></Field>
+                    <fieldset class="grid gap-2 sm:col-span-2">
+                        <legend class="text-sm font-bold">{t("Channels (leave all unchecked for every channel)")}</legend>
+                        <div class="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                            {#each quietHourChannels as channel}
+                                <Label class="flex min-h-11 items-center gap-2 text-sm"><Checkbox name="quiet_hours[channels][]" value={channel} checked={data.settings.quiet_hours.channels.includes(channel)} /> {t(notificationChannelLabel(channel))}</Label>
+                            {/each}
+                        </div>
+                    </fieldset>
+                    <p class="text-sm leading-5 text-wg-text-muted sm:col-span-2">{t("Critical incidents and escalation alerts always bypass quiet hours. Deferred alerts are delivered after the schedule ends.")}</p>
+                </div>
+            </Card>
             <Card title={t("Phone notifications")} description={t("Verify a phone number before enabling SMS or voice alerts.")}>
                 {#if data.phone.verified}
                     <p class="text-sm">{t("Verified number ending in")} <span>{data.phone.last_four}</span></p>
