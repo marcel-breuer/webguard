@@ -24,7 +24,7 @@
         options: MonitoringFormOptions;
         action: string;
         method: "POST" | "PATCH";
-        presentation?: "default" | "edit-modal" | "first-website";
+        presentation?: "default" | "edit-modal" | "first-website" | "guided-create";
         onSuccess?: (monitoring: MonitoringMutationResult) => void | Promise<void>;
         onCancel?: () => void;
     }
@@ -47,7 +47,11 @@
     let message = $state("");
     let errors = $state<Record<string, string[]>>({});
     let firstTarget = $state("");
+    let createName = $state(monitoring?.name ?? "");
+    let createTarget = $state(monitoring?.target ?? "");
     let advancedOpen = $state(false);
+    let createStep = $state(1);
+    let stepHeading = $state<HTMLHeadingElement>();
 
     const httpTypes = $derived(type === "http" || type === "keyword");
     const generatedTarget = $derived(type === "heartbeat" || type === "server_health");
@@ -89,6 +93,11 @@
 
     function errorFor(name: string): string | undefined {
         return errors[name]?.[0];
+    }
+
+    function moveToStep(step: number): void {
+        createStep = step;
+        requestAnimationFrame(() => stepHeading?.focus());
     }
 
     function defaultWebsiteName(target: string): string {
@@ -251,7 +260,48 @@
 {/snippet}
 
 <form class={presentation === "edit-modal" ? "grid gap-0" : "grid gap-6"} onsubmit={submit} aria-busy={submitting} novalidate>
-    {#if presentation === "first-website"}
+    {#if presentation === "guided-create"}
+        <input type="hidden" name="type" value={type} />
+        <div class="flex items-center gap-2" aria-label={text("Creation progress")}>
+            {#each [1, 2, 3, 4] as step}<span class={`h-2 flex-1 rounded-full ${step <= createStep ? "bg-wg-accent" : "bg-wg-surface-muted"}`} aria-hidden="true"></span>{/each}
+        </div>
+        <p class="sr-only" role="status" aria-live="polite">{text("Step :step of 4").replace(":step", String(createStep))}</p>
+        <section class="grid gap-4" hidden={createStep !== 1}>
+            <h2 bind:this={stepHeading} tabindex="-1" class="text-xl font-bold">{text("Choose a monitoring type")}</h2>
+            <p class="text-sm text-wg-text-muted">{text("Select what WebGuard should check. You can adjust settings later.")}</p>
+            <Field label={text("Monitoring type")} error={errorFor("type")} required>
+                <Select bind:value={type}>{#each options.types as option}<option value={option}>{text(option.replaceAll("_", " "))}</option>{/each}</Select>
+            </Field>
+            <p class="text-sm text-wg-text-muted">{type === "http" ? text("Checks whether a website responds over HTTP or HTTPS.") : text("Checks the selected service using its required details.")}</p>
+        </section>
+        <section class="grid gap-4" hidden={createStep !== 2}>
+            <h2 bind:this={stepHeading} tabindex="-1" class="text-xl font-bold">{text("Essential details")}</h2>
+            <input type="hidden" name="status" value="active" />
+            <Field label={text("Name")} error={errorFor("name")} required><Input name="name" bind:value={createName} required /></Field>
+            {#if generatedTarget}<Alert role="note">{text("The endpoint is generated securely after this monitoring is saved.")}</Alert>{:else}<Field label={type === "http" ? text("URL") : text("Target")} error={errorFor("target")} required><Input name="target" type={httpTypes ? "url" : "text"} bind:value={createTarget} placeholder={type === "http" ? "https://example.com" : undefined} required /></Field>{/if}
+        </section>
+        <section class="grid gap-4" hidden={createStep !== 3}>
+            <h2 bind:this={stepHeading} tabindex="-1" class="text-xl font-bold">{text("Optional settings")}</h2>
+            <p class="text-sm text-wg-text-muted">{text("Defaults are ready. Expand a section to customize locations, notifications, sharing, tags, or request settings.")}</p>
+            {@render websiteIntervalField()}
+            {@render ownershipFields()}
+            {@render checkFields()}
+            {@render notificationFields()}
+            {@render publicStatusField()}
+        </section>
+        <section class="grid gap-4" hidden={createStep !== 4}>
+            <h2 bind:this={stepHeading} tabindex="-1" class="text-xl font-bold">{text("Review monitoring")}</h2>
+            <p><strong>{text("Type")}:</strong> {type.replaceAll("_", " ")}</p>
+            <p><strong>{text("Name")}:</strong> {createName || text("Entered in the previous step")}</p>
+            {#if createTarget}<p><strong>{text("Target")}:</strong> {createTarget}</p>{/if}
+            <p><strong>{text("First result")}:</strong> {text("The first check runs on the next poll; results may take a few minutes.")}</p>
+        </section>
+        {#if Object.keys(errors).length > 0}<div role="alert" class="rounded-lg border border-wg-border p-3"><p class="font-bold">{text("Please correct these fields")}</p><ul class="list-inside list-disc">{#each Object.entries(errors) as [field, messages]}<li><a class="underline" href={`#${field}`}>{messages[0]}</a></li>{/each}</ul></div>{/if}
+        <div class="flex justify-between gap-3">
+            <Button type="button" variant="secondary" onclick={() => createStep > 1 ? moveToStep(createStep - 1) : onCancel?.()}>{createStep === 1 ? text("Cancel") : text("Back")}</Button>
+            {#if createStep < 4}<Button type="button" onclick={() => moveToStep(createStep + 1)}>{text("Continue")}</Button>{:else}<Button type="submit" loading={submitting}>{text("Create monitoring")}</Button>{/if}
+        </div>
+    {:else if presentation === "first-website"}
         <section class="grid gap-4 pb-6">
             {#if generatedTarget}
                 <Alert role="note" class="rounded-xl border-dashed border-wg-border bg-wg-surface-muted p-3 text-wg-text-muted">The endpoint is generated securely after this monitoring is saved.</Alert>
