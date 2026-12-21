@@ -126,7 +126,12 @@ class OpenApiSpecTest extends TestCase
             $this->assertArrayHasKey($definition['route'], $byId, $definition['name'] . ' maps to an undocumented route');
             [$method, $ability] = $byId[$definition['route']];
             $this->assertSame($method, $definition['method'], $definition['name']);
-            $this->assertSame($definition['access'] === 'write' ? 'management:write' : 'management:read', $ability, $definition['name']);
+            $expectedAbility = match ($definition['access']) {
+                'write' => 'management:write',
+                'analytics' => 'analytics:read',
+                default => 'management:read',
+            };
+            $this->assertContains($expectedAbility, explode('|', $ability), $definition['name']);
         }
     }
 

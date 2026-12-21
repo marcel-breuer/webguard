@@ -195,7 +195,11 @@ final class McpServerFactory
     private function addCatalogueTools(Builder $builder, Request $request, McpAccess $mcpAccess): void
     {
         foreach (McpToolCatalogue::definitions() as $definition) {
-            $allowed = $definition['access'] === 'write' ? $mcpAccess->write : $mcpAccess->read;
+            $allowed = match ($definition['access']) {
+                'write' => $mcpAccess->write,
+                'analytics' => $mcpAccess->analytics,
+                default => $mcpAccess->read,
+            };
 
             if (! $allowed) {
                 continue;

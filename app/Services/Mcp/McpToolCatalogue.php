@@ -38,7 +38,7 @@ final class McpToolCatalogue
         return [
             self::read('get_dashboard', 'Get dashboard summary', 'Summarise the monitoring dashboard of the authenticated user: counts per status and recent activity.', 'app.dashboard', schema: []),
             self::read('get_status_overview', 'Get status overview', 'Return the authenticated user dashboard overview and open incident summary.', 'app.dashboard', schema: []),
-            self::read('get_monitoring_checks', 'Get monitoring checks', 'Return recent check history for a visible monitoring. Results omit response bodies.', 'app.monitorings.analytics.checks', ['monitoring' => 'monitoring_id'], ['monitoring_id' => $monitoringId, 'limit' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 100], 'offset' => ['type' => 'integer', 'minimum' => 0], 'days' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 365]], ['monitoring_id']),
+            self::read('get_monitoring_checks', 'Get monitoring checks', 'Return recent check history for a visible monitoring. Results omit response bodies.', 'app.monitorings.analytics.checks', ['monitoring' => 'monitoring_id'], ['monitoring_id' => $monitoringId, 'limit' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 100], 'offset' => ['type' => 'integer', 'minimum' => 0], 'days' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 365]], ['monitoring_id'], access: 'analytics'),
             self::read('get_monitoring', 'Get monitoring', 'Return the configuration and current state of one monitoring the user can see. Secrets such as heartbeat tokens are redacted.', 'app.monitorings.show', ['monitoring' => 'monitoring_id'], ['monitoring_id' => $monitoringId], ['monitoring_id']),
             self::read('search_monitorings', 'Search monitorings', 'Search monitorings by name or target with pagination. The search term must have at least two characters.', 'app.monitorings.search', schema: ['search' => ['type' => 'string', 'minLength' => 2, 'maxLength' => 120, 'description' => 'Search term.']], required: ['search']),
             self::read('get_monitoring_notification_preferences', 'Get monitoring notification preferences', 'Return which of the user\'s notification channels fire for one monitoring.', 'app.monitorings.notification-preferences.show', ['monitoring' => 'monitoring_id'], ['monitoring_id' => $monitoringId], ['monitoring_id']),
@@ -202,13 +202,13 @@ final class McpToolCatalogue
      * @param  list<string>  $required
      * @return array<string, mixed>
      */
-    private static function read(string $name, string $title, string $description, string $route, array $path = [], array $schema = [], array $required = []): array
+    private static function read(string $name, string $title, string $description, string $route, array $path = [], array $schema = [], array $required = [], string $access = 'read'): array
     {
         return [
             'name' => $name,
             'title' => $title,
             'description' => $description,
-            'access' => 'read',
+            'access' => $access,
             'method' => 'GET',
             'route' => $route,
             'path' => $path,

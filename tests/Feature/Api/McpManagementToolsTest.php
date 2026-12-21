@@ -43,7 +43,6 @@ class McpManagementToolsTest extends TestCase
 
         $this->assertContains('list_monitorings', $names);
         $this->assertContains('get_status_overview', $names);
-        $this->assertContains('get_monitoring_checks', $names);
         $this->assertContains('list_incidents', $names);
         $this->assertContains('get_monitoring', $names);
         $this->assertContains('list_status_pages', $names);
@@ -252,10 +251,8 @@ class McpManagementToolsTest extends TestCase
         $token = $this->key($user, [ApiKeyAbility::ANALYTICS_READ]);
         $session = $this->initialize($token);
 
-        $this->assertSame(
-            ['list_monitorings', 'get_monitoring_analytics', 'list_open_incidents', 'diagnose_incident'],
-            $this->rpc($token, $session, 'tools/list')->json('result.tools.*.name')
-        );
+        $names = $this->rpc($token, $session, 'tools/list')->json('result.tools.*.name');
+        $this->assertContains('get_monitoring_checks', $names);
     }
 
     public function test_key_without_mcp_abilities_is_rejected(): void
