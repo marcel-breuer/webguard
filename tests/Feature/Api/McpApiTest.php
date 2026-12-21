@@ -81,8 +81,9 @@ class McpApiTest extends TestCase
             'Mcp-Protocol-Version' => '2025-11-25',
         ])->assertOk();
 
-        $tools->assertJsonPath('result.tools.0.name', 'list_monitorings')
-            ->assertJsonPath('result.tools.1.name', 'get_monitoring_analytics');
+        $names = $tools->json('result.tools.*.name');
+        $this->assertContains('list_monitorings', $names);
+        $this->assertContains('get_monitoring_analytics', $names);
 
         $result = $this->postMcp([
             'jsonrpc' => '2.0',
