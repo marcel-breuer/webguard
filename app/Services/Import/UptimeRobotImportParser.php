@@ -24,7 +24,7 @@ class UptimeRobotImportParser extends AbstractMonitoringImportParser
         $interval = $this->intervalMinutes($row['interval'] ?? null) ?? 5;
         $monitoring = [
             'key' => $this->identity($row, 'uptimerobot', $name), 'name' => $name,
-            'type' => $type === 'https' ? 'http' : $type, 'target' => $target,
+            'type' => $type, 'target' => $target,
             'status' => strtolower((string) ($row['status'] ?? 'up')) === 'paused' ? 'paused' : 'active',
             'preferred_location' => 'de-1', 'preferred_locations' => ['de-1'],
             'failure_confirmation_threshold' => 1, 'ssl_expiry_warning_days' => 14,
