@@ -9,4 +9,5 @@ enum NotificationDeliveryStatus: string
     case SENT = 'sent';
     case FAILED = 'failed';
     case SKIPPED = 'skipped';
+    case DEFERRED = 'deferred';
 }

@@ -4614,6 +4614,12 @@
                                             "null"
                                         ]
                                     },
+                                    "quiet_hours": {
+                                        "type": [
+                                            "array",
+                                            "null"
+                                        ]
+                                    },
                                     "unread_notifications_reminder_enabled": {
                                         "type": [
                                             "boolean",

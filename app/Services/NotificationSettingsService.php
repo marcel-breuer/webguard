@@ -13,6 +13,13 @@ final class NotificationSettingsService
     public function update(User $user, Request $request): void
     {
         $user->notification_channels = $this->normalizeNotificationChannels($request);
+        $user->quiet_hours = [
+            'enabled' => $request->boolean('quiet_hours.enabled'),
+            'starts_at' => (string) $request->input('quiet_hours.starts_at', '22:00'),
+            'ends_at' => (string) $request->input('quiet_hours.ends_at', '07:00'),
+            'timezone' => (string) $request->input('quiet_hours.timezone', 'UTC'),
+            'channels' => array_values($request->input('quiet_hours.channels', [])),
+        ];
         $user->monitoring_digest_enabled = $request->boolean('monitoring_digest_enabled');
         $user->monitoring_digest_frequency = $this->normalizeFrequency(
             $request->input('monitoring_digest_frequency'),
@@ -33,6 +40,7 @@ final class NotificationSettingsService
     {
         return [
             'notification_channels' => $this->normalizeStoredNotificationChannels($user),
+            'quiet_hours' => array_merge(['enabled' => false, 'starts_at' => '22:00', 'ends_at' => '07:00', 'timezone' => 'UTC', 'channels' => []], is_array($user->quiet_hours) ? $user->quiet_hours : []),
             'monitoring_digest_enabled' => $user->monitoring_digest_enabled,
             'monitoring_digest_frequency' => $user->monitoring_digest_frequency,
             'unread_notifications_reminder_enabled' => $user->unread_notifications_reminder_enabled,

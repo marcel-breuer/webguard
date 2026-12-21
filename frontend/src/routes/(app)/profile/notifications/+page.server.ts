@@ -12,6 +12,7 @@ export interface NotificationChannelConfig {
 }
 
 export interface NotificationSettings {
+    quiet_hours: { enabled: boolean; starts_at: string; ends_at: string; timezone: string; channels: string[] };
     notification_channels: Record<string, NotificationChannelConfig>;
     monitoring_digest_enabled: boolean;
     monitoring_digest_frequency: "daily" | "weekly" | "monthly";

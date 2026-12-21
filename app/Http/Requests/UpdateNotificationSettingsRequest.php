@@ -37,6 +37,13 @@ final class UpdateNotificationSettingsRequest extends FormRequest
             'monitoring_digest_frequency' => ['nullable', 'string', Rule::in(['daily', 'weekly', 'monthly'])],
             'unread_notifications_reminder_enabled' => ['nullable', 'boolean'],
             'unread_notifications_reminder_frequency' => ['nullable', 'string', Rule::in(['daily', 'weekly', 'monthly'])],
+            'quiet_hours' => ['nullable', 'array'],
+            'quiet_hours.enabled' => ['nullable', 'boolean'],
+            'quiet_hours.starts_at' => ['required_if:quiet_hours.enabled,1', 'date_format:H:i'],
+            'quiet_hours.ends_at' => ['required_if:quiet_hours.enabled,1', 'date_format:H:i'],
+            'quiet_hours.timezone' => ['required_if:quiet_hours.enabled,1', 'timezone'],
+            'quiet_hours.channels' => ['nullable', 'array'],
+            'quiet_hours.channels.*' => ['string', Rule::in(NotificationChannel::values())],
         ];
 
         foreach (NotificationChannel::values() as $channel) {

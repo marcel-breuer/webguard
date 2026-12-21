@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Notifications;
 
 use App\Enums\NotificationDeliveryStatus;
+use App\Models\DeferredNotification;
 use App\Models\NotificationChannelDelivery;
 use App\Models\User;
 use App\Services\Notifications\Channels\DiscordChannelDriver;
@@ -87,6 +88,21 @@ class NotificationRouter
                 continue;
             }
 
+            if ($this->shouldDefer($user, $notificationPayload, $channel)) {
+                $schedule = is_array($user->quiet_hours) ? $user->quiet_hours : [];
+                $deliverAfter = $this->quietHoursEnd($schedule);
+                DeferredNotification::query()->create([
+                    'user_id' => $user->id,
+                    'channel' => $channel,
+                    'payload' => $notificationPayload->toArray(),
+                    'deliver_after' => $deliverAfter,
+                ]);
+                $this->logDelivery($user, $notificationPayload, $channel, NotificationDeliveryStatus::DEFERRED, $monitoringNotificationId, 'Deferred until quiet hours end.');
+                $hasSuccess = true;
+
+                continue;
+            }
+
             try {
                 $channelPayload = in_array($channel, ['email', 'slack', 'teams', 'telegram', 'discord'], true)
                     ? $notificationPayload
@@ -129,6 +145,47 @@ class NotificationRouter
         }
 
         return $hasSuccess;
+    }
+
+    private function shouldDefer(User $user, NotificationPayload $payload, string $channel): bool
+    {
+        $schedule = is_array($user->quiet_hours) ? $user->quiet_hours : [];
+        $selectedChannels = $schedule['channels'] ?? [];
+
+        $isEscalation = is_array($payload->meta['escalation_target_user_ids'] ?? null);
+
+        if (($payload->meta['quiet_hours_replay'] ?? false) || $isEscalation || $payload->severity === 'critical') {
+            return false;
+        }
+
+        if (is_array($selectedChannels) && $selectedChannels !== [] && ! in_array($channel, $selectedChannels, true)) {
+            return false;
+        }
+
+        try {
+            return (new QuietHoursSchedule(
+                (bool) ($schedule['enabled'] ?? false),
+                (string) ($schedule['starts_at'] ?? '22:00'),
+                (string) ($schedule['ends_at'] ?? '07:00'),
+                (string) ($schedule['timezone'] ?? 'UTC'),
+            ))->isQuietAt(now());
+        } catch (Throwable) {
+            return false;
+        }
+    }
+
+    /** @param array<string, mixed> $schedule */
+    private function quietHoursEnd(array $schedule): CarbonInterface
+    {
+        $timezone = (string) ($schedule['timezone'] ?? 'UTC');
+        $now = now()->setTimezone($timezone);
+        $end = $now->copy()->setTimeFromTimeString((string) ($schedule['ends_at'] ?? '07:00'));
+
+        if ($end->lessThanOrEqualTo($now)) {
+            $end->addDay();
+        }
+
+        return $end->setTimezone('UTC');
     }
 
     /**
