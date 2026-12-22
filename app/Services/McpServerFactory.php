@@ -285,6 +285,12 @@ final class McpServerFactory
             ]],
             ['triage_incident', 'Triage an incident', 'Review an incident, identify likely causes, and recommend a response. Do not make changes without confirmation.', [new PromptArgument('incident_id', 'Incident ID.', true)]],
             ['weekly_review', 'Weekly monitoring review', 'Review monitoring uptime and incidents from the past week and suggest follow-ups.', []],
+            ['weekly_uptime_report', 'Weekly uptime report', 'Write a factual uptime report for the past seven days. Read-only.', []],
+            ['plan_maintenance', 'Plan a maintenance window', 'Plan a maintenance window, preview it with dry_run and schedule it only after confirmation.', [
+                new PromptArgument('target', 'Monitoring or monitoring group to put into maintenance.', true),
+                new PromptArgument('timeframe', 'Desired time frame, for example "Saturday 02:00-04:00 Europe/Berlin".', true),
+            ]],
+            ['post_incident_review', 'Post-incident review', 'Draft a blameless post-incident review from diagnosis, analytics and timeline. Read-only.', [new PromptArgument('incident_id', 'Incident ID.', true)]],
             ['onboard_website', 'Onboard a website', 'Guide setup of a website monitoring, inspect available options, and ask before creating anything.', [new PromptArgument('website_url', 'Website URL to consider monitoring.', true)]],
         ];
 
