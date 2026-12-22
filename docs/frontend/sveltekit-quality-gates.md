@@ -43,6 +43,8 @@ issues are fixed. Never add findings to the baseline to make a run pass.
 The test signs in through the UI before scanning each route. Seed demo data
 with `php artisan webguard:seed-screenshot-demo` in the PHP service first.
 
+`bun run --cwd frontend reflow` uses the same seeded stack and variables to check that the main routes need no horizontal scrolling at 320 CSS px (equivalent to 400% zoom) and that the WCAG 1.4.12 text spacing overrides neither cause horizontal scrolling nor clip text. Zoom at 200% is covered by the same layout because it resolves to a 640 px viewport, which is above the tested width.
+
 Run `bun run frontend:contrast` to evaluate the light and dark WebGuard tokens.
 It prints the current token table and fails if text falls below 4.5:1 or the
 focus indicator below 3:1. The checker includes the translucent panel fill
