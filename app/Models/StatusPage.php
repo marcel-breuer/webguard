@@ -59,6 +59,12 @@ class StatusPage extends Model
         return $this->hasMany(StatusPageSubscription::class);
     }
 
+    /** @return HasMany<StatusPageWebhook, $this> */
+    public function webhooks(): HasMany
+    {
+        return $this->hasMany(StatusPageWebhook::class);
+    }
+
     /**
      * @return HasMany<StatusPageAnnouncement, $this>
      */

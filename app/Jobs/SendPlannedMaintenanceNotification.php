@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Jobs;
 
 use App\Mail\PublicStatusPageMaintenanceScheduledMail;
+use App\Jobs\DeliverStatusPageWebhook;
 use App\Models\Monitoring;
 use App\Models\StatusPageMaintenanceDelivery;
+use App\Services\PublicStatusPayloadService;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Date;
@@ -83,5 +85,11 @@ class SendPlannedMaintenanceNotification implements ShouldQueue
         }
 
         $statusPageMaintenanceDelivery->update(['sent_at' => Date::now()]);
+
+        $statusPage = $subscription->statusPage;
+        $payload = app(PublicStatusPayloadService::class)->payload($statusPage->id);
+        $statusPage->webhooks()->where('enabled', true)->whereJsonContains('events', 'maintenance.scheduled')->each(
+            fn ($webhook) => dispatch(new DeliverStatusPageWebhook($webhook->id, 'maintenance.scheduled', $payload))->afterCommit(),
+        );
     }
 }
