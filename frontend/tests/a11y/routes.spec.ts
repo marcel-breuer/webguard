@@ -5,9 +5,9 @@ import { readFile, writeFile } from "node:fs/promises";
 const routes = [
     "/login", "/login?mode=register", "/", "/monitorings", "/monitorings/create",
     "/incidents", "/status-pages", "/maintenance", "/teams", "/profile",
-    "/admin", "/status",
+    "/admin", "/status/1Z5N33RTB97XBM269Z7XY3YFSZ",
 ];
-const publicRoutes = new Set(["/login", "/login?mode=register", "/status"]);
+const publicRoutes = new Set(["/login", "/login?mode=register", routes.at(-1)!]);
 const viewports = [{ width: 1280, height: 900 }, { width: 390, height: 844 }];
 const themes = ["light", "dark"] as const;
 const tags = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
@@ -32,6 +32,7 @@ for (const path of routes) {
                     await page.waitForURL((url) => !url.pathname.startsWith("/login"));
                 }
                 await page.goto(path);
+                await page.addStyleTag({ content: "*,*::before,*::after{transition:none!important;animation:none!important}" });
                 const results = await new AxeBuilder({ page }).withTags(tags).analyze();
                 const current = results.violations.map((violation) => `${path}|${viewport.width}|${theme}|${violation.id}`);
                 const added = current.filter((key) => !baseline.includes(key));
