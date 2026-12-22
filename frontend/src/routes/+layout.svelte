@@ -16,12 +16,13 @@
     let announcement = $state("");
 
     afterNavigate(({ from, to }) => {
-        if (from?.url.pathname === to?.url.pathname) return;
-        const title = document.title;
+        if (!from || from.url.pathname === to?.url.pathname) return;
         announcement = "";
         requestAnimationFrame(() => {
+            const main = document.querySelector<HTMLElement>("main#main-content");
+            const title = document.title;
+            main?.focus({ preventScroll: true });
             announcement = title;
-            document.querySelector<HTMLElement>("main#main-content")?.focus({ preventScroll: true });
         });
     });
 
