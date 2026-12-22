@@ -785,7 +785,7 @@ class SvelteKitQualityGateTest extends TestCase
         $this->assertStringContainsString('/api/auth/options', $server);
         $this->assertStringContainsString('WCAG 2.2 Level AA', $english);
         $this->assertStringContainsString('WCAG 2.2 Level AA', $german);
-        $this->assertStringContainsString('axe accessibility baseline is pending', $english);
+        $this->assertStringContainsString('remaining findings are tracked in a baseline', $english);
         $this->assertStringContainsString('VoiceOver screen reader review', $english);
         $this->assertStringContainsString('VoiceOver-Screenreader', $german);
     }

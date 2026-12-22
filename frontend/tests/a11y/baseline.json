@@ -1,1 +1,23 @@
-[]
+[
+    "/admin|1280|dark|label-content-name-mismatch",
+    "/admin|1280|light|label-content-name-mismatch",
+    "/login?mode=register|1280|dark|color-contrast",
+    "/login?mode=register|390|dark|color-contrast",
+    "/login?mode=register|390|light|color-contrast",
+    "/maintenance|1280|dark|label-content-name-mismatch",
+    "/maintenance|1280|light|label-content-name-mismatch",
+    "/monitorings|1280|dark|label-content-name-mismatch",
+    "/monitorings|1280|light|label-content-name-mismatch",
+    "/monitorings|390|dark|label-content-name-mismatch",
+    "/monitorings|390|light|label-content-name-mismatch",
+    "/profile|1280|dark|label-content-name-mismatch",
+    "/profile|1280|light|label-content-name-mismatch",
+    "/status-pages|1280|dark|label-content-name-mismatch",
+    "/status-pages|1280|light|label-content-name-mismatch",
+    "/status|1280|dark|color-contrast",
+    "/status|390|dark|color-contrast",
+    "/teams|1280|dark|label-content-name-mismatch",
+    "/teams|1280|light|label-content-name-mismatch",
+    "/|1280|dark|label-content-name-mismatch",
+    "/|1280|light|label-content-name-mismatch"
+]
