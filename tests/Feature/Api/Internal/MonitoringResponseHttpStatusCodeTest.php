@@ -10,6 +10,7 @@ use App\Models\Monitoring;
 use App\Models\Package;
 use App\Models\ServerInstance;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -111,7 +112,9 @@ class MonitoringResponseHttpStatusCodeTest extends TestCase
 
             $this->assertDatabaseHas('monitoring_response_results', [
                 'monitoring_id' => $monitoring->id,
-                'observed_at' => '2026-12-22 11:50:00',
+                'observed_at' => CarbonImmutable::parse('2026-12-22 11:50:00 UTC')
+                    ->setTimezone(config('app.timezone'))
+                    ->format('Y-m-d H:i:s'),
             ]);
         } finally {
             \Illuminate\Support\Facades\Date::setTestNow();

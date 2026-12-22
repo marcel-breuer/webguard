@@ -126,4 +126,32 @@ class MonitoringCheckHistoryQueryTest extends TestCase
             ['00000000000000000000000003', 'archived'],
         ], $secondPage->map(fn (object $row): array => [$row->id, $row->source])->all());
     }
+
+    public function test_observed_at_controls_history_order_and_range_membership(): void
+    {
+        Date::setTestNow('2026-04-12 12:00:00');
+
+        Package::factory()->create();
+        $monitoring = Monitoring::factory()->for(User::factory()->create())->create();
+        $receiptAt = Date::now()->subDays(10);
+
+        DB::table('monitoring_response_results')->insert([
+            'id' => '00000000000000000000000001',
+            'monitoring_id' => $monitoring->id,
+            'status' => MonitoringStatus::UP->value,
+            'created_at' => $receiptAt,
+            'observed_at' => Date::now()->subHour(),
+            'updated_at' => $receiptAt,
+        ]);
+
+        $rows = resolve(MonitoringCheckHistoryQuery::class)->forRange(
+            (string) $monitoring->id,
+            Date::now()->subHours(2),
+            Date::now(),
+        );
+
+        $this->assertCount(1, $rows);
+        $this->assertSame('live', $rows->first()->source);
+        $this->assertSame(Date::now()->subHour()->toDateTimeString(), $rows->first()->checked_at);
+    }
 }
