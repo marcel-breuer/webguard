@@ -8,6 +8,7 @@
     import Checkbox from "#lib/components/Checkbox.svelte";
     import Field from "#lib/components/Field.svelte";
     import Input from "#lib/components/Input.svelte";
+    import StatusPageLogoUpload from "#lib/components/StatusPageLogoUpload.svelte";
     import Select, { type SelectOption } from "#lib/components/Select.svelte";
     import { formatNumber } from "#lib/i18n/format.ts";
     import Textarea from "#lib/components/Textarea.svelte";
@@ -34,6 +35,13 @@
     let submitting = $state(false);
     let error = $state("");
     let errors = $state<Record<string, string[]>>({});
+    let logoUrl = $state<string | null>(null);
+    let logoAlt = $state<string | null>(null);
+
+    $effect(() => {
+        logoUrl = statusPage?.logo_url ?? null;
+        logoAlt = statusPage?.logo_alt ?? null;
+    });
 
     const monitoringOptions = $derived<SelectOption[]>(monitorings.map((monitoring) => ({
         value: monitoring.id,
@@ -99,7 +107,7 @@
         <FieldSet class="gap-0 rounded-xl border border-wg-border p-4 sm:p-5"><FieldLegend variant="label" class="font-bold">Visibility</FieldLegend><Input name="is_public" type="hidden" value="0" /><Label class="flex min-h-11 items-center gap-3 rounded-md border border-wg-border px-3 text-sm font-bold"><Checkbox name="is_public" value="1" checked={statusPage?.publication.is_public ?? true} /> Publish this status page</Label><FieldDescription class="mt-2 text-[0.8125rem] leading-5">Published pages are available at their public status URL.</FieldDescription></FieldSet>
     </div>
     <Field label="Description" error={errorFor("description")}><Textarea name="description" value={statusPage?.description ?? ""} /></Field>
-    <FieldSet class="grid gap-4 rounded-xl border border-wg-border p-4 sm:p-5"><FieldLegend variant="label" class="font-bold">Public page branding</FieldLegend><Field label="Logo URL" error={errorFor("logo_url")}><Input name="logo_url" type="url" value={statusPage?.logo_url ?? ""} placeholder="https://example.com/logo.png" /></Field><Field label="Accent colour" error={errorFor("accent_color")}><Input name="accent_color" type="color" value={statusPage?.accent_color ?? "#2563eb"} /></Field><Field label="Footer text" error={errorFor("footer_text")}><Textarea name="footer_text" value={statusPage?.footer_text ?? ""} maxlength="1000" /></Field></FieldSet>
+    <FieldSet class="grid gap-4 rounded-xl border border-wg-border p-4 sm:p-5"><FieldLegend variant="label" class="font-bold">Public page branding</FieldLegend>{#if statusPage}<StatusPageLogoUpload statusPageId={statusPage.id} {logoUrl} {logoAlt} onChange={(logo) => { logoUrl = logo.logo_url; logoAlt = logo.logo_alt; }} />{:else}<p class="m-0 text-sm text-wg-text-muted">Save the status page first, then upload a logo.</p>{/if}{#if logoAlt === null}<Field label="Logo URL" hint="Alternatively link to an image hosted elsewhere." error={errorFor("logo_url")}><Input name="logo_url" type="url" value={logoUrl ?? ""} placeholder="https://example.com/logo.png" /></Field>{/if}<Field label="Accent colour" error={errorFor("accent_color")}><Input name="accent_color" type="color" value={statusPage?.accent_color ?? "#2563eb"} /></Field><Field label="Footer text" error={errorFor("footer_text")}><Textarea name="footer_text" value={statusPage?.footer_text ?? ""} maxlength="1000" /></Field></FieldSet>
 
     <FieldSet class="gap-0 rounded-xl border border-wg-border p-4 sm:p-5"><FieldLegend variant="label" class="font-bold">Incident communication</FieldLegend><input name="auto_publish_incident_updates" type="hidden" value="0" /><Label class="flex min-h-11 items-center gap-3 rounded-md border border-wg-border px-3 text-sm font-bold"><Checkbox name="auto_publish_incident_updates" value="1" checked={statusPage?.auto_publish_incident_updates ?? false} /> Automatically publish incident updates</Label><FieldDescription class="mt-2 text-[0.8125rem] leading-5">Publish neutral investigating and resolved updates when an incident affects a component on this public page.</FieldDescription></FieldSet>
 
