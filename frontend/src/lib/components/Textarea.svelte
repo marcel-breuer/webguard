@@ -9,7 +9,8 @@
 
     let { value = $bindable(), class: className = "", ...attributes }: Props = $props();
     const fieldContext = useFieldContext();
+    const textareaId = $derived(attributes.id ?? fieldContext?.id);
     const describedBy = $derived([attributes["aria-describedby"], fieldContext?.describedBy].filter(Boolean).join(" ") || undefined);
 </script>
 
-<TextareaPrimitive {...attributes} aria-describedby={describedBy} aria-invalid={fieldContext?.invalid ? "true" : attributes["aria-invalid"]} bind:value class={className} />
+<TextareaPrimitive {...attributes} id={textareaId} aria-describedby={describedBy} aria-invalid={fieldContext?.invalid ? "true" : attributes["aria-invalid"]} bind:value class={className} />

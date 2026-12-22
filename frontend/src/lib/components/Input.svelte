@@ -12,7 +12,8 @@
     const localizedInputTypes = new Set(["date", "datetime-local", "month", "number", "time", "week"]);
     const inputLocale = $derived(lang ?? (localizedInputTypes.has(type ?? "") ? formatLocale() : undefined));
     const fieldContext = useFieldContext();
+    const inputId = $derived(attributes.id ?? fieldContext?.id);
     const describedBy = $derived([attributes["aria-describedby"], fieldContext?.describedBy].filter(Boolean).join(" ") || undefined);
 </script>
 
-<InputPrimitive {...attributes} aria-describedby={describedBy} aria-invalid={fieldContext?.invalid ? "true" : attributes["aria-invalid"]} {type} lang={inputLocale} bind:value class={className} />
+<InputPrimitive {...attributes} id={inputId} aria-describedby={describedBy} aria-invalid={fieldContext?.invalid ? "true" : attributes["aria-invalid"]} {type} lang={inputLocale} bind:value class={className} />
