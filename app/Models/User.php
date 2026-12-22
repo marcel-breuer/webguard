@@ -125,12 +125,6 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->hasMany(MobilePushDevice::class);
     }
 
-    /** @return HasMany<UserPhoneNumber, $this> */
-    public function phoneNumber(): HasMany
-    {
-        return $this->hasMany(UserPhoneNumber::class);
-    }
-
     /**
      * Get all monitoring groups that belong to the user.
      *
@@ -298,8 +292,7 @@ class User extends Authenticatable implements MustVerifyEmail
                 continue;
             }
 
-            if ((bool) ($config['enabled'] ?? false)
-                && (! in_array($channel, ['sms', 'voice'], true) || $this->phoneNumber()->whereNotNull('verified_at')->exists())) {
+            if ((bool) ($config['enabled'] ?? false)) {
                 $enabledChannels[] = (string) $channel;
             }
         }

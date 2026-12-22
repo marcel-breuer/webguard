@@ -171,10 +171,6 @@ final class OpenApiSpecGenerator
             return 'First-party personal on-call data; not part of the token API.';
         }
 
-        if (str_starts_with($name, 'app.profile.phone-number.')) {
-            return 'First-party verified phone management; external API support is not part of this issue.';
-        }
-
         return $this->reasonFor($relative);
     }
 

@@ -57,7 +57,7 @@
     let previewLoading = $state(false);
     let policyPreviewError = $state("");
     const selectedSchedule = $derived(schedules.find((schedule) => schedule.id === selectedScheduleId) ?? null);
-    const channelOptions = ["email", "slack", "telegram", "discord", "teams", "webhook", "mobile_push", "sms", "voice"].map((value) => ({ value, label: value.replaceAll("_", " ") }));
+    const channelOptions = ["email", "slack", "telegram", "discord", "teams", "webhook", "mobile_push"].map((value) => ({ value, label: value.replaceAll("_", " ") }));
     const daysOfWeek = [
         { value: "1", label: "Monday" }, { value: "2", label: "Tuesday" }, { value: "3", label: "Wednesday" },
         { value: "4", label: "Thursday" }, { value: "5", label: "Friday" }, { value: "6", label: "Saturday" }, { value: "7", label: "Sunday" },
