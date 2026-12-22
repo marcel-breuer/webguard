@@ -10,6 +10,7 @@ return [
         'WebGuard aims to make its website accessible and is working toward conformance with WCAG 2.2 Level AA.' => 'WebGuard möchte seine Website barrierefrei gestalten und arbeitet auf die Konformität mit WCAG 2.2 Level AA hin.',
         'Known limitations' => 'Bekannte Einschränkungen',
         'Some pages and content may not yet fully meet this target. We are reviewing them and improving accessibility over time.' => 'Einige Seiten und Inhalte erfüllen dieses Ziel möglicherweise noch nicht vollständig. Wir prüfen sie und verbessern die Barrierefreiheit laufend.',
+        'An automated axe accessibility baseline is pending, and this statement does not yet include a completed VoiceOver screen reader review.' => 'Eine automatisierte axe-Baseline zur Barrierefreiheit steht noch aus. Diese Erklärung enthält außerdem noch keine abgeschlossene Prüfung mit dem VoiceOver-Screenreader.',
         'Contact us about accessibility' => 'Kontakt zur Barrierefreiheit',
         'To report an accessibility issue or request information in an accessible format, contact us using the details in our imprint.' => 'Melden Sie Barrierefreiheitsprobleme oder fordern Sie Informationen in einem barrierefreien Format über die Kontaktdaten in unserem Impressum an.',
         'Imprint and contact details' => 'Impressum und Kontaktdaten',

@@ -10,6 +10,7 @@ return [
         'WebGuard aims to make its website accessible and is working toward conformance with WCAG 2.2 Level AA.' => 'WebGuard aims to make its website accessible and is working toward conformance with WCAG 2.2 Level AA.',
         'Known limitations' => 'Known limitations',
         'Some pages and content may not yet fully meet this target. We are reviewing them and improving accessibility over time.' => 'Some pages and content may not yet fully meet this target. We are reviewing them and improving accessibility over time.',
+        'An automated axe accessibility baseline is pending, and this statement does not yet include a completed VoiceOver screen reader review.' => 'An automated axe accessibility baseline is pending, and this statement does not yet include a completed VoiceOver screen reader review.',
         'Contact us about accessibility' => 'Contact us about accessibility',
         'To report an accessibility issue or request information in an accessible format, contact us using the details in our imprint.' => 'To report an accessibility issue or request information in an accessible format, contact us using the details in our imprint.',
         'Imprint and contact details' => 'Imprint and contact details',
