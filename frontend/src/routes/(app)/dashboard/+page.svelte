@@ -184,6 +184,39 @@
     }
 </script>
 
+    {#snippet attentionCard()}
+            <Card title="Needs attention" titleId="attention-heading" description="Websites with an issue, or notification delivery problems.">
+                {#if dashboard.attention.length === 0}
+                    <Empty.Description class="m-0 text-sm text-wg-text-muted">No websites need attention.</Empty.Description>
+                {:else}
+                    <ul class="m-0 grid list-none gap-3 p-0">
+                        {#each dashboard.attention as item}
+                            <li>
+                                <Surface variant="inset" class={`rounded-xl border bg-transparent p-3 shadow-none ${attentionBorderClass(item.type)}`}>
+                                    {#if item.monitoring_id}
+                                        <LinkButton variant="link" class="block min-h-0 border-0 p-0 text-left text-base leading-normal font-normal tracking-normal text-wg-text hover:no-underline active:translate-y-0" href={`/monitorings/${item.monitoring_id}`}>
+                                            <div class="flex flex-wrap items-center justify-between gap-3">
+                                                <p class="m-0 font-bold">{item.monitoring_name ?? "Website"}</p>
+                                                <StatusBadge tone={attentionTone(item.type)} label={attentionStatusLabel(item.type)} />
+                                            </div>
+                                            <p class="mb-0 mt-1 text-sm text-wg-text-muted">{item.monitoring_target}</p>
+                                            <span class="mt-2 inline-block text-sm font-semibold text-wg-accent">View website details <span aria-hidden="true">→</span></span>
+                                        </LinkButton>
+                                    {:else}
+                                        <div class="flex flex-wrap items-center justify-between gap-3">
+                                            <p class="m-0 font-bold">{formatNumber(item.count ?? 0)} <span>notification deliveries</span></p>
+                                            <StatusBadge tone={attentionTone(item.type)} label={attentionStatusLabel(item.type)} />
+                                        </div>
+                                        <p class="mb-0 mt-1 text-sm text-wg-text-muted">Review failed delivery configuration.</p>
+                                    {/if}
+                                </Surface>
+                            </li>
+                        {/each}
+                    </ul>
+                {/if}
+            </Card>
+    {/snippet}
+
 <svelte:head><title>Dashboard | WebGuard</title></svelte:head>
 
 <main class="mx-auto w-[min(76rem,calc(100%_-_2rem))] py-6 sm:py-10">
@@ -239,6 +272,8 @@
             </EmptyState>
         {/if}
     {:else}
+        {#if dashboard.attention.length > 0}<div class="mb-6">{@render attentionCard()}</div>{/if}
+
         <Card title="Website health" titleId="health-heading" description={healthMessage()}>
             {#snippet actions()}<StatusBadge tone={healthTone()} label={healthBadgeLabel()} />{/snippet}
             <p class="mb-4 mt-0 text-sm font-semibold text-wg-text-muted"><span class="font-bold tabular-nums text-wg-text">{formatNumber(dashboard.summary.total)}</span> <span>websites</span></p>
@@ -252,36 +287,17 @@
             </dl>
         </Card>
 
+        {#if dashboard.attention.length === 0}<div class="mt-6">{@render attentionCard()}</div>{/if}
+
         <div class="mt-6">
-            <Card title="Needs attention" titleId="attention-heading" description="Websites with an issue, or notification delivery problems.">
-                {#if dashboard.attention.length === 0}
-                    <Empty.Description class="m-0 text-sm text-wg-text-muted">No websites need attention.</Empty.Description>
-                {:else}
-                    <ul class="m-0 grid list-none gap-3 p-0">
-                        {#each dashboard.attention as item}
-                            <li>
-                                <Surface variant="inset" class={`rounded-xl border bg-transparent p-3 shadow-none ${attentionBorderClass(item.type)}`}>
-                                    {#if item.monitoring_id}
-                                        <LinkButton variant="link" class="block min-h-0 border-0 p-0 text-left text-base leading-normal font-normal tracking-normal text-wg-text hover:no-underline active:translate-y-0" href={`/monitorings/${item.monitoring_id}`}>
-                                            <div class="flex flex-wrap items-center justify-between gap-3">
-                                                <p class="m-0 font-bold">{item.monitoring_name ?? "Website"}</p>
-                                                <StatusBadge tone={attentionTone(item.type)} label={attentionStatusLabel(item.type)} />
-                                            </div>
-                                            <p class="mb-0 mt-1 text-sm text-wg-text-muted">{item.monitoring_target}</p>
-                                            <span class="mt-2 inline-block text-sm font-semibold text-wg-accent">View website details <span aria-hidden="true">→</span></span>
-                                        </LinkButton>
-                                    {:else}
-                                        <div class="flex flex-wrap items-center justify-between gap-3">
-                                            <p class="m-0 font-bold">{formatNumber(item.count ?? 0)} <span>notification deliveries</span></p>
-                                            <StatusBadge tone={attentionTone(item.type)} label={attentionStatusLabel(item.type)} />
-                                        </div>
-                                        <p class="mb-0 mt-1 text-sm text-wg-text-muted">Review failed delivery configuration.</p>
-                                    {/if}
-                                </Surface>
-                            </li>
-                        {/each}
-                    </ul>
-                {/if}
+            <Card title={translate("Quick actions", data.locale, data.messages)} titleId="quick-actions-heading">
+                <ul class="m-0 flex list-none flex-wrap gap-3 p-0">
+                    {#if dashboard.capabilities.can_create_monitoring}<li><Button type="button" variant="secondary" loading={createLoading} onclick={openCreateModal}>{translate("Add website", data.locale, data.messages)}</Button></li>{/if}
+                    {#if dashboard.capabilities.can_manage_maintenance}<li><LinkButton variant="outline" href={appRoutes.maintenance}>{translate("Schedule maintenance", data.locale, data.messages)}</LinkButton></li>{/if}
+                    <li><LinkButton variant="outline" href={appRoutes.statusPages}>{translate("Post a status update", data.locale, data.messages)}</LinkButton></li>
+                    <li><LinkButton variant="outline" href={appRoutes.incidents}>{translate("Review incidents", data.locale, data.messages)}</LinkButton></li>
+                    <li><LinkButton variant="outline" href={appRoutes.profile}>{translate("Connect an AI assistant", data.locale, data.messages)}</LinkButton></li>
+                </ul>
             </Card>
         </div>
 

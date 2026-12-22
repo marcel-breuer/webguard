@@ -972,6 +972,10 @@ return [
         'No websites match your search or filters.' => 'No websites match your search or filters.',
         'Not checked yet' => 'Not checked yet',
         'Recent incidents for your websites.' => 'Recent incidents for your websites.',
+        'Quick actions' => 'Quick actions',
+        'Post a status update' => 'Post a status update',
+        'Review incidents' => 'Review incidents',
+        'Connect an AI assistant' => 'Connect an AI assistant',
     ],
     'onboarding' => [
         'Getting started' => 'Getting started',
