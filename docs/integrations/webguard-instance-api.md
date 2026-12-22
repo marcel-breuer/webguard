@@ -107,11 +107,17 @@ An unassigned monitoring returns `403` with
 
 | Endpoint | Required fields | Optional fields | Success response |
 | --- | --- | --- | --- |
-| `POST /monitoring-responses` | `monitoring_id` plus legacy `status` or sufficient raw evidence | `http_status_code` (100-599), `response_time` (>= 0), `vital_values`, `check_interval_seconds` (60-65535) | `{"message":"Monitoring response stored successfully."}` |
+| `POST /monitoring-responses` | `monitoring_id` plus legacy `status` or sufficient raw evidence | `http_status_code` (100-599), `response_time` (>= 0), `vital_values`, `check_interval_seconds` (60-65535), `observation.observed_at`, `reported_at` | `{"message":"Monitoring response stored successfully."}` |
 | `POST /incidents` | `monitoring_id`, `down_at` | — | `{"message":"Incident stored successfully."}` |
 | `PUT /incidents/{monitoring}` | `up_at` | — | `{"message":"Incident updated successfully."}` |
-| `POST /ssl-results` | `monitoring_id`, `is_valid` | `expires_at`, `issuer`, `issued_at` | `{"message":"SSL result stored successfully."}` |
-| `POST /domain-results` | `monitoring_id`, `is_valid` | `expires_at`, `registrar`, `checked_at` | `{"message":"Domain expiration result stored successfully."}` |
+| `POST /ssl-results` | `monitoring_id`, `is_valid` | `expires_at`, `issuer`, `issued_at`, `reported_at` | `{"message":"SSL result stored successfully."}` |
+| `POST /domain-results` | `monitoring_id`, `is_valid` | `expires_at`, `registrar`, `checked_at`, `reported_at` | `{"message":"Domain expiration result stored successfully."}` |
+
+`observation.observed_at` is the instance's time for the monitoring observation;
+`reported_at` is the instance's callback send time. Both are optional for older
+instances. Core uses a reported timestamp to correct clock skew only when it is
+over five minutes, clamps future observations to receipt time, and bounds past
+observations to seven days. Callback receipt remains in `created_at`.
 
 `status` must be a valid Core monitoring-status enum when supplied. It is a
 legacy compatibility fallback; new scanner versions should omit it and send raw
@@ -172,7 +178,7 @@ deduplicate those legacy callbacks.
 
 ## Coordinated changes
 
-1. Create and link a `webguard-instance` issue before changing this contract.
+1. Core #1280 and instance #92 track this compatible contract update.
 2. Update Core and instance contract tests together.
 3. Deploy compatible Core and instance changes as one coordinated rollout.
 

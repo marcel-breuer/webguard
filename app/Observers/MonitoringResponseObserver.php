@@ -30,7 +30,7 @@ class MonitoringResponseObserver
             ->when($monitoringResponse->location_code === null,
                 static fn ($query) => $query->whereNull('location_code'),
                 static fn ($query) => $query->where('location_code', $monitoringResponse->location_code))
-            ->latest('created_at')
+            ->orderByRaw('COALESCE(observed_at, created_at) DESC')
             ->orderByDesc('id')
             ->first();
         $availabilityChanged = $previousResponse === null
@@ -43,7 +43,7 @@ class MonitoringResponseObserver
             $incidentChanged = resolve(RegionalConsensusService::class)->reconcile($monitoring);
         } else {
             $threshold = max(1, (int) ($monitoring->failure_confirmation_threshold ?? 1));
-            $responses = $monitoring->responseResults()->latest()
+            $responses = $monitoring->responseResults()->orderByRaw('COALESCE(observed_at, created_at) DESC')
                 ->orderByDesc('id')
                 ->take(max(2, $threshold))
                 ->get();
@@ -73,7 +73,7 @@ class MonitoringResponseObserver
         $monitoring = $monitoringResponse->monitoring;
         $threshold = max(1, (int) ($monitoring->failure_confirmation_threshold ?? 1));
 
-        $responses = $monitoring->responseResults()->latest()
+        $responses = $monitoring->responseResults()->orderByRaw('COALESCE(observed_at, created_at) DESC')
             ->orderByDesc('id')
             ->take($threshold)
             ->get();

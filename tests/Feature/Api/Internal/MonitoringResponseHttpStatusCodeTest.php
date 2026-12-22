@@ -55,6 +55,69 @@ class MonitoringResponseHttpStatusCodeTest extends TestCase
         ]);
     }
 
+    public function test_internal_monitoring_response_keeps_legacy_payloads_compatible(): void
+    {
+        Package::factory()->create();
+        $user = User::factory()->create();
+        $serverInstance = ServerInstance::query()->create([
+            'code' => 'legacy-de-1',
+            'ip_address' => '192.0.2.11',
+            'api_key_hash' => 'legacy-test-token',
+            'is_active' => true,
+        ]);
+        $monitoring = Monitoring::factory()->for($user)->create([
+            'preferred_location' => $serverInstance->code,
+        ]);
+
+        $this->withHeaders([
+            'X-INSTANCE-CODE' => $serverInstance->code,
+            'X-API-KEY' => 'legacy-test-token',
+        ])->postJson(route('instances.monitoring-responses.store'), [
+            'monitoring_id' => $monitoring->id,
+            'status' => MonitoringStatus::UP->value,
+        ])->assertOk();
+
+        $this->assertDatabaseHas('monitoring_response_results', [
+            'monitoring_id' => $monitoring->id,
+            'observed_at' => null,
+        ]);
+    }
+
+    public function test_internal_monitoring_response_stores_skew_corrected_observation_time(): void
+    {
+        \Illuminate\Support\Facades\Date::setTestNow('2026-12-22 12:00:00 UTC');
+        Package::factory()->create();
+        $user = User::factory()->create();
+        $serverInstance = ServerInstance::query()->create([
+            'code' => 'skew-de-1',
+            'ip_address' => '192.0.2.12',
+            'api_key_hash' => 'skew-test-token',
+            'is_active' => true,
+        ]);
+        $monitoring = Monitoring::factory()->for($user)->create([
+            'preferred_location' => $serverInstance->code,
+        ]);
+
+        try {
+            $this->withHeaders([
+                'X-INSTANCE-CODE' => $serverInstance->code,
+                'X-API-KEY' => 'skew-test-token',
+            ])->postJson(route('instances.monitoring-responses.store'), [
+                'monitoring_id' => $monitoring->id,
+                'status' => MonitoringStatus::UP->value,
+                'observation' => ['observed_at' => '2026-12-22 11:40:00 UTC'],
+                'reported_at' => '2026-12-22 11:50:00 UTC',
+            ])->assertOk();
+
+            $this->assertDatabaseHas('monitoring_response_results', [
+                'monitoring_id' => $monitoring->id,
+                'observed_at' => '2026-12-22 11:50:00',
+            ]);
+        } finally {
+            \Illuminate\Support\Facades\Date::setTestNow();
+        }
+    }
+
     public function test_internal_response_without_interval_uses_the_monitoring_selection(): void
     {
         Package::factory()->create();
