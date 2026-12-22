@@ -52,26 +52,9 @@ final readonly class McpRestToolHandler implements ToolHandlerInterface
         unset($arguments['dry_run']);
         if ($dryRun) {
             $this->validateSchema($arguments);
-
-            if (in_array($toolName, ['pause_monitoring', 'resume_monitoring'], true)) {
-                $monitoringId = (string) $arguments['monitoring_id'];
-                $user = $this->request->user();
-                $monitoring = Monitoring::query()->find($monitoringId);
-                if ($monitoring === null || $user === null || $user->isDemo() || ! $monitoring->isManageableBy($user)) {
-                    throw new \Mcp\Server\Exception\ToolCallException('HTTP 403: This monitoring cannot be managed.');
-                }
-                $fromStatus = $monitoring->status->value;
-
-                return [
-                    'dry_run' => true,
-                    'executed' => false,
-                    'would_change' => [
-                        'monitoring_id' => $monitoringId,
-                        'name' => $monitoring->name,
-                        'from_status' => $fromStatus,
-                        'to_status' => $toolName === 'pause_monitoring' ? 'paused' : 'active',
-                    ],
-                ];
+            $plan = (new McpDryRunPlanner($this->request, $this->bridge))->plan($toolName, $arguments);
+            if ($plan !== null) {
+                return $plan;
             }
 
             return [

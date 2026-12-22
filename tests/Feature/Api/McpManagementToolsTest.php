@@ -107,12 +107,12 @@ class McpManagementToolsTest extends TestCase
         $token = $this->key($user, [ApiKeyAbility::MANAGEMENT_WRITE]);
         $session = $this->initialize($token);
 
-        $response = $this->callTool($token, $session, 'create_monitoring_group', ['name' => 'Preview only', 'dry_run' => true]);
+        $response = $this->callTool($token, $session, 'create_team', ['name' => 'Preview only', 'dry_run' => true]);
 
         $response->assertOk()->assertJsonPath('result.structuredContent.dry_run', true)
             ->assertJsonPath('result.structuredContent.executed', false)
             ->assertJsonPath('result.structuredContent.validation', 'schema');
-        $this->assertDatabaseMissing('monitoring_groups', ['name' => 'Preview only']);
+        $this->assertDatabaseMissing('teams', ['name' => 'Preview only']);
         $this->assertDatabaseHas('activity_log', [
             'log_name' => 'mcp',
             'event' => 'mcp_write',

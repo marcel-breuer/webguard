@@ -243,7 +243,7 @@ final class McpToolCatalogue
      */
     private static function write(string $name, string $title, string $description, string $method, string $route, array $path = [], array $schema = [], array $required = [], bool $additional = false, bool $destructive = false, bool $idempotent = false, bool $openWorld = false, bool $idempotencyKey = false): array
     {
-        $schema['dry_run'] = ['type' => 'boolean', 'description' => 'Validate and preview the operation without executing it.'];
+        $schema['dry_run'] = ['type' => 'boolean', 'description' => 'Validate and preview supported monitoring, group, and maintenance operations without executing them. Unsupported tools return a schema-only preview.'];
 
         return [
             'name' => $name,
