@@ -404,6 +404,8 @@ enqueueing is retried on the next scheduler run; an interrupted dispatch or work
 is recoverable after a five-minute lease. Subscribers who unsubscribe or lose
 verification, and status pages made private, are excluded before sending.
 
+Uploaded status page logos use Laravel's local storage disk. Keep `storage/app` on persistent storage in deployments so uploaded logos survive container replacement.
+
 To dispatch due notices manually:
 
 ```bash

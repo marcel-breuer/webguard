@@ -10,6 +10,7 @@ use App\Http\Controllers\Api\OAuthRevocationController;
 use App\Http\Controllers\Api\OAuthTokenController;
 use App\Http\Controllers\OnCallCalendarController;
 use App\Http\Controllers\PublicCrawlerPolicyController;
+use App\Http\Controllers\PublicStatusPageLogoController;
 use App\Http\Controllers\PublicStatusSubscriptionController;
 use App\Http\Controllers\TeamInvitationAcceptController;
 use App\Http\Middleware\RequireExternalApiAbility;
@@ -95,6 +96,9 @@ Route::delete('/status/{statusPage}/subscribers/unsubscribe/{token}', [PublicSta
     ->scopeBindings();
 Route::get('/status/{statusPage}', static fn (string $statusPage) => redirect()->away($publicStatusTarget($statusPage)))
     ->name('public-status-pages.show')
+    ->where('statusPage', $statusPageUlidPattern);
+Route::get('/status/{statusPage}/logo', PublicStatusPageLogoController::class)
+    ->name('public-status-pages.logo')
     ->where('statusPage', $statusPageUlidPattern);
 
 Route::post('/status/{statusPageSlug}/subscribers', [LegacyPublicStatusPageController::class, 'store'])

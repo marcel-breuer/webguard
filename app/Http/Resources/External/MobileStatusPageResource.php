@@ -29,7 +29,8 @@ final class MobileStatusPageResource extends JsonResource
             'id' => $statusPage->id,
             'name' => $statusPage->name,
             'description' => $statusPage->description,
-            'logo_url' => $statusPage->logo_url,
+            'logo_url' => $statusPage->logo_path ? route('public-status-pages.logo', $statusPage) : $statusPage->logo_url,
+            'logo_alt' => $statusPage->logo_path ? $statusPage->logo_alt : null,
             'accent_color' => $statusPage->accent_color,
             'footer_text' => $statusPage->footer_text,
             'publication' => [

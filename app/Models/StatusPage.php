@@ -22,6 +22,8 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
     'is_public',
     'auto_publish_incident_updates',
     'logo_url',
+    'logo_path',
+    'logo_alt',
     'accent_color',
     'footer_text',
 ])]
