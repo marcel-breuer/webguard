@@ -20,6 +20,7 @@ class SvelteKitQualityGateTest extends TestCase
         $this->assertStringContainsString('Response time chart data', $monitoringAnalytics);
         $this->assertStringContainsString('prefers-reduced-motion: reduce', $monitoringAnalytics);
         $this->assertStringContainsString('Show chart data', $incidentAnalytics);
+    }
 
     public function test_client_side_route_changes_focus_main_and_announce_the_updated_title(): void
     {
