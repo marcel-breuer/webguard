@@ -10,3 +10,7 @@ $valid = hash_equals($expected, $signatureHeader);
 ```
 
 Use the secret returned when creating the subscription; it is not shown again. Reject stale timestamps and deduplicate deliveries using `X-WebGuard-Delivery` or the JSON `id`.
+
+## Managing webhooks in the dashboard
+
+Open a status page in the dashboard and use the **Webhooks** card to add up to five HTTPS endpoints, choose events, enable or disable a webhook, send a test event, or delete it. The signing secret is displayed once in a dialog after creation. A webhook that was disabled after repeated delivery failures is re-enabled with **Enable**, which also resets its failure counter.
