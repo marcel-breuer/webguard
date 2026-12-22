@@ -1,0 +1,12 @@
+# Status page webhooks
+
+Status page webhook deliveries use `POST` with a JSON body containing an idempotency `id`, `event`, `created_at`, `status_page`, and public `data`. Configure a HTTPS endpoint and select one or more events: `incident.created`, `incident.updated`, `incident.resolved`, or `maintenance.scheduled`. The test action sends a `ping` event.
+
+Each delivery includes `X-WebGuard-Event`, `X-WebGuard-Delivery`, `X-WebGuard-Timestamp`, and `X-WebGuard-Signature`. The signature is HMAC-SHA256 over the exact request bytes prefixed by the timestamp and a period:
+
+```php
+$expected = 'sha256=' . hash_hmac('sha256', $timestamp . '.' . $rawBody, $secret);
+$valid = hash_equals($expected, $signatureHeader);
+```
+
+Use the secret returned when creating the subscription; it is not shown again. Reject stale timestamps and deduplicate deliveries using `X-WebGuard-Delivery` or the JSON `id`.

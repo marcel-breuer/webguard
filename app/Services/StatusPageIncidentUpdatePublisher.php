@@ -83,6 +83,7 @@ final class StatusPageIncidentUpdatePublisher
         }
     }
 
+
     /**
      * @return Collection<int, StatusPage>
      */
