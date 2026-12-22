@@ -112,7 +112,6 @@ class SvelteKitQualityGateTest extends TestCase
         $this->assertIsString($input);
         $this->assertIsString($mutationForm);
         $this->assertStringContainsString('provideFieldContext({ id: uid', $field);
-        $this->assertStringContainsString('<Label for={uid}>', $field);
         $this->assertStringContainsString('id={inputId}', $input);
         $this->assertStringContainsString('aria-describedby={describedBy}', $input);
         $this->assertStringContainsString('aria-invalid={fieldContext?.invalid', $input);

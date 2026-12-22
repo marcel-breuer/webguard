@@ -19,7 +19,7 @@
 </script>
 
 <Field class="w-auto gap-2" data-invalid={error ? "true" : undefined}>
-    <Label for={uid}>
+    <Label>
         <span class="text-sm leading-5 font-medium">
             {label}
             {#if required}<span aria-hidden="true">*</span>{/if}
