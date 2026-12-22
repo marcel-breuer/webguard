@@ -9,6 +9,19 @@ use Tests\TestCase;
 
 class SvelteKitQualityGateTest extends TestCase
 {
+    public function test_charts_and_status_badges_have_non_visual_accessible_equivalents(): void
+    {
+        $monitoringAnalytics = file_get_contents(base_path('frontend/src/lib/components/MonitoringAnalytics.svelte'));
+        $incidentAnalytics = file_get_contents(base_path('frontend/src/routes/(app)/incidents/analytics/+page.svelte'));
+
+        $this->assertIsString($monitoringAnalytics);
+        $this->assertIsString($incidentAnalytics);
+        $this->assertStringContainsString('Show chart data', $monitoringAnalytics);
+        $this->assertStringContainsString('Response time chart data', $monitoringAnalytics);
+        $this->assertStringContainsString('prefers-reduced-motion: reduce', $monitoringAnalytics);
+        $this->assertStringContainsString('Show chart data', $incidentAnalytics);
+    }
+
     public function test_monitoring_list_supports_saved_views_density_and_bulk_selection(): void
     {
         $monitorings = file_get_contents(base_path('frontend/src/routes/(app)/monitorings/+page.svelte'));
@@ -565,10 +578,10 @@ class SvelteKitQualityGateTest extends TestCase
         $this->assertStringContainsString('aria-invalid={fieldContext?.invalid ? "true"', $textarea);
         $this->assertStringContainsString("document.querySelector<HTMLElement>('[aria-invalid=\"true\"]')?.focus()", $monitoringForm);
         $this->assertStringContainsString('min-h-6 min-w-6', $button);
-        $this->assertStringContainsString('role="img" aria-label="Response time line chart in milliseconds"', $analytics);
+        $this->assertStringContainsString('aria-hidden="true"><canvas bind:this={responseTimeCanvas}', $analytics);
         $this->assertStringContainsString('role="img" aria-label="Server CPU RAM storage and load utilization history"', $health);
-        $this->assertStringContainsString('Show data table', $analytics);
-        $this->assertStringContainsString('latestResponseTime?.avg', $analytics);
+        $this->assertStringContainsString('Show chart data', $analytics);
+        $this->assertStringContainsString('Response time chart data', $analytics);
         $this->assertStringContainsString('function metricSummary', $health);
         $this->assertStringContainsString('historyPeriod} days', $health);
         $this->assertStringContainsString('prefers-reduced-motion: reduce', $analytics);

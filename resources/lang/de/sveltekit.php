@@ -991,6 +991,7 @@ return [
         'One-off changes are protected against duplicate submissions.' => 'Einmalige Änderungen sind vor doppelten Übermittlungen geschützt.',
     ],
     'dashboard' => [
+        'Show chart data' => 'Diagrammdaten anzeigen',
         'Your websites' => 'Ihre Websites',
         'Check which websites are working, which need attention, and when they were last checked.' => 'Sehen Sie, welche Websites erreichbar sind, wo es Probleme gibt und wann sie zuletzt geprüft wurden.',
         'Website health' => 'Website-Status',

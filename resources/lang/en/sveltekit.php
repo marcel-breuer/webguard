@@ -991,6 +991,7 @@ return [
         'One-off changes are protected against duplicate submissions.' => 'One-off changes are protected against duplicate submissions.',
     ],
     'dashboard' => [
+        'Show chart data' => 'Show chart data',
         'Your websites' => 'Your websites',
         'Check which websites are working, which need attention, and when they were last checked.' => 'Check which websites are working, which need attention, and when they were last checked.',
         'Website health' => 'Website health',
