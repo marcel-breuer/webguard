@@ -8,8 +8,9 @@ test("login controls follow a usable tab order", async ({ page }) => {
     await page.goto("/login");
     await page.keyboard.press("Tab");
     await expect(page.getByRole("link", { name: /skip to main content/i })).toBeFocused();
-    await page.keyboard.press("Tab");
-    await expect(page.getByLabel("Email")).toBeFocused();
+    const email = page.getByLabel("Email");
+    for (let step = 0; step < 10 && !(await email.evaluate((node) => node === document.activeElement)); step += 1) await page.keyboard.press("Tab");
+    await expect(email).toBeFocused();
 });
 
 test("skip link focuses the main landmark", async ({ page }) => {

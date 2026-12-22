@@ -31,6 +31,9 @@ it. When the job runs, its summary records the scope decision.
 ### Automated accessibility baseline
 
 Run `A11Y_BASE_URL=http://127.0.0.1:3000 A11Y_EMAIL=demo.operator@example.test A11Y_PASSWORD=password bun run --cwd frontend a11y` with a seeded development stack available. Set `A11Y_BASE_URL` to the SvelteKit origin and credentials to a seeded account. Run the suite with `A11Y_UPDATE_BASELINE=1` to rewrite the allowlist from the current scan; review that the diff only removes entries. Use a separate compose project name and published port for the stack, never the default container names, and seed it with `php artisan webguard:seed-screenshot-demo` (the command refuses `APP_ENV=production`, so clear the config cache and run it with `APP_ENV=local`).
+
+Keyboard and focus checks live in `frontend/tests/keyboard` and run with `bun run --cwd frontend keyboard` against the same seeded stack and environment variables (`A11Y_BASE_URL`, `A11Y_EMAIL`, `A11Y_PASSWORD`). They cover the skip link, tab order on login, the search dialog focus trap with Escape and focus return, and focus plus title after client-side navigation.
+
 The Playwright suite scans the route matrix at 1280px and 390px in both
 emulated color schemes using axe-core WCAG 2.0/2.1/2.2 A and AA tags. The
 committed allowlist is `frontend/tests/a11y/baseline.json`; only findings

@@ -16,7 +16,7 @@
     let announcement = $state("");
 
     afterNavigate(({ from, to }) => {
-        if (from?.url.pathname === to?.url.pathname) return;
+        if (!from || from.url.pathname === to?.url.pathname) return;
         announcement = "";
         requestAnimationFrame(() => {
             const main = document.querySelector<HTMLElement>("main#main-content");
