@@ -981,6 +981,10 @@ return [
         'No websites match your search or filters.' => 'Keine Website entspricht der Suche oder den Filtern.',
         'Not checked yet' => 'Noch nicht geprüft',
         'Recent incidents for your websites.' => 'Aktuelle Vorfälle bei Ihren Websites.',
+        'Quick actions' => 'Schnellaktionen',
+        'Post a status update' => 'Statusmeldung veröffentlichen',
+        'Review incidents' => 'Vorfälle prüfen',
+        'Connect an AI assistant' => 'KI-Assistenten verbinden',
     ],
     'onboarding' => [
         'Getting started' => 'Erste Schritte',
