@@ -166,6 +166,7 @@
             <Separator class="absolute inset-x-0 top-0 bg-wg-border" />
             <a class="text-wg-text-muted no-underline hover:text-wg-accent hover:underline" href={options.imprint_url} target="_blank" rel="noopener">Imprint</a>
             <a class="text-wg-text-muted no-underline hover:text-wg-accent hover:underline" href={options.privacy_url} target="_blank" rel="noopener">Privacy Policy</a>
+            <a class="text-wg-text-muted no-underline hover:text-wg-accent hover:underline" href="/accessibility">Accessibility statement</a>
         </nav>
     {/if}
 </GuestAuthLayout>

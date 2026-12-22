@@ -755,6 +755,9 @@ class SvelteKitQualityGateTest extends TestCase
         $this->assertStringContainsString('/api/auth/options', $server);
         $this->assertStringContainsString('WCAG 2.2 Level AA', $english);
         $this->assertStringContainsString('WCAG 2.2 Level AA', $german);
+        $this->assertStringContainsString('axe accessibility baseline is pending', $english);
+        $this->assertStringContainsString('VoiceOver screen reader review', $english);
+        $this->assertStringContainsString('VoiceOver-Screenreader', $german);
     }
 
     public function test_only_the_gateway_declares_a_publicly_routable_compose_port(): void
