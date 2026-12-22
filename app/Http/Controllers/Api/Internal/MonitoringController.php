@@ -14,6 +14,7 @@ use App\Models\MonitoringResponse;
 use App\Models\MonitoringSslResult;
 use App\Services\InstanceCallbackIdempotencyService;
 use App\Services\MonitoringCheckIntervalService;
+use App\Services\MonitoringObservationTimeService;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -24,7 +25,8 @@ class MonitoringController extends Controller
     public function storeResponse(
         Request $request,
         MonitoringCheckIntervalService $monitoringCheckIntervalService,
-        InstanceCallbackIdempotencyService $instanceCallbackIdempotencyService
+        InstanceCallbackIdempotencyService $instanceCallbackIdempotencyService,
+        MonitoringObservationTimeService $monitoringObservationTimeService
     ): JsonResponse {
         $validated = $request->validate([
             'monitoring_id' => ['required', 'exists:monitorings,id'],
@@ -32,6 +34,9 @@ class MonitoringController extends Controller
             'http_status_code' => ['nullable', 'integer', 'between:100,599'],
             'response_time' => ['nullable', 'numeric', 'min:0'],
             'check_interval_seconds' => ['nullable', 'integer', 'min:60', 'max:65535'],
+            'reported_at' => ['nullable', 'date'],
+            'observation' => ['nullable', 'array'],
+            'observation.observed_at' => ['nullable', 'date'],
             'vital_values' => ['nullable', 'array'],
             'vital_values.transport_succeeded' => ['nullable', 'boolean'],
             'vital_values.connection_succeeded' => ['nullable', 'boolean'],
@@ -57,6 +62,8 @@ class MonitoringController extends Controller
 
         $validated['location_code'] = (string) $request->attributes->get('authenticated_instance_code');
         $validated['check_interval_seconds'] ??= $monitoringCheckIntervalService->secondsFor($monitoring);
+        $validated['observed_at'] = $monitoringObservationTimeService->correct($validated['reported_at'] ?? null, $validated['observation']['observed_at'] ?? null);
+        unset($validated['reported_at'], $validated['observation']);
 
         return $instanceCallbackIdempotencyService->execute($request, 'monitoring-responses', function () use ($validated): JsonResponse {
             MonitoringResponse::query()->create($validated);
@@ -123,6 +130,7 @@ class MonitoringController extends Controller
             'expires_at' => ['nullable', 'date'],
             'issuer' => ['nullable', 'string'],
             'issued_at' => ['nullable', 'date'],
+            'reported_at' => ['nullable', 'date'],
         ]);
 
         if (! $this->isMonitoringAllowedForInstance($request, $validated['monitoring_id'])) {
@@ -148,6 +156,7 @@ class MonitoringController extends Controller
             'expires_at' => ['nullable', 'date'],
             'registrar' => ['nullable', 'string', 'max:255'],
             'checked_at' => ['nullable', 'date'],
+            'reported_at' => ['nullable', 'date'],
         ]);
 
         if (! $this->isMonitoringAllowedForInstance($request, $validated['monitoring_id'])) {

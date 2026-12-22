@@ -140,6 +140,16 @@ incident returns `404` with `{"message":"No open incident found."}`.
 
 ## Retry and idempotency
 
+Callbacks may include `reported_at` (RFC 3339 date/time) to identify when the
+instance sent the callback. Monitoring response callbacks may also include
+`observation.observed_at`, the RFC 3339 time the check began. Core ignores the
+rest of `observation`. Both timestamps are optional for backward compatibility.
+Core ignores clock skew up to five seconds; for larger skew it adjusts the
+observation time by `received_at - reported_at`. The adjusted time is capped at
+receipt time and is discarded when it is more than 24 hours old. If either
+timestamp is missing, `observed_at` remains empty and readers can fall back to
+receipt time. SSL and domain callbacks accept `reported_at` but ignore it.
+
 New instance versions send a UUID v4 `Idempotency-Key` header on
 `/monitoring-responses`, `/ssl-results`, and `/domain-results`. The value is
 created once per claimed or independently executed monitoring job and is reused

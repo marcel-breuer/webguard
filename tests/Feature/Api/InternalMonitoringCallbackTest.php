@@ -288,6 +288,51 @@ class InternalMonitoringCallbackTest extends TestCase
             ->assertJsonPath('message', 'Unauthorized monitoring');
     }
 
+    public function test_observation_timestamps_are_optional_validated_and_idempotent(): void
+    {
+        Date::setTestNow('2026-12-22 12:00:00 UTC');
+        Package::factory()->create();
+        $user = User::factory()->create();
+        $instance = $this->serverInstance('observed-time-test');
+        $monitoring = Monitoring::factory()->for($user)->create([
+            'preferred_location' => $instance->code,
+            'preferred_locations' => [$instance->code],
+        ]);
+        $headers = [...$this->instanceHeaders($instance), 'Idempotency-Key' => 'f9c63177-4629-47ca-a3fd-0c1a8b34e2a8'];
+        $payload = ['monitoring_id' => $monitoring->id, 'status' => MonitoringStatus::UP->value];
+
+        $this->withHeaders($headers)->postJson(route('instances.monitoring-responses.store'), $payload)->assertOk();
+        $this->assertDatabaseHas('monitoring_response_results', ['monitoring_id' => $monitoring->id, 'observed_at' => null]);
+
+        $payload['observation'] = ['observed_at' => '2026-12-22T11:49:00Z', 'ignored' => 'value'];
+        $payload['reported_at'] = '2026-12-22T11:50:00Z';
+        $headers['Idempotency-Key'] = 'f9c63177-4629-47ca-a3fd-0c1a8b34e2a9';
+        $this->withHeaders($headers)->postJson(route('instances.monitoring-responses.store'), $payload)->assertOk();
+        $stored = MonitoringResponse::query()->whereNotNull('observed_at')->sole();
+        // 10 minutes of clock skew shifts the observation time by the same amount.
+        $this->assertSame('2026-12-22T11:59:00+00:00', $stored->observed_at->utc()->toIso8601String());
+        $this->withHeaders($headers)->postJson(route('instances.monitoring-responses.store'), $payload)->assertOk();
+        $this->assertDatabaseCount('monitoring_response_results', 2);
+
+        $headers['Idempotency-Key'] = 'f9c63177-4629-47ca-a3fd-0c1a8b34e2b0';
+        $payload['reported_at'] = 'not-a-date';
+        $this->withHeaders($headers)->postJson(route('instances.monitoring-responses.store'), $payload)->assertUnprocessable();
+    }
+
+    public function test_ssl_and_domain_callbacks_accept_but_do_not_persist_reported_at(): void
+    {
+        Package::factory()->create();
+        $user = User::factory()->create();
+        $instance = $this->serverInstance('reported-at-results');
+        $http = Monitoring::factory()->for($user)->create(['preferred_location' => $instance->code, 'preferred_locations' => [$instance->code]]);
+        $domain = Monitoring::factory()->domainExpiration()->for($user)->create(['preferred_location' => $instance->code, 'preferred_locations' => [$instance->code], 'target' => 'example.test']);
+
+        $this->withHeaders($this->instanceHeaders($instance))->postJson(route('instances.ssl-results.store'), ['monitoring_id' => $http->id, 'is_valid' => true, 'reported_at' => '2026-12-22T12:00:00Z'])->assertOk();
+        $this->withHeaders($this->instanceHeaders($instance))->postJson(route('instances.domain-results.store'), ['monitoring_id' => $domain->id, 'is_valid' => true, 'reported_at' => '2026-12-22T12:00:00Z'])->assertOk();
+        $this->assertDatabaseHas('monitoring_ssl_results', ['monitoring_id' => $http->id]);
+        $this->assertDatabaseHas('monitoring_domain_results', ['monitoring_id' => $domain->id]);
+    }
+
     private function serverInstance(string $code): ServerInstance
     {
         return ServerInstance::query()->create([
