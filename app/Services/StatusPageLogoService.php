@@ -39,6 +39,10 @@ class StatusPageLogoService
             throw ValidationException::withMessages(['logo' => 'The uploaded image could not be decoded.']);
         }
 
+        // Keep transparency; without this PNG and WebP logos get a black background.
+        imagealphablending($resource, false);
+        imagesavealpha($resource, true);
+
         ob_start();
         $encoded = match ($mime) {
             'image/png' => imagepng($resource),

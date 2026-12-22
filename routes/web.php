@@ -10,6 +10,7 @@ use App\Http\Controllers\Api\OAuthRevocationController;
 use App\Http\Controllers\Api\OAuthTokenController;
 use App\Http\Controllers\OnCallCalendarController;
 use App\Http\Controllers\PublicCrawlerPolicyController;
+use App\Http\Controllers\PublicStatusPageLogoController;
 use App\Http\Controllers\PublicStatusSubscriptionController;
 use App\Http\Controllers\TeamInvitationAcceptController;
 use App\Http\Middleware\RequireExternalApiAbility;
@@ -17,7 +18,6 @@ use App\Http\Middleware\TrackApiUsage;
 use App\Models\Monitoring;
 use App\Support\PublicStatusResourceResolver;
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\PublicStatusPageLogoController;
 
 Route::redirect('/', '/login')->name('home');
 Route::get('/.well-known/oauth-protected-resource', [OAuthController::class, 'protectedResource'])->name('oauth.protected-resource');

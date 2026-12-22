@@ -12,10 +12,10 @@ use App\Models\MonitoringGroup;
 use App\Models\StatusPage;
 use App\Models\User;
 use App\Services\MobileStatusPageWorkspaceService;
+use App\Services\StatusPageLogoService;
 use App\Services\StatusPageManagementService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use App\Services\StatusPageLogoService;
 
 class StatusPageManagementController extends Controller
 {
