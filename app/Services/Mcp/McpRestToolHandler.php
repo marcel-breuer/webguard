@@ -43,7 +43,7 @@ final readonly class McpRestToolHandler implements ToolHandlerInterface
                         'tool' => $toolName,
                         'key_id' => $token->getKey(),
                         'dry_run' => (bool) ($arguments['dry_run'] ?? false),
-                        'arguments' => $this->bridge->redact($arguments),
+                        'argument_names' => array_keys($arguments),
                     ])
                     ->log('mcp_write');
             }

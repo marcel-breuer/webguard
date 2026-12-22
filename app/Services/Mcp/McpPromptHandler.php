@@ -50,6 +50,16 @@ final readonly class McpPromptHandler implements PromptHandlerInterface
                 'Help me onboard %s to WebGuard. Ask for missing requirements, inspect available monitoring options, and present a proposed configuration. Do not create the monitoring until I confirm.',
                 $this->argument($arguments, 'website_url'),
             ),
+            'weekly_uptime_report' => 'Write a short uptime report for the past seven days. Call list_monitorings, then get_monitoring_analytics for each monitoring and list_incidents for the period. Present uptime per monitoring, the longest outage, incident count and one sentence of context per incident. Keep it factual and free of internal hostnames or credentials. Do not change anything.',
+            'plan_maintenance' => sprintf(
+                'Help me plan a maintenance window for %s: %s. Find the target with list_monitorings or list_monitoring_groups, check list_one_off_maintenance and list_recurring_maintenance for overlaps, and propose start, end and timezone. Call schedule_maintenance with dry_run set to true first and show me the preview. Only schedule it for real after I explicitly confirm.',
+                $this->argument($arguments, 'target'),
+                $this->argument($arguments, 'timeframe'),
+            ),
+            'post_incident_review' => sprintf(
+                'Prepare a blameless post-incident review for incident %s. Use diagnose_incident, get_monitoring_analytics and the incident timeline to describe impact, timeline, root cause with evidence, what went well, what did not, and concrete follow-ups with suggested owners. Do not change anything.',
+                $this->argument($arguments, 'incident_id'),
+            ),
             default => '',
         };
 

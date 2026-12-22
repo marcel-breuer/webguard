@@ -44,7 +44,7 @@ The baseline above records the July 2026 state. The following source audit reche
 
 1. **Dashboard discoverability is fixed in current source.** `/dashboard` is the authenticated fallback and a top-level sidebar item; the brand links there.
 2. **Incident workspace discovery is fixed in current source.** A dashboard recent-incident item links directly to `/incidents/{id}` (1 transition). Acknowledge is available on that detail page (0 further route transitions). `/incidents/analytics` remains the list/analytics entry and the detail includes documentation, updates, review metadata, follow-ups, timeline, and diagnosis.
-3. **Incident terminology remains mixed in German.** Existing strings use “Incident” consistently for the record, while surrounding UI also uses German “Vorfall” in a few areas. A UI sweep is still needed before claiming one term per concept.
+3. **Incident terminology is unified in German.** German UI strings use “Vorfall/Vorfälle” for incidents throughout; the English interface keeps “incident”.
 4. **The monitoring list has a powerful but dense filter surface.** Presets help with common states, but the advanced disclosure contains many independent dimensions. This is useful for experienced operators and likely costly for first-time task completion, especially on mobile.
 5. **Monitoring creation is complete but vertically expensive.** The form supports many monitoring types and operational controls in one route. The shared form test verifies consistent section order and action placement, but the baseline does not yet show which fields users expect to configure first.
 
