@@ -106,15 +106,18 @@ class SvelteKitQualityGateTest extends TestCase
     {
         $field = file_get_contents(base_path('frontend/src/lib/components/Field.svelte'));
         $input = file_get_contents(base_path('frontend/src/lib/components/Input.svelte'));
+        $select = file_get_contents(base_path('frontend/src/lib/components/Select.svelte'));
         $mutationForm = file_get_contents(base_path('frontend/src/lib/components/MutationForm.svelte'));
 
         $this->assertIsString($field);
         $this->assertIsString($input);
+        $this->assertIsString($select);
         $this->assertIsString($mutationForm);
         $this->assertStringContainsString('provideFieldContext({ id: uid', $field);
         $this->assertStringContainsString('id={inputId}', $input);
         $this->assertStringContainsString('aria-describedby={describedBy}', $input);
         $this->assertStringContainsString('aria-invalid={fieldContext?.invalid', $input);
+        $this->assertStringContainsString('id={id ?? fieldContext?.id}', $select);
         $this->assertStringContainsString('errorSummary?.focus()', $mutationForm);
         $this->assertStringContainsString('errorTarget(form, name)', $mutationForm);
     }
