@@ -148,7 +148,7 @@ Route::middleware(MeasureInternalUiRequest::class)->group(function (): void {
         Route::post('/status-pages/{statusPage}/webhooks', [StatusPageWebhookController::class, 'store'])->middleware('role:member,admin')->name('status-pages.webhooks.store');
         Route::patch('/status-pages/{statusPage}/webhooks/{webhook}', [StatusPageWebhookController::class, 'update'])->middleware('role:member,admin')->name('status-pages.webhooks.update');
         Route::delete('/status-pages/{statusPage}/webhooks/{webhook}', [StatusPageWebhookController::class, 'destroy'])->middleware('role:member,admin')->name('status-pages.webhooks.destroy');
-        Route::post('/status-pages/{statusPage}/webhooks/{webhook}/test', [StatusPageWebhookController::class, 'test'])->middleware('role:member,admin')->name('status-pages.webhooks.test');
+        Route::post('/status-pages/{statusPage}/webhooks/{webhook}/test', [StatusPageWebhookController::class, 'test'])->middleware(['role:member,admin', 'throttle:10,1'])->name('status-pages.webhooks.test');
         Route::delete('/status-pages/{statusPage}/logo', [StatusPageManagementController::class, 'deleteLogo'])->middleware('role:member,admin')->name('status-pages.logo.destroy');
         Route::patch('/status-pages/{statusPage}/publication', [MobileStatusPageWorkspaceController::class, 'updatePublication'])->name('status-pages.publication.update');
         Route::post('/status-pages/{statusPage}/announcements', [MobileStatusPageWorkspaceController::class, 'storeAnnouncement'])->name('status-pages.announcements.store');

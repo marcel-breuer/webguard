@@ -59,7 +59,20 @@ class StatusPageWebhookController
         $page = $hook->statusPage;
         abort_unless($page instanceof StatusPage, 404);
         abort_unless($page->is_public, 422);
-        $response = PubliclyRoutableUrl::postSigned($hook->url, json_encode(['id' => (string) Str::ulid(), 'event' => 'ping', 'created_at' => now()->toIso8601String(), 'status_page' => ['id' => $page->id, 'name' => $page->name], 'data' => $payloads->payload($page->id)], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES), ['X-WebGuard-Event' => 'ping']);
+        $id = (string) Str::ulid();
+        $body = json_encode(['id' => $id, 'event' => 'ping', 'created_at' => now()->toIso8601String(), 'status_page' => ['id' => $page->id, 'name' => $page->name], 'data' => $payloads->payload($page->id)], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES);
+        $timestamp = (string) now()->timestamp;
+        try {
+            $response = PubliclyRoutableUrl::postSigned($hook->url, $body, [
+                'X-WebGuard-Event' => 'ping',
+                'X-WebGuard-Delivery' => $id,
+                'X-WebGuard-Timestamp' => $timestamp,
+                'X-WebGuard-Signature' => 'sha256='.hash_hmac('sha256', $timestamp.'.'.$body, $hook->secret),
+            ]);
+        } catch (\Throwable) {
+            abort(422, 'The webhook endpoint could not be reached.');
+        }
+
         return response()->json(['data' => ['status_code' => $response->status()]]);
     }
 
