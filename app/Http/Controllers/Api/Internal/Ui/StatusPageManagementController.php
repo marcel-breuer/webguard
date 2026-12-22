@@ -15,6 +15,7 @@ use App\Services\MobileStatusPageWorkspaceService;
 use App\Services\StatusPageManagementService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use App\Services\StatusPageLogoService;
 
 class StatusPageManagementController extends Controller
 {
@@ -90,7 +91,38 @@ class StatusPageManagementController extends Controller
         $user = $request->user();
         abort_if($user->isDemo(), 403);
 
-        $this->statusPageFor($user, $statusPage)->delete();
+        $statusPageModel = $this->statusPageFor($user, $statusPage);
+        app(StatusPageLogoService::class)->delete($statusPageModel->logo_path);
+        $statusPageModel->delete();
+
+        return response()->json(status: 204);
+    }
+
+    public function uploadLogo(Request $request, string $statusPage, StatusPageLogoService $logos): JsonResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+        abort_if($user->isDemo(), 403);
+        $page = $this->statusPageFor($user, $statusPage);
+        $validated = $request->validate([
+            'logo' => ['required', 'file', 'max:512'],
+            'logo_alt' => ['required', 'string', 'max:160'],
+        ]);
+        $path = $logos->store($request->file('logo'));
+        $logos->delete($page->logo_path);
+        $page->forceFill(['logo_path' => $path, 'logo_alt' => $validated['logo_alt']])->save();
+
+        return response()->json(['data' => ['logo_url' => route('public-status-pages.logo', $page), 'logo_alt' => $page->logo_alt]]);
+    }
+
+    public function deleteLogo(Request $request, string $statusPage, StatusPageLogoService $logos): JsonResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+        abort_if($user->isDemo(), 403);
+        $page = $this->statusPageFor($user, $statusPage);
+        $logos->delete($page->logo_path);
+        $page->forceFill(['logo_path' => null, 'logo_alt' => null])->save();
 
         return response()->json(status: 204);
     }

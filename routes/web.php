@@ -17,6 +17,7 @@ use App\Http\Middleware\TrackApiUsage;
 use App\Models\Monitoring;
 use App\Support\PublicStatusResourceResolver;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\PublicStatusPageLogoController;
 
 Route::redirect('/', '/login')->name('home');
 Route::get('/.well-known/oauth-protected-resource', [OAuthController::class, 'protectedResource'])->name('oauth.protected-resource');
@@ -95,6 +96,9 @@ Route::delete('/status/{statusPage}/subscribers/unsubscribe/{token}', [PublicSta
     ->scopeBindings();
 Route::get('/status/{statusPage}', static fn (string $statusPage) => redirect()->away($publicStatusTarget($statusPage)))
     ->name('public-status-pages.show')
+    ->where('statusPage', $statusPageUlidPattern);
+Route::get('/status/{statusPage}/logo', PublicStatusPageLogoController::class)
+    ->name('public-status-pages.logo')
     ->where('statusPage', $statusPageUlidPattern);
 
 Route::post('/status/{statusPageSlug}/subscribers', [LegacyPublicStatusPageController::class, 'store'])

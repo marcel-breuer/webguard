@@ -147,6 +147,8 @@ Route::middleware(MeasureInternalUiRequest::class)->group(function (): void {
         Route::get('/status-pages/{statusPage}', [MobileStatusPageWorkspaceController::class, 'show'])->name('status-pages.show');
         Route::patch('/status-pages/{statusPage}', [StatusPageManagementController::class, 'update'])->name('status-pages.update');
         Route::delete('/status-pages/{statusPage}', [StatusPageManagementController::class, 'destroy'])->name('status-pages.destroy');
+        Route::post('/status-pages/{statusPage}/logo', [StatusPageManagementController::class, 'uploadLogo'])->middleware('role:member,admin')->name('status-pages.logo.store');
+        Route::delete('/status-pages/{statusPage}/logo', [StatusPageManagementController::class, 'deleteLogo'])->middleware('role:member,admin')->name('status-pages.logo.destroy');
         Route::patch('/status-pages/{statusPage}/publication', [MobileStatusPageWorkspaceController::class, 'updatePublication'])->name('status-pages.publication.update');
         Route::post('/status-pages/{statusPage}/announcements', [MobileStatusPageWorkspaceController::class, 'storeAnnouncement'])->name('status-pages.announcements.store');
         Route::patch('/status-pages/{statusPage}/announcements/{announcement}', [MobileStatusPageWorkspaceController::class, 'updateAnnouncement'])->name('status-pages.announcements.update');
