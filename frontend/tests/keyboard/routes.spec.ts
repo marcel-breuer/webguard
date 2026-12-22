@@ -22,7 +22,7 @@ test("skip link focuses the main landmark", async ({ page }) => {
 test("search dialog traps focus, closes with Escape, and restores its trigger", async ({ page }) => {
     await page.goto("/login");
     await page.getByLabel("Email").fill(email);
-    await page.getByLabel("Password", { exact: true }).fill(password);
+    await page.locator('input[name="password"]').fill(password);
     await page.getByRole("button", { name: "Sign in" }).last().click();
     await page.waitForURL((url) => !url.pathname.startsWith("/login"));
     const trigger = page.getByRole("button", { name: "Search monitorings" }).first();
@@ -40,7 +40,7 @@ test("search dialog traps focus, closes with Escape, and restores its trigger", 
 test("client navigation updates title and focuses the main landmark", async ({ page }) => {
     await page.goto("/login");
     await page.getByLabel("Email").fill(email);
-    await page.getByLabel("Password", { exact: true }).fill(password);
+    await page.locator('input[name="password"]').fill(password);
     await page.getByRole("button", { name: "Sign in" }).last().click();
     await page.waitForURL((url) => !url.pathname.startsWith("/login"));
     await page.getByRole("link", { name: "Monitorings" }).click();
