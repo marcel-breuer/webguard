@@ -255,7 +255,7 @@ return [
         ],
         'sla_badge' => [
             'heading' => 'SLA-Badge einbetten',
-            'description' => 'Zeigen Sie ein kompaktes öffentliches Vertrauens-Badge mit Live-Status, Uptime, Incident-Anzahl und Link zum öffentlichen Monitoring-Status.',
+            'description' => 'Zeigen Sie ein kompaktes öffentliches Vertrauens-Badge mit Live-Status, Uptime, Vorfallanzahl und Link zum öffentlichen Monitoring-Status.',
             'snippet_help' => 'Platzieren Sie dieses Snippet auf Ihrer Website, im Footer, im Kundenportal oder in einer Statusübersicht. Das Badge ist nur öffentlich, solange der öffentliche Status aktiviert ist.',
         ],
         'heartbeat' => [
@@ -369,7 +369,7 @@ return [
         'public_label_enabled' => 'Öffentlichen Status aktivieren',
         'public_label_url' => 'URL des öffentlichen Status',
         'notification_on_failure' => 'Benachrichtigungen',
-        'notification_on_failure_enabled' => 'Incident-, Wiederherstellungs-, SSL- und Domain-Ablaufbenachrichtigungen für diese Überwachung senden',
+        'notification_on_failure_enabled' => 'Vorfall-, Wiederherstellungs-, SSL- und Domain-Ablaufbenachrichtigungen für diese Überwachung senden',
         'failure_confirmation_threshold' => 'Aufeinanderfolgende Fehler bis zum Vorfall',
         'failure_confirmation_threshold_help' => 'Öffnet einen Vorfall erst nach dieser Anzahl fehlgeschlagener Prüfungen in Folge. Mit 1 wird beim ersten Fehler alarmiert.',
         'notification_channels' => 'Benachrichtigungskanäle',
