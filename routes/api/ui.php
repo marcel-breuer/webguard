@@ -29,7 +29,6 @@ use App\Http\Controllers\Api\Internal\Ui\OAuthConsentController;
 use App\Http\Controllers\Api\Internal\Ui\OAuthGrantController;
 use App\Http\Controllers\Api\Internal\Ui\OnCallScheduleController;
 use App\Http\Controllers\Api\Internal\Ui\PasswordController;
-use App\Http\Controllers\Api\Internal\Ui\PhoneNumberVerificationController;
 use App\Http\Controllers\Api\Internal\Ui\ProfileApiKeyController;
 use App\Http\Controllers\Api\Internal\Ui\ProfileController;
 use App\Http\Controllers\Api\Internal\Ui\ProfileDeletionController;
@@ -96,10 +95,6 @@ Route::middleware(MeasureInternalUiRequest::class)->group(function (): void {
         ->name('profile.notification-settings.test');
 
     Route::middleware('auth:web')->group(function (): void {
-        Route::get('/profile/phone-number', [PhoneNumberVerificationController::class, 'show'])->name('profile.phone-number.show');
-        Route::post('/profile/phone-number', [PhoneNumberVerificationController::class, 'send'])->name('profile.phone-number.send');
-        Route::post('/profile/phone-number/confirm', [PhoneNumberVerificationController::class, 'confirm'])->name('profile.phone-number.confirm');
-        Route::delete('/profile/phone-number', [PhoneNumberVerificationController::class, 'destroy'])->name('profile.phone-number.destroy');
     });
 
     Route::middleware('verified')->group(function (): void {
