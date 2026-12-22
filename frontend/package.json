@@ -11,6 +11,7 @@
         "contrast": "bun scripts/check-contrast.ts",
         "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
         "a11y": "playwright test --config=playwright.a11y.config.ts",
+        "keyboard": "playwright test --config=playwright.keyboard.config.ts",
         "dev": "vite dev",
         "start": "node build"
     },

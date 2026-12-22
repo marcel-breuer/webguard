@@ -20,6 +20,16 @@ class SvelteKitQualityGateTest extends TestCase
         $this->assertStringContainsString('Response time chart data', $monitoringAnalytics);
         $this->assertStringContainsString('prefers-reduced-motion: reduce', $monitoringAnalytics);
         $this->assertStringContainsString('Show chart data', $incidentAnalytics);
+
+    public function test_client_side_route_changes_focus_main_and_announce_the_updated_title(): void
+    {
+        $layout = file_get_contents(base_path('frontend/src/routes/+layout.svelte'));
+
+        $this->assertIsString($layout);
+        $this->assertStringContainsString('afterNavigate(({ from, to })', $layout);
+        $this->assertStringContainsString('document.querySelector<HTMLElement>("main#main-content")', $layout);
+        $this->assertStringContainsString('main?.focus({ preventScroll: true })', $layout);
+        $this->assertStringContainsString('announcement = title', $layout);
     }
 
     public function test_monitoring_list_supports_saved_views_density_and_bulk_selection(): void
