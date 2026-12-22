@@ -13,11 +13,17 @@ return new class extends Migration
         Schema::table('monitoring_response_results', function (Blueprint $table): void {
             $table->timestamp('observed_at')->nullable();
         });
+        Schema::table('monitoring_response_archived', function (Blueprint $table): void {
+            $table->timestamp('observed_at')->nullable()->index();
+        });
     }
 
     public function down(): void
     {
         Schema::table('monitoring_response_results', function (Blueprint $table): void {
+            $table->dropColumn('observed_at');
+        });
+        Schema::table('monitoring_response_archived', function (Blueprint $table): void {
             $table->dropColumn('observed_at');
         });
     }

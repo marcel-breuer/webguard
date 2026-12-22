@@ -26,7 +26,7 @@ final class MonitoringCheckHistoryQuery
 
         if ($startDate !== null && $startDate->gte($archiveCutoffDate)) {
             return $this->sourceQuery(self::LIVE_TABLE, 'live', $monitoringId, $startDate, $endDate)
-                ->latest()
+                ->orderByRaw('COALESCE(observed_at, created_at) DESC')
                 ->orderByDesc('id')
                 ->offset($offset)
                 ->limit($limit)
@@ -35,12 +35,12 @@ final class MonitoringCheckHistoryQuery
 
         if ($startDate === null) {
             $liveRows = $this->sourceQuery(self::LIVE_TABLE, 'live', $monitoringId, null, null)
-                ->latest()
+                ->orderByRaw('COALESCE(observed_at, created_at) DESC')
                 ->orderByDesc('id')
                 ->offset($offset)
                 ->limit($limit)
                 ->get();
-            $oldestLiveCheckedAt = $liveRows->last()?->created_at;
+            $oldestLiveCheckedAt = $liveRows->last()?->checked_at;
 
             if ($liveRows->count() === $limit && $oldestLiveCheckedAt !== null && Date::parse((string) $oldestLiveCheckedAt)->gte($archiveCutoffDate)) {
                 return $liveRows;
@@ -52,17 +52,17 @@ final class MonitoringCheckHistoryQuery
 
         $branchLimit = $offset + $limit;
         $builder = DB::query()->fromSub(
-            $builder->latest()->orderByDesc('id')->limit($branchLimit),
+            $builder->orderByRaw('COALESCE(observed_at, created_at) DESC')->orderByDesc('id')->limit($branchLimit),
             'live_results',
         );
         $archived = DB::query()->fromSub(
-            $archived->latest()->orderByDesc('id')->limit($branchLimit),
+            $archived->orderByRaw('COALESCE(observed_at, created_at) DESC')->orderByDesc('id')->limit($branchLimit),
             'archived_results',
         );
 
         return DB::query()
             ->fromSub($builder->unionAll($archived), 'monitoring_results')
-            ->latest()
+            ->orderByDesc('checked_at')
             ->orderByDesc('id')
             ->offset($offset)
             ->limit($limit)
@@ -78,7 +78,7 @@ final class MonitoringCheckHistoryQuery
         $archived = $this->sourceQuery(self::ARCHIVED_TABLE, 'archived', $monitoringId, $startDate, $endDate);
 
         return DB::query()
-            ->fromSub($builder->unionAll($archived), 'monitoring_results')->oldest()
+            ->fromSub($builder->unionAll($archived), 'monitoring_results')->orderBy('checked_at')
             ->get();
     }
 
@@ -90,11 +90,11 @@ final class MonitoringCheckHistoryQuery
         ?Carbon $endDate,
     ): Builder {
         $builder = DB::table($table)
-            ->selectRaw("'{$source}' as source, id, status, http_status_code, response_time, server_health_metrics, vital_values, created_at")
+            ->selectRaw("'{$source}' as source, id, status, http_status_code, response_time, server_health_metrics, vital_values, created_at, COALESCE(observed_at, created_at) as checked_at")
             ->where('monitoring_id', $monitoringId);
 
         if ($startDate !== null && $endDate !== null) {
-            $builder->whereBetween('created_at', [$startDate, $endDate]);
+            $builder->whereBetween(DB::raw('COALESCE(observed_at, created_at)'), [$startDate, $endDate]);
         }
 
         return $builder;
