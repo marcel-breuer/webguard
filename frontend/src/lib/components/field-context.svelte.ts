@@ -1,6 +1,7 @@
 import { getContext, setContext } from "svelte";
 
 export interface FieldContext {
+	id: string;
 	describedBy?: string;
 	invalid: boolean;
 }

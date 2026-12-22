@@ -102,6 +102,24 @@ class SvelteKitQualityGateTest extends TestCase
         $this->assertStringNotContainsString('bind:group', $checkbox);
     }
 
+    public function test_shared_field_connects_labels_and_validation_messages_to_controls(): void
+    {
+        $field = file_get_contents(base_path('frontend/src/lib/components/Field.svelte'));
+        $input = file_get_contents(base_path('frontend/src/lib/components/Input.svelte'));
+        $mutationForm = file_get_contents(base_path('frontend/src/lib/components/MutationForm.svelte'));
+
+        $this->assertIsString($field);
+        $this->assertIsString($input);
+        $this->assertIsString($mutationForm);
+        $this->assertStringContainsString('provideFieldContext({ id: uid', $field);
+        $this->assertStringContainsString('<Label for={uid}>', $field);
+        $this->assertStringContainsString('id={inputId}', $input);
+        $this->assertStringContainsString('aria-describedby={describedBy}', $input);
+        $this->assertStringContainsString('aria-invalid={fieldContext?.invalid', $input);
+        $this->assertStringContainsString('errorSummary?.focus()', $mutationForm);
+        $this->assertStringContainsString('errorTarget(form, name)', $mutationForm);
+    }
+
     public function test_monitoring_creation_uses_dialogs_instead_of_a_standalone_page(): void
     {
         $dashboard = file_get_contents(base_path('frontend/src/routes/(app)/dashboard/+page.svelte'));
