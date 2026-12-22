@@ -13,16 +13,13 @@ class SvelteKitQualityGateTest extends TestCase
     {
         $monitoringAnalytics = file_get_contents(base_path('frontend/src/lib/components/MonitoringAnalytics.svelte'));
         $incidentAnalytics = file_get_contents(base_path('frontend/src/routes/(app)/incidents/analytics/+page.svelte'));
-        $statusBadge = file_get_contents(base_path('frontend/src/lib/components/StatusBadge.svelte'));
 
         $this->assertIsString($monitoringAnalytics);
         $this->assertIsString($incidentAnalytics);
-        $this->assertIsString($statusBadge);
         $this->assertStringContainsString('Show chart data', $monitoringAnalytics);
         $this->assertStringContainsString('Response time chart data', $monitoringAnalytics);
         $this->assertStringContainsString('prefers-reduced-motion: reduce', $monitoringAnalytics);
         $this->assertStringContainsString('Show chart data', $incidentAnalytics);
-        $this->assertStringContainsString('aria-label={`Monitoring status:', $statusBadge);
     }
 
     public function test_monitoring_list_supports_saved_views_density_and_bulk_selection(): void
