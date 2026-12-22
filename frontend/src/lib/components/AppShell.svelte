@@ -188,7 +188,7 @@
     <Sidebar.Content class="px-3 py-4">
         <nav>
             <Sidebar.MenuButton class={`wg-glass-control min-h-10 rounded-lg border border-wg-border text-wg-text-muted hover:bg-wg-surface-muted hover:text-wg-text ${compact ? "justify-center px-0" : "gap-3 px-3"}`}
-                aria-label="Search monitorings" aria-keyshortcuts="Meta+K" aria-haspopup="dialog"
+                aria-keyshortcuts="Meta+K" aria-haspopup="dialog"
                 tooltipContent={compact ? "Search monitorings" : undefined} tooltipContentProps={{ role: "tooltip", portalProps: { to: "#localized-app" } }} onclick={openMonitoringSearch}>
                 <NavIcon name="search" />
                 <span class={compact ? "sr-only" : "min-w-0 flex-1 text-left"}>Search</span>
@@ -214,8 +214,8 @@
         <DropdownMenu.Root>
             <DropdownMenu.Trigger>
                 {#snippet child({ props })}
-                    <Sidebar.MenuButton {...props} class={`min-h-11 text-wg-text ${compact ? "justify-center px-0" : "gap-3 px-1"}`} aria-label="Profile" title="Profile">
-                        <Avatar.Root class="size-8 shrink-0"><Avatar.Fallback class="bg-wg-surface-muted text-wg-text">{session.user.name.slice(0, 1).toUpperCase()}</Avatar.Fallback></Avatar.Root>
+                    <Sidebar.MenuButton {...props} class={`min-h-11 text-wg-text ${compact ? "justify-center px-0" : "gap-3 px-1"}`} title="Profile">
+                        <Avatar.Root class="size-8 shrink-0" aria-hidden="true"><Avatar.Fallback class="bg-wg-surface-muted text-wg-text">{session.user.name.slice(0, 1).toUpperCase()}</Avatar.Fallback></Avatar.Root>
                         <span class={compact ? "sr-only" : ""}>{session.user.name}</span>
                     </Sidebar.MenuButton>
                 {/snippet}
@@ -251,7 +251,7 @@
             tooltipContentProps={{ role: "tooltip", portalProps: { to: "#localized-app" } }}
             class={`mt-1 min-h-10 overflow-visible rounded-full border border-transparent font-medium text-wg-text-muted no-underline transition-[color,background-color,border-color] duration-[180ms] ease-out hover:border-wg-border hover:bg-wg-accent-soft hover:text-wg-text data-active:border-transparent data-active:bg-wg-accent data-active:text-wg-accent-contrast data-active:hover:bg-wg-accent-strong ${compact ? "justify-center px-0" : "gap-3 px-3"}`}>
             {#snippet child({ props })}
-                <a {...props} href={item.href} aria-current={isActive(item.href) ? "page" : undefined} aria-label={label} onclick={closeMobileNavigation}>
+                <a {...props} href={item.href} aria-current={isActive(item.href) ? "page" : undefined} onclick={closeMobileNavigation}>
                     <span class="relative grid size-5 shrink-0 place-items-center">
                         <NavIcon name={item.icon} />
                         {#if notifications && unreadNotificationCount > 0}
@@ -259,6 +259,7 @@
                         {/if}
                     </span>
                     <span class={compact ? "sr-only" : ""}>{item.label}</span>
+                    {#if notifications && unreadNotificationCount > 0}<span class="sr-only">, {formatNumber(unreadNotificationCount)} unread</span>{/if}
                 </a>
             {/snippet}
         </Sidebar.MenuButton>
