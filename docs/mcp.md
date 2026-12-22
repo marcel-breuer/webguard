@@ -171,7 +171,9 @@ REST response body. Errors are tool errors (`isError: true`) with a short messag
 
 All of these change data. Destructive tools cannot be undone.
 
-Every write tool accepts optional `dry_run: true`. A dry run does not execute the write. Most tools return the intended method, route and redacted arguments with `executed: false`; these previews validate the tool schema only, without server-side validation or target authorization. `pause_monitoring` and `resume_monitoring` resolve the requested monitoring using the same manageability check as the REST update endpoint and return `would_change` with its ID, name, current status and requested status. They do not persist a change, and reject monitorings the key owner cannot manage. Every write attempt, including dry runs, is recorded in the activity log as an MCP action with the tool, key ID, dry-run flag and redacted arguments.
+Every write tool accepts optional `dry_run: true`. A dry run never executes its REST write route. Monitoring and group operations resolve the target and apply the same ownership checks as the corresponding write; previews include intended changes or impact counts. Create monitoring previews also check the caller's package limit. Maintenance previews show the requested window or the existing one-off window. Tools without a specific planner return the intended method, route and redacted arguments with `executed: false`; these previews validate the tool schema only. Every write attempt, including dry runs, is recorded in the activity log as an MCP action with the tool, key ID, dry-run flag and redacted arguments.
+
+For example, `update_monitoring` accepts the usual update fields plus `dry_run: true` and returns only differing fields (secrets remain redacted). `delete_monitoring` and `reset_monitoring_results` return counts of related results, incidents, status page components and group memberships without deleting anything. `delete_monitoring_group` reports how many monitorings remain untouched.
 
 | Tool | Inputs (`?` optional) | Description |
 | --- | --- | --- |
