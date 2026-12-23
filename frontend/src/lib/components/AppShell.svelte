@@ -247,7 +247,7 @@
             <span class={compact ? "sr-only" : ""}>{label}</span>
             <ChevronDownIcon class={`size-4 transition-transform duration-150 motion-reduce:transition-none ${expandedSections[label] ? "rotate-0" : "-rotate-90"}`} aria-hidden="true" />
         </button>
-        <Sidebar.Menu id={navigationSectionId(label)} class="gap-0" style={expandedSections[label] ? undefined : "display: none;"}>
+        <Sidebar.Menu id={navigationSectionId(label)} class={expandedSections[label] ? "gap-0" : "hidden gap-0"}>
             {#each items as item (item.href)}{@render NavItem(item)}{/each}
         </Sidebar.Menu>
     </Sidebar.Group>
