@@ -56,6 +56,11 @@
 }
 
 :root {
+    --wg-space-2: 0.5rem;
+    --wg-space-3: 0.75rem;
+    --wg-space-4: 1rem;
+    --wg-space-6: 1.5rem;
+    --wg-card-padding: 1.25rem;
     color-scheme: light;
     --wg-font-sans: "Sen", ui-sans-serif, system-ui, sans-serif;
     --wg-brand-50: #faf5ff;
@@ -357,8 +362,78 @@ textarea {
 }
 
 button:not(:disabled),
-summary {
+[role="button"]:not([aria-disabled="true"]),
+[data-slot="button"][href]:not([aria-disabled="true"]),
+summary,
+select:not(:disabled),
+label[for],
+[role="tab"],
+[role="option"],
+[role="checkbox"],
+[role="radio"],
+[role="switch"],
+[data-slot="toggle-group-item"] {
     cursor: pointer;
+}
+
+:is(button, [role="button"], [data-slot="button"][href], summary, select, [role="tab"], [role="option"], [role="checkbox"], [role="radio"], [role="switch"]):is(:disabled, [aria-disabled="true"], [data-disabled]) {
+    cursor: not-allowed;
+    opacity: 0.6;
+}
+
+:is(button, [role="button"], [data-slot="button"][href], summary, select, [role="tab"], [role="option"], [role="checkbox"], [role="radio"], [role="switch"]):not(:disabled, [aria-disabled="true"], [data-disabled]) {
+    min-block-size: 1.5rem;
+    min-inline-size: 1.5rem;
+}
+
+/* Shared disclosure affordance for triggers whose contents do not already include an icon. */
+:is([data-slot="popover-trigger"]:not(:has([data-slot="select-chevron"])), [data-slot="collapsible-trigger"], [data-slot="dropdown-menu-trigger"], [data-slot="accordion-trigger"])::after {
+    display: inline-block;
+    flex: 0 0 auto;
+    width: 0.45rem;
+    height: 0.45rem;
+    margin-inline-start: var(--wg-space-2);
+    border-inline-end: 1.5px solid currentColor;
+    border-block-end: 1.5px solid currentColor;
+    content: "";
+    transform: translateY(-0.1rem) rotate(45deg);
+    transition: transform 160ms ease-out;
+}
+
+[data-slot="native-select"]:open + [data-slot="native-select-icon"] {
+    transform: translateY(-50%) rotate(180deg);
+}
+
+:is([data-slot="popover-trigger"], [data-slot="collapsible-trigger"], [data-slot="dropdown-menu-trigger"], [data-slot="accordion-trigger"])[aria-expanded="true"]::after,
+:is([data-slot="popover-trigger"], [data-slot="collapsible-trigger"], [data-slot="dropdown-menu-trigger"], [data-slot="accordion-trigger"])[data-state="open"]::after {
+    transform: translateY(0.1rem) rotate(225deg);
+}
+
+:is([data-slot="dropdown-menu-trigger"], [data-slot="popover-trigger"]):has(svg) {
+    position: relative;
+}
+
+[data-slot="dropdown-menu-trigger"]:has(svg)::after {
+    position: absolute;
+    top: 50%;
+    right: 0.375rem;
+    transform: translateY(calc(-50% - 0.1rem)) rotate(45deg);
+}
+
+[data-slot="dropdown-menu-trigger"][aria-expanded="true"]:has(svg)::after,
+[data-slot="dropdown-menu-trigger"][data-state="open"]:has(svg)::after {
+    transform: translateY(calc(-50% + 0.1rem)) rotate(225deg);
+}
+
+[data-slot="collapsible-trigger"]:has(svg)::after {
+    display: none;
+}
+
+@media (pointer: coarse) {
+    :is(button, [role="button"], [data-slot="button"][href], summary, select, [role="tab"], [role="option"], [role="checkbox"], [role="radio"], [role="switch"]):not(:disabled, [aria-disabled="true"], [data-disabled]) {
+        min-block-size: 2.75rem;
+        min-inline-size: 2.75rem;
+    }
 }
 
 .status-skip-link {
