@@ -15,8 +15,7 @@ return new class extends Migration
         }
 
         Schema::table('monitoring_response_archived', function (Blueprint $table): void {
-            // No index: building it on a large archive outlasts the container healthcheck during deploy.
-            $table->timestamp('observed_at')->nullable();
+            $table->timestamp('observed_at')->nullable()->index();
         });
     }
 
