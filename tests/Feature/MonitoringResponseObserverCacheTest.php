@@ -40,7 +40,21 @@ class MonitoringResponseObserverCacheTest extends TestCase
         $this->app->instance(MonitoringStatsCache::class, $statsCache);
 
         $observer = resolve(MonitoringResponseObserver::class);
-        $observer->created($this->insertResponse($monitoring, 'up'));
+        $response = $this->insertResponse($monitoring, 'up');
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        $observer->created($response);
+        $orderedResponseQueries = collect(DB::getQueryLog())
+            ->pluck('query')
+            ->filter(static fn (string $query): bool => str_contains($query, 'monitoring_response_results') && str_contains(mb_strtolower($query), 'order by'));
+        DB::disableQueryLog();
+
+        $this->assertNotEmpty($orderedResponseQueries);
+        foreach ($orderedResponseQueries as $query) {
+            $this->assertStringContainsString('checked_at', $query);
+            $this->assertStringNotContainsString('COALESCE', $query);
+        }
+
         $observer->created($this->insertResponse($monitoring, 'up'));
     }
 
