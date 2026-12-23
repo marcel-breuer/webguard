@@ -13,7 +13,7 @@
 <div
 	bind:this={ref}
 	data-slot="card-content"
-	class={cn("p-[1.125rem] sm:p-6", className)}
+	class={cn("p-(--wg-card-padding) sm:p-(--wg-space-6)", className)}
 	{...restProps}
 >
 	{@render children?.()}

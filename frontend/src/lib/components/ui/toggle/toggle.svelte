@@ -47,5 +47,6 @@
 	bind:pressed
 	data-slot="toggle"
 	class={cn(toggleVariants({ variant, size }), className)}
+	aria-pressed={pressed}
 	{...restProps}
 />

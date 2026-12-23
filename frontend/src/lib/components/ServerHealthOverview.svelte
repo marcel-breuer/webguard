@@ -4,6 +4,7 @@
     import * as Tooltip from "#lib/components/ui/tooltip/index.ts";
     import { Badge } from "#lib/components/ui/badge/index.ts";
     import { Alert } from "#lib/components/ui/alert/index.ts";
+    import ChevronDownIcon from "@lucide/svelte/icons/chevron-down";
     import { onMount } from "svelte";
     import { FirstPartyApiError } from "#lib/api/client.ts";
     import { formatDateTime, formatNumber, formatPercentage as formatLocalizedPercentage } from "#lib/i18n/format.ts";
@@ -277,10 +278,10 @@
     {@const status = statusText(state)}
     <Surface class={`relative p-5 ${cardTone(state)}`}>
         <span class={`absolute inset-x-0 top-0 h-1 ${accentTone(state)}`}></span>
-        <dt class="flex items-center justify-between text-xs font-medium text-wg-text-muted">
+        <dt class="flex items-center justify-between gap-2 text-sm font-medium text-wg-text-muted">
             {label}
             <Tooltip.Root>
-                <Tooltip.Trigger class={`size-2 rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wg-focus ${accentTone(state)}`} aria-label={status} />
+                <Tooltip.Trigger class="flex size-6 shrink-0 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wg-focus" aria-label={status}><span class={`size-2.5 rounded-full ${accentTone(state)}`} aria-hidden="true"></span></Tooltip.Trigger>
                 <Tooltip.Content portalProps={{ to: "#localized-app" }}>{status}</Tooltip.Content>
             </Tooltip.Root>
         </dt>
@@ -299,7 +300,7 @@
                 <span class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-wg-accent/10" aria-hidden="true"><span class="size-2.5 rounded-full bg-wg-accent ring-4 ring-wg-accent/15"></span></span>
                 <div><p class="text-sm font-medium text-wg-text-muted">Live server metrics</p><h2 id="server-health-heading" class="mt-0.5 text-2xl font-semibold">Server health</h2></div>
             </div>
-            <div class="flex flex-wrap items-center gap-2"><Badge variant="neutral" class="w-fit rounded-full px-3 py-1.5 text-sm leading-normal font-medium">{latest ? `Last report ${timestamp(latest.checked_at)}` : "Waiting for the first server report"}</Badge><Select width="compact" density="compact" value={String(summaryPeriod)} onchange={changeSummaryPeriod} disabled={summaryLoading} class="font-semibold text-wg-text-muted" aria-label="Server health metrics period"><option value="1">Last 24 hours</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option></Select></div>
+            <div class="flex flex-wrap items-center gap-2"><Badge variant="neutral" class="w-fit rounded-full px-3 py-1.5 text-sm leading-normal font-medium" role="status" aria-live="polite">{latest ? `Last report ${timestamp(latest.checked_at)}` : "Waiting for the first server report"}</Badge><Select width="compact" density="compact" value={String(summaryPeriod)} onchange={changeSummaryPeriod} disabled={summaryLoading} class="font-semibold text-wg-text-muted" aria-label="Server health metrics period"><option value="1">Last 24 hours</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option></Select></div>
         </div>
     </Surface>
 
@@ -320,9 +321,9 @@
     <Surface role="article" class="mt-3 overflow-hidden" aria-busy={historyLoading}>
         <div class="flex items-center justify-between gap-3 bg-wg-surface-muted/50 px-5 py-3 text-xs font-bold text-wg-text-muted"><span>CPU · RAM · Storage · Load</span><span class="flex items-center gap-2"><span class="size-2 rounded-full bg-emerald-500"></span>{historyLoading ? "Updating" : "Reported values"}</span></div>
         <Separator class="bg-wg-border" />
-        {#if hasChartData}<div class="h-64 p-4 sm:h-96 sm:p-6" role="img" aria-label="Server CPU RAM storage and load utilization history"><canvas bind:this={canvas}></canvas></div>
-        <details class="mx-4 mb-4 rounded-lg border border-wg-border p-3"><summary class="cursor-pointer font-semibold">Show data table</summary><p class="sr-only">Server health values for the last {historyPeriod} days.</p><table class="mt-3 w-full text-left text-sm"><caption class="sr-only">Server health summary for the last {historyPeriod} days</caption><thead><tr><th scope="col">Metric</th><th scope="col">Minimum</th><th scope="col">Average</th><th scope="col">Maximum</th><th scope="col">Latest</th></tr></thead><tbody>{#each [{ label: "CPU (%)", key: "cpu_usage_percent" }, { label: "RAM (%)", key: "ram_usage_percent" }, { label: "Storage (%)", key: "storage_usage_percent" }, { label: "Load per CPU", key: "normalized_load" }] as metric}<tr><th scope="row">{metric.label}</th>{#each Object.values(metricSummary(metric.key as "cpu_usage_percent" | "ram_usage_percent" | "storage_usage_percent" | "normalized_load")) as value}<td>{value === null ? "—" : formatNumber(value, { maximumFractionDigits: 1 })}</td>{/each}</tr>{/each}</tbody></table></details>
+        {#if hasChartData}<div class="h-64 p-4 sm:h-96 sm:p-6" role="img" aria-label={`Server CPU, RAM, storage, and load history with ${historyTelemetry.data.length} readings over ${historyPeriod} days`}><canvas bind:this={canvas}></canvas></div>
+        <details class="group mx-4 mb-4 rounded-lg border border-wg-border p-3"><summary class="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 font-semibold focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wg-focus"><span>Show data table</span><ChevronDownIcon class="size-4 transition-transform group-open:rotate-180" aria-hidden="true" /></summary><p class="sr-only">Server health values for the last {historyPeriod} days.</p><table class="mt-3 w-full text-left text-sm"><caption class="sr-only">Server health summary for the last {historyPeriod} days</caption><thead><tr><th scope="col">Metric</th><th scope="col">Minimum</th><th scope="col">Average</th><th scope="col">Maximum</th><th scope="col">Latest</th></tr></thead><tbody>{#each [{ label: "CPU (%)", key: "cpu_usage_percent" }, { label: "RAM (%)", key: "ram_usage_percent" }, { label: "Storage (%)", key: "storage_usage_percent" }, { label: "Load per CPU", key: "normalized_load" }] as metric}<tr><th scope="row">{metric.label}</th>{#each Object.values(metricSummary(metric.key as "cpu_usage_percent" | "ram_usage_percent" | "storage_usage_percent" | "normalized_load")) as value}<td>{value === null ? "—" : formatNumber(value, { maximumFractionDigits: 1 })}</td>{/each}</tr>{/each}</tbody></table></details>
         {:else}<p class="p-6 text-sm leading-6 text-wg-text-muted">{historyLoading ? "Loading server-health telemetry…" : "Server-health history will appear after the monitoring collects reports."}</p>{/if}
     </Surface>
-    {#if error}<Alert variant="destructive" class="mt-3 text-sm font-bold">{error}</Alert>{/if}
+    {#if error}<Alert variant="destructive" class="mt-3 text-sm font-bold" role="alert">{error}</Alert>{/if}
 </section>

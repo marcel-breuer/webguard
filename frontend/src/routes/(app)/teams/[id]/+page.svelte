@@ -1,6 +1,7 @@
 <script lang="ts">
     import { onMount } from "svelte";
     import { page } from "$app/state";
+    import * as Alert from "#lib/components/ui/alert/index.ts";
     import { EmptyDescription } from "#lib/components/ui/empty/index.ts";
     import { Card as CardSurface } from "#lib/components/ui/card/index.ts";
     import { Button as ActionLink } from "#lib/components/ui/button/index.ts";
@@ -28,6 +29,7 @@
     let schedules = $state((() => structuredClone(data.schedules))());
     let selectedScheduleId = $state((() => data.schedules[0]?.id ?? "")());
     let upcomingShifts = $state<OnCallShift[]>([]);
+    let shiftsLoading = $state(false);
     let previewError = $state("");
     let scheduleEditorOpen = $state(false);
     let editingScheduleId = $state<string | null>(null);
@@ -56,6 +58,7 @@
     let preview = $state<EscalationPreview | null>(null);
     let previewLoading = $state(false);
     let policyPreviewError = $state("");
+    let teamActionError = $state("");
     const selectedSchedule = $derived(schedules.find((schedule) => schedule.id === selectedScheduleId) ?? null);
     const channelOptions = ["email", "slack", "telegram", "discord", "teams", "webhook", "mobile_push"].map((value) => ({ value, label: value.replaceAll("_", " ") }));
     const daysOfWeek = [
@@ -151,12 +154,15 @@
         upcomingShifts = [];
         previewError = "";
         if (!scheduleId) return;
+        shiftsLoading = true;
         try {
             const response = await requestFirstPartyApi<OnCallShift[]>(`/api/teams/${data.data.id}/on-call-schedules/${scheduleId}/shifts?count=50`);
             const endOfPreview = Date.now() + 14 * 24 * 60 * 60 * 1000;
             upcomingShifts = response.data.filter((shift) => new Date(shift.starts_at).getTime() < endOfPreview);
         } catch {
             previewError = text("Upcoming shifts could not be loaded. Try again.");
+        } finally {
+            shiftsLoading = false;
         }
     }
 
@@ -300,6 +306,18 @@
 
     function reload(): void { window.location.reload(); }
 
+    async function removeTeamEntry(endpoint: string, label: string): Promise<void> {
+        if (!globalThis.confirm(`Remove ${label}? This cannot be undone.`)) return;
+        teamActionError = "";
+
+        try {
+            await requestFirstPartyApi(endpoint, { method: "DELETE" });
+            reload();
+        } catch (error) {
+            teamActionError = error instanceof FirstPartyApiError ? error.message : text("The request could not be completed. Please try again.");
+        }
+    }
+
     onMount(() => { if (selectedScheduleId) void loadShifts(selectedScheduleId); });
 </script>
 <svelte:head><title>{data.data.name} | WebGuard</title></svelte:head>
@@ -340,7 +358,8 @@
      <Card title="Next 14 days" description={text("Upcoming shifts · :schedule").replace(":schedule", selectedSchedule.name)}>
       {#if selectedSchedule.can_manage}<div class="mb-4 flex justify-end"><Button variant="secondary" type="button" onclick={openOverride}>Temporary takeover</Button></div>{/if}
       {#if previewError}<p class="mb-3 text-sm text-wg-danger" role="alert">{previewError}</p>{/if}
-      {#if upcomingShifts.length === 0}<p class="text-sm text-wg-text-muted">No shifts are scheduled in the next 14 days.</p>
+      {#if shiftsLoading}<p class="text-sm text-wg-text-muted" role="status" aria-live="polite">{text("Loading")}</p>
+      {:else if upcomingShifts.length === 0}<p class="text-sm text-wg-text-muted">No shifts are scheduled in the next 14 days.</p>
       {:else}<ol class="grid gap-2 p-0">{#each upcomingShifts as shift (`${shift.user_id}-${shift.starts_at}`)}<li class="flex flex-col gap-1 rounded-xl border border-wg-border p-3 sm:flex-row sm:items-center sm:justify-between"><span class="font-semibold">{shift.user_name}</span><span class="text-sm text-wg-text-muted">{formatDateTime(shift.starts_at, text("Not available"))} – {formatDateTime(shift.ends_at, text("Not available"))}</span></li>{/each}</ol>{/if}
      </Card>
     {/if}
@@ -367,7 +386,7 @@
     <Card title="Dry-run preview" description="See which targets would be paged by a selected minute.">
      <form class="grid gap-4 sm:grid-cols-[minmax(0,1fr)_10rem_auto] sm:items-end" onsubmit={(event) => { event.preventDefault(); void runPolicyPreview(); }}>
       <Field label="Escalation policy" required><Select options={policies.map((policy) => ({ value: policy.id, label: policy.name }))} bind:value={previewPolicyId} placeholder="Select a policy" required /></Field>
-      <Field label="At minute" required><Input type="number" min="0" max="10080" bind:value={previewMinute} required /></Field>
+      <Field label="At minute" required><Input type="number" min={0} max={10080} bind:value={previewMinute} required /></Field>
       <Button type="submit" loading={previewLoading}>Preview</Button>
      </form>
      {#if policyPreviewError}<p class="mt-4 text-sm text-wg-danger" role="alert">{policyPreviewError}</p>{/if}
@@ -379,22 +398,24 @@
    </div>
   {/if}
  </section>
- <div class="grid gap-6 lg:grid-cols-[1fr_0.8fr]"><Card title="Members" description="Roles determine who can manage this team."><CardSurface variant="inset" class="divide-y divide-wg-border rounded-xl border border-wg-border bg-transparent shadow-none">{#each data.data.members as member (member.id)}<article class="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between"><div><p class="font-bold">{member.name}</p><p class="text-sm text-wg-text-muted">{member.email} · {member.role}</p></div>{#if data.data.can_manage}<div class="flex gap-2"><MutationForm action={`/api/teams/${data.data.id}/members/${member.id}`} method="PATCH" submitLabel={member.role === "admin" ? "Make member" : "Make admin"} onSuccess={reload}><Input name="role" type="hidden" value={member.role === "admin" ? "member" : "admin"} /></MutationForm><MutationForm action={`/api/teams/${data.data.id}/members/${member.id}`} method="DELETE" submitLabel="Remove" onSuccess={reload} /></div>{/if}</article>{/each}</CardSurface></Card>
- <div class="grid gap-6">{#if data.data.can_manage}<Card title="Pending invitations" description="Invitation links remain valid for seven days.">{#if data.data.invitations.length === 0}<EmptyDescription class="text-sm text-wg-text-muted">No pending invitations.</EmptyDescription>{:else}<div class="grid gap-3">{#each data.data.invitations as invitation (invitation.id)}<CardSurface variant="inset" class="flex items-center justify-between gap-3 rounded-xl border border-wg-border bg-transparent p-3 shadow-none"><span class="text-sm">{invitation.email} · {invitation.role}</span><MutationForm action={`/api/teams/${data.data.id}/invitations/${invitation.id}`} method="DELETE" submitLabel="Revoke" onSuccess={reload} /></CardSurface>{/each}</div>{/if}</Card>{/if}<Card title="Leave team" description="You can leave unless you are the last administrator."><Button variant="danger" onclick={() => leaveOpen = true}>Leave team</Button></Card></div></div>
+ {#if teamActionError}<Alert.Root variant="destructive" class="mb-5" role="alert"><Alert.Description>{teamActionError}</Alert.Description></Alert.Root>{/if}
+ <div class="grid gap-6 lg:grid-cols-[1fr_0.8fr]"><Card title="Members" description="Roles determine who can manage this team."><CardSurface variant="inset" class="divide-y divide-wg-border rounded-xl border border-wg-border bg-transparent shadow-none">{#each data.data.members as member (member.id)}<article class="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between"><div><p class="font-bold">{member.name}</p><p class="text-sm text-wg-text-muted">{member.email} · {member.role}</p></div>{#if data.data.can_manage}<div class="flex gap-2"><MutationForm action={`/api/teams/${data.data.id}/members/${member.id}`} method="PATCH" submitLabel={member.role === "admin" ? "Make member" : "Make admin"} onSuccess={reload}><Input name="role" type="hidden" value={member.role === "admin" ? "member" : "admin"} /></MutationForm><Button type="button" variant="danger" aria-label={`Remove ${member.name}`} onclick={() => removeTeamEntry(`/api/teams/${data.data.id}/members/${member.id}`, member.name)}>Remove</Button></div>{/if}</article>{/each}</CardSurface></Card>
+ <div class="grid gap-6">{#if data.data.can_manage}<Card title="Pending invitations" description="Invitation links remain valid for seven days.">{#if data.data.invitations.length === 0}<EmptyDescription class="text-sm text-wg-text-muted">No pending invitations.</EmptyDescription>{:else}<div class="grid gap-3">{#each data.data.invitations as invitation (invitation.id)}<CardSurface variant="inset" class="flex items-center justify-between gap-3 rounded-xl border border-wg-border bg-transparent p-3 shadow-none"><span class="text-sm">{invitation.email} · {invitation.role}</span><Button type="button" variant="danger" aria-label={`Revoke invitation for ${invitation.email}`} onclick={() => removeTeamEntry(`/api/teams/${data.data.id}/invitations/${invitation.id}`, `the invitation for ${invitation.email}`)}>Revoke</Button></CardSurface>{/each}</div>{/if}</Card>{/if}<Card title="Leave team" description="You can leave unless you are the last administrator."><Button variant="danger" onclick={() => leaveOpen = true}>Leave team</Button></Card></div></div>
 </main>
 <Dialog bind:open={scheduleEditorOpen} title={editingScheduleId ? "Edit on-call schedule" : "Create on-call schedule"} description="Set the rotation, handoff and team members for this schedule." size="wide">
  <form class="grid gap-5" onsubmit={saveSchedule} aria-busy={savingSchedule}>
-  <div class="grid gap-4 sm:grid-cols-2"><Field label="Schedule name" required><Input bind:value={scheduleName} required maxlength="120" /></Field><Field label="Timezone" hint="Use an IANA timezone such as Europe/Berlin." required><Input bind:value={scheduleTimezone} required placeholder="Europe/Berlin" /></Field></div>
+  <div class="grid gap-4 sm:grid-cols-2"><Field label="Schedule name" required><Input bind:value={scheduleName} required maxlength={120} /></Field><Field label="Timezone" hint="Use an IANA timezone such as Europe/Berlin." required><Input bind:value={scheduleTimezone} required placeholder="Europe/Berlin" /></Field></div>
   {#each scheduleLayers as layer, index (index)}
-    <section class="grid gap-4 rounded-xl border border-wg-border p-4" aria-label={text("Layer :number").replace(":number", String(index + 1))}>
-    <div class="flex items-center justify-between gap-3"><h3 class="font-bold">{text("Layer :number").replace(":number", String(index + 1))}</h3>{#if scheduleLayers.length > 1}<Button variant="quiet" type="button" onclick={() => scheduleLayers = scheduleLayers.filter((_, layerIndex) => layerIndex !== index)}>Remove layer</Button>{/if}</div>
-    <div class="grid gap-4 sm:grid-cols-2"><Field label="Layer name" required><Input value={layer.name} oninput={(event) => updateLayer(index, { name: event.currentTarget.value })} required maxlength="120" /></Field><Field label="Rotation" required><Select value={layer.rotation_type} onchange={(event) => updateLayer(index, { rotation_type: event.currentTarget.value as ScheduleLayerInput["rotation_type"] })}><option value="daily">Daily</option><option value="weekly">Weekly</option><option value="custom">Custom days</option></Select></Field></div>
-    {#if layer.rotation_type === "custom"}<Field label="Rotation length in days" required><Input type="number" min="1" max="365" value={layer.rotation_days ?? 7} oninput={(event) => updateLayer(index, { rotation_days: Number(event.currentTarget.value) })} required /></Field>{/if}
+    <fieldset class="grid gap-4 rounded-xl border border-wg-border p-4">
+    <legend class="text-sm font-bold">{text("Layer :number").replace(":number", String(index + 1))}</legend>
+    <div class="flex items-center justify-end gap-3">{#if scheduleLayers.length > 1}<Button variant="quiet" type="button" onclick={() => scheduleLayers = scheduleLayers.filter((_, layerIndex) => layerIndex !== index)}>Remove layer</Button>{/if}</div>
+    <div class="grid gap-4 sm:grid-cols-2"><Field label="Layer name" required><Input value={layer.name} oninput={(event) => updateLayer(index, { name: event.currentTarget.value })} required maxlength={120} /></Field><Field label="Rotation" required><Select value={layer.rotation_type} onchange={(event) => updateLayer(index, { rotation_type: event.currentTarget.value as ScheduleLayerInput["rotation_type"] })}><option value="daily">Daily</option><option value="weekly">Weekly</option><option value="custom">Custom days</option></Select></Field></div>
+    {#if layer.rotation_type === "custom"}<Field label="Rotation length in days" required><Input type="number" min={1} max={365} value={layer.rotation_days ?? 7} oninput={(event) => updateLayer(index, { rotation_days: Number(event.currentTarget.value) })} required /></Field>{/if}
     <div class="grid gap-4 sm:grid-cols-2"><Field label="Handoff time" required><Input type="time" value={layer.handoff_time} oninput={(event) => updateLayer(index, { handoff_time: event.currentTarget.value })} required /></Field><Field label="Rotation starts" required><Input type="date" value={layer.start_date} oninput={(event) => updateLayer(index, { start_date: event.currentTarget.value })} required /></Field></div>
     <Field label="Active weekdays" hint="Leave empty to cover every day."><Select options={daysOfWeek} multiple bind:value={layer.weekdays} placeholder="Every day" /></Field>
     <div class="grid gap-4 sm:grid-cols-2"><Field label="Daily window starts"><Input type="time" value={layer.starts_at} oninput={(event) => updateLayer(index, { starts_at: event.currentTarget.value })} /></Field><Field label="Daily window ends"><Input type="time" value={layer.ends_at} oninput={(event) => updateLayer(index, { ends_at: event.currentTarget.value })} /></Field></div>
     <Field label="Participants" hint="Participants rotate in the selected order." required><Select options={data.data.members.map((member) => ({ value: member.user_id, label: member.name }))} multiple searchable bind:value={layer.participants} placeholder="Select team members" searchPlaceholder="Search team members" noOptionsLabel="No team members available." noResultsLabel="No matching members found." /></Field>
-   </section>
+   </fieldset>
   {/each}
   <Button variant="secondary" type="button" onclick={() => scheduleLayers = [...scheduleLayers, { ...emptyLayer(), name: `Layer ${scheduleLayers.length + 1}` }]}>Add layer</Button>
   {#if scheduleError}<p class="text-sm text-wg-danger" role="alert">{scheduleError}</p>{/if}
@@ -412,15 +433,16 @@
 </Dialog>
 <Dialog bind:open={policyEditorOpen} title={editingPolicyId ? "Edit escalation policy" : "Create escalation policy"} description="Set the ordered targets, delays and repeat count." size="wide">
  <form class="grid gap-5" onsubmit={savePolicy} aria-busy={savingPolicy}>
-  <div class="grid gap-4 sm:grid-cols-2"><Field label="Policy name" required><Input bind:value={policyName} required maxlength="120" /></Field><Field label="Repeat count" hint="The steps run once, then repeat this many times." required><Input type="number" min="0" max="100" bind:value={policyRepeatCount} required /></Field></div>
+  <div class="grid gap-4 sm:grid-cols-2"><Field label="Policy name" required><Input bind:value={policyName} required maxlength={120} /></Field><Field label="Repeat count" hint="The steps run once, then repeat this many times." required><Input type="number" min={0} max={100} bind:value={policyRepeatCount} required /></Field></div>
   {#each policySteps as step, index (`policy-step-${index}`)}
-   <section class="grid gap-4 rounded-xl border border-wg-border p-4" aria-label={text("Step :number").replace(":number", String(index + 1))}>
-    <div class="flex items-center justify-between gap-3"><h3 class="font-bold">{text("Step :number").replace(":number", String(index + 1))}</h3>{#if policySteps.length > 1}<Button variant="quiet" type="button" onclick={() => policySteps = policySteps.filter((_, stepIndex) => stepIndex !== index)}>Remove step</Button>{/if}</div>
-    <div class="grid gap-4 sm:grid-cols-2"><Field label="Delay in minutes" required><Input type="number" min="0" max="10080" value={step.delay_minutes} oninput={(event) => updatePolicyStep(index, { delay_minutes: Number(event.currentTarget.value) })} required /></Field><Field label="Target type" required><Select value={step.target_type} onchange={(event) => updatePolicyStep(index, { target_type: event.currentTarget.value as EscalationStepInput["target_type"] })}><option value="on_call">On-call schedule</option><option value="user">Team member</option><option value="team_admins">Team administrators</option><option value="team_channel">Team channel</option></Select></Field></div>
+   <fieldset class="grid gap-4 rounded-xl border border-wg-border p-4">
+    <legend class="text-sm font-bold">{text("Step :number").replace(":number", String(index + 1))}</legend>
+    <div class="flex items-center justify-end gap-3">{#if policySteps.length > 1}<Button variant="quiet" type="button" onclick={() => policySteps = policySteps.filter((_, stepIndex) => stepIndex !== index)}>Remove step</Button>{/if}</div>
+    <div class="grid gap-4 sm:grid-cols-2"><Field label="Delay in minutes" required><Input type="number" min={0} max={10080} value={step.delay_minutes} oninput={(event) => updatePolicyStep(index, { delay_minutes: Number(event.currentTarget.value) })} required /></Field><Field label="Target type" required><Select value={step.target_type} onchange={(event) => updatePolicyStep(index, { target_type: event.currentTarget.value as EscalationStepInput["target_type"] })}><option value="on_call">On-call schedule</option><option value="user">Team member</option><option value="team_admins">Team administrators</option><option value="team_channel">Team channel</option></Select></Field></div>
     {#if step.target_type === "user"}<Field label="Team member" required><Select options={data.data.members.map((member) => ({ value: member.user_id, label: member.name }))} bind:value={step.target_user_id} placeholder="Select a team member" required /></Field>
     {:else if step.target_type === "on_call"}<Field label="On-call schedule" required><Select options={schedules.map((schedule) => ({ value: schedule.id, label: schedule.name }))} bind:value={step.target_schedule_id} placeholder="Select a schedule" required /></Field>
     {:else if step.target_type === "team_channel"}<Field label="Notification channel" required><Select options={channelOptions} bind:value={step.channel} required /></Field>{/if}
-   </section>
+   </fieldset>
   {/each}
   <Button variant="secondary" type="button" onclick={() => policySteps = [...policySteps, emptyEscalationStep()]}>Add step</Button>
   {#if policyError}<p class="text-sm text-wg-danger" role="alert">{policyError}</p>{/if}

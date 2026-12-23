@@ -64,6 +64,7 @@
     let searchInput = $state<HTMLInputElement | null>(null);
     const uid = $props.id();
     const fieldContext = useFieldContext();
+    const controlId = $derived(id ?? fieldContext?.id);
     const describedBy = $derived([attributes["aria-describedby"], fieldContext?.describedBy].filter(Boolean).join(" ") || undefined);
 
     const selectedValues = $derived(Array.isArray(value) ? value : value === "" ? [] : [value]);
@@ -115,7 +116,7 @@
             {/if}
         {/if}
         <Popover.Root bind:open onOpenChange={(nextOpen) => { if (!nextOpen) query = ""; }}>
-            <Popover.Trigger variant="control" id={id ?? undefined} title={title ?? undefined} {disabled} aria-label={attributes["aria-label"]} aria-labelledby={attributes["aria-labelledby"]} aria-describedby={describedBy} aria-invalid={fieldContext?.invalid ? "true" : attributes["aria-invalid"]}
+            <Popover.Trigger variant="control" id={controlId} title={title ?? undefined} {disabled} aria-label={attributes["aria-label"]} aria-labelledby={attributes["aria-labelledby"]} aria-describedby={describedBy} aria-invalid={fieldContext?.invalid ? "true" : attributes["aria-invalid"]}
                 class={`flex w-full items-center gap-2 pr-16 text-left outline-none ${controlClass}`}
                 onkeydown={(event) => {
                     if (!open && (event.key === "ArrowDown" || event.key === "ArrowUp")) {
@@ -184,7 +185,7 @@
         {/if}
     </div>
 {:else}
-    <NativeSelect {...attributes} {id} {name} {form} {title} {disabled} {required} {multiple} {density} bind:value class={className} wrapperClass={widthClass}>
+    <NativeSelect {...attributes} id={controlId} aria-describedby={describedBy} aria-invalid={fieldContext?.invalid ? "true" : attributes["aria-invalid"]} {name} {form} {title} {disabled} {required} {multiple} {density} bind:value class={className} wrapperClass={widthClass}>
         {@render children?.()}
     </NativeSelect>
 {/if}

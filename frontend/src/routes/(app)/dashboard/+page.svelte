@@ -184,13 +184,13 @@
     }
 </script>
 
-    {#snippet attentionCard()}
+    {#snippet attentionCard(dashboardData: DashboardResponse["data"])}
             <Card title="Needs attention" titleId="attention-heading" description="Websites with an issue, or notification delivery problems.">
-                {#if dashboard.attention.length === 0}
+                {#if dashboardData.attention.length === 0}
                     <Empty.Description class="m-0 text-sm text-wg-text-muted">No websites need attention.</Empty.Description>
                 {:else}
                     <ul class="m-0 grid list-none gap-3 p-0">
-                        {#each dashboard.attention as item}
+                        {#each dashboardData.attention as item}
                             <li>
                                 <Surface variant="inset" class={`rounded-xl border bg-transparent p-3 shadow-none ${attentionBorderClass(item.type)}`}>
                                     {#if item.monitoring_id}
@@ -222,8 +222,8 @@
 <main class="mx-auto w-[min(76rem,calc(100%_-_2rem))] py-6 sm:py-10">
     <header class="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-            <p class="m-0 text-sm font-medium text-wg-text-muted">Your monitoring overview</p>
-            <h1 class="mt-2 text-[clamp(2rem,6vw,3rem)] leading-[1.1] font-semibold">{translate("Welcome back,", data.locale, data.messages)} {data.session.user.name}</h1>
+            <p class="m-0 text-sm font-medium text-wg-text-muted">WebGuard</p>
+            <h1 class="mt-2 text-[clamp(2rem,6vw,3rem)] leading-[1.1] font-semibold">Monitoring overview</h1>
             <p class="mt-3 max-w-2xl leading-6 text-wg-text-muted">Check which websites are working, which need attention, and when they were last checked.</p>
         </div>
         {#if dashboard?.capabilities.can_create_monitoring && dashboard.summary.total > 0 && !onboardingVisible}
@@ -272,11 +272,11 @@
             </EmptyState>
         {/if}
     {:else}
-        {#if dashboard.attention.length > 0}<div class="mb-6">{@render attentionCard()}</div>{/if}
+        {#if dashboard.attention.length > 0}<div class="mb-6">{@render attentionCard(dashboard)}</div>{/if}
 
         <Card title="Website health" titleId="health-heading" description={healthMessage()}>
             {#snippet actions()}<StatusBadge tone={healthTone()} label={healthBadgeLabel()} />{/snippet}
-            <p class="mb-4 mt-0 text-sm font-semibold text-wg-text-muted"><span class="font-bold tabular-nums text-wg-text">{formatNumber(dashboard.summary.total)}</span> <span>websites</span></p>
+            <p class="mb-4 mt-0 text-sm font-semibold text-wg-text-muted" aria-live="polite"><span class="font-bold tabular-nums text-wg-text">{formatNumber(dashboard.summary.total)}</span> <span>websites</span></p>
             <dl class="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
                 {#each [["healthy", "Working"], ["down", "Down"], ["unknown", "Needs a check"], ["paused", "Paused"], ["maintenance", "Maintenance"]] as [key, label]}
                     <Surface variant="inset" class={`rounded-xl border-0 bg-wg-surface-muted p-3 shadow-none ${key === "down" && dashboard.summary.down > 0 ? "ring-1 ring-wg-status-down-foreground/30" : key === "unknown" && dashboard.summary.unknown > 0 ? "ring-1 ring-wg-status-degraded-foreground/30" : ""}`}>
@@ -287,7 +287,7 @@
             </dl>
         </Card>
 
-        {#if dashboard.attention.length === 0}<div class="mt-6">{@render attentionCard()}</div>{/if}
+        {#if dashboard.attention.length === 0}<div class="mt-6">{@render attentionCard(dashboard)}</div>{/if}
 
         <div class="mt-6">
             <Card title={translate("Quick actions", data.locale, data.messages)} titleId="quick-actions-heading">
@@ -303,15 +303,18 @@
 
         <div class="mt-6">
             <Card title="Your websites" titleId="services-heading" description="Current status and last check for each website.">
-                <Field class="mb-4 sm:max-w-sm">
-                    <FieldLabel for="dashboard-website-search" class="sr-only">Search websites</FieldLabel>
-                    <Input id="dashboard-website-search" bind:value={serviceQuery} type="search" placeholder="Search by name or address" />
-                </Field>
-                <div class="flex flex-wrap gap-2" role="group" aria-label="Website filters">
+                <div class="mb-4 grid gap-3 lg:grid-cols-[minmax(14rem,1fr)_auto] lg:items-end">
+                    <Field class="min-w-0">
+                        <FieldLabel for="dashboard-website-search">Search websites</FieldLabel>
+                        <Input id="dashboard-website-search" bind:value={serviceQuery} type="search" placeholder="Search by name or address" />
+                    </Field>
+                    <div class="flex flex-wrap gap-2" role="group" aria-label="Website status filters">
                     {#each [["all", "All"], ["attention", "Needs attention"], ["maintenance", "Maintenance"], ["paused", "Paused"]] as [filter, label]}
-                        <Button class={`min-h-9 rounded-full px-3 py-1.5 text-xs ${activeFilter === filter ? "" : "border-wg-border bg-wg-surface text-wg-text hover:bg-wg-surface-muted"}`} variant={activeFilter === filter ? "primary" : "secondary"} aria-pressed={activeFilter === filter} type="button" onclick={() => (activeFilter = filter as typeof activeFilter)}>{label}</Button>
+                        <Button class={`min-h-11 rounded-full px-4 py-2 text-sm ${activeFilter === filter ? "" : "border-wg-border bg-wg-surface text-wg-text hover:bg-wg-surface-muted"}`} variant={activeFilter === filter ? "primary" : "secondary"} aria-pressed={activeFilter === filter} type="button" onclick={() => (activeFilter = filter as typeof activeFilter)}>{label}</Button>
                     {/each}
+                    </div>
                 </div>
+                <p class="sr-only" role="status" aria-live="polite">{formatNumber(services.length)} websites shown</p>
                 {#if services.length === 0}
                     <Empty.Root class="mt-5 items-start border-0 p-0 text-left [text-wrap:wrap]"><Empty.Description class="text-sm text-wg-text-muted">No websites match your search or filters.</Empty.Description></Empty.Root>
                 {:else}

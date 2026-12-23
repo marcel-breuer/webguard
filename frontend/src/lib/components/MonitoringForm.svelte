@@ -1,4 +1,5 @@
 <script lang="ts">
+    import ChevronDownIcon from "@lucide/svelte/icons/chevron-down";
     import { page } from "$app/state";
     import { Separator } from "#lib/components/ui/separator/index.ts";
     import { Button as LinkButton } from "#lib/components/ui/button/index.ts";
@@ -327,7 +328,7 @@
         </section>
         <Collapsible.Root class="group" bind:open={advancedOpen}>
             <Separator class="bg-wg-border" />
-            <Collapsible.Trigger class="flex w-full min-h-12 cursor-pointer items-center justify-between gap-4 py-4 text-base font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wg-focus"><span>Advanced options</span><span class="text-base text-wg-text-muted transition group-data-[state=open]:rotate-180" aria-hidden="true">⌄</span></Collapsible.Trigger>
+            <Collapsible.Trigger class="flex w-full min-h-12 cursor-pointer items-center justify-between gap-4 py-4 text-base font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wg-focus"><span>Advanced options</span><ChevronDownIcon class="size-4 shrink-0 text-wg-text-muted transition-transform group-data-[state=open]:rotate-180" aria-hidden="true" /></Collapsible.Trigger>
             <Collapsible.Content forceMount class="data-[state=closed]:hidden">
                 <div class="grid gap-5 pb-6">
                     <section class="grid gap-4">
@@ -361,19 +362,19 @@
         </section>
 
         <Collapsible.Root class="group border-b border-wg-border">
-            <Collapsible.Trigger class="flex w-full cursor-pointer items-center justify-between gap-4 py-5 text-xl font-bold"><span>Ownership and groups</span><span class="text-base text-wg-text-muted transition group-data-[state=open]:rotate-180" aria-hidden="true">⌄</span></Collapsible.Trigger>
+            <Collapsible.Trigger class="flex min-h-12 w-full cursor-pointer items-center justify-between gap-4 py-3 text-xl font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wg-focus"><span>Ownership and groups</span><ChevronDownIcon class="size-4 shrink-0 text-wg-text-muted transition-transform group-data-[state=open]:rotate-180" aria-hidden="true" /></Collapsible.Trigger>
             <Collapsible.Content forceMount class="data-[state=closed]:hidden">
                 <div class="grid gap-4 pb-6">{@render ownershipFields()}</div>
             </Collapsible.Content>
         </Collapsible.Root>
         <Collapsible.Root class="group border-b border-wg-border">
-            <Collapsible.Trigger class="flex w-full cursor-pointer items-center justify-between gap-4 py-5 text-xl font-bold"><span>Check configuration</span><span class="text-base text-wg-text-muted transition group-data-[state=open]:rotate-180" aria-hidden="true">⌄</span></Collapsible.Trigger>
+            <Collapsible.Trigger class="flex min-h-12 w-full cursor-pointer items-center justify-between gap-4 py-3 text-xl font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wg-focus"><span>Check configuration</span><ChevronDownIcon class="size-4 shrink-0 text-wg-text-muted transition-transform group-data-[state=open]:rotate-180" aria-hidden="true" /></Collapsible.Trigger>
             <Collapsible.Content forceMount class="data-[state=closed]:hidden">
                 <div class="grid gap-4 pb-6">{@render checkFields()}</div>
             </Collapsible.Content>
         </Collapsible.Root>
         <Collapsible.Root class="group border-b border-wg-border">
-            <Collapsible.Trigger class="flex w-full cursor-pointer items-center justify-between gap-4 py-5 text-xl font-bold"><span>Public display</span><span class="text-base text-wg-text-muted transition group-data-[state=open]:rotate-180" aria-hidden="true">⌄</span></Collapsible.Trigger>
+            <Collapsible.Trigger class="flex min-h-12 w-full cursor-pointer items-center justify-between gap-4 py-3 text-xl font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wg-focus"><span>Public display</span><ChevronDownIcon class="size-4 shrink-0 text-wg-text-muted transition-transform group-data-[state=open]:rotate-180" aria-hidden="true" /></Collapsible.Trigger>
             <Collapsible.Content forceMount class="data-[state=closed]:hidden">
                 <div class="grid gap-4 pb-6">
                     {@render publicStatusField()}
@@ -382,13 +383,13 @@
             </Collapsible.Content>
         </Collapsible.Root>
         <Collapsible.Root class="group border-b border-wg-border">
-            <Collapsible.Trigger class="flex w-full cursor-pointer items-center justify-between gap-4 py-5 text-xl font-bold"><span>Notifications</span><span class="text-base text-wg-text-muted transition group-data-[state=open]:rotate-180" aria-hidden="true">⌄</span></Collapsible.Trigger>
+            <Collapsible.Trigger class="flex min-h-12 w-full cursor-pointer items-center justify-between gap-4 py-3 text-xl font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wg-focus"><span>Notifications</span><ChevronDownIcon class="size-4 shrink-0 text-wg-text-muted transition-transform group-data-[state=open]:rotate-180" aria-hidden="true" /></Collapsible.Trigger>
             <Collapsible.Content forceMount class="data-[state=closed]:hidden">
                 <div class="grid gap-4 pb-6">{@render notificationFields()}</div>
             </Collapsible.Content>
         </Collapsible.Root>
         <Collapsible.Root class="group border-b border-wg-border">
-            <Collapsible.Trigger class="flex w-full cursor-pointer items-center justify-between gap-4 py-5 text-xl font-bold"><span>Operations</span><span class="text-base text-wg-text-muted transition group-data-[state=open]:rotate-180" aria-hidden="true">⌄</span></Collapsible.Trigger>
+            <Collapsible.Trigger class="flex min-h-12 w-full cursor-pointer items-center justify-between gap-4 py-3 text-xl font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wg-focus"><span>Operations</span><ChevronDownIcon class="size-4 shrink-0 text-wg-text-muted transition-transform group-data-[state=open]:rotate-180" aria-hidden="true" /></Collapsible.Trigger>
             <Collapsible.Content forceMount class="data-[state=closed]:hidden">
                 <div class="pb-6 text-sm leading-6 text-wg-text-muted">Operational actions such as pausing or deleting this monitoring remain available from the monitoring details.</div>
             </Collapsible.Content>

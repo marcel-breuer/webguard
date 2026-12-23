@@ -5,6 +5,7 @@
     import { applyAppearanceTheme, storedAppearanceTheme } from "#lib/appearance.ts";
     import { FirstPartyApiError, requestFirstPartyApi } from "#lib/api/client.ts";
     import NavIcon, { type NavIconName } from "#lib/components/NavIcon.svelte";
+    import ChevronDownIcon from "@lucide/svelte/icons/chevron-down";
     import type { AppearanceTheme } from "#lib/api/models.ts";
 
     interface Props {
@@ -73,8 +74,8 @@
 </script>
 
 <DropdownMenu.Root bind:open onOpenChange={handleOpenChange}>
-    <DropdownMenu.Trigger class={`wg-glass-control grid size-11 place-items-center border focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wg-focus ${variant === "surface" ? "border-wg-border text-wg-text" : "border-wg-border text-wg-text-muted hover:text-wg-text"}`} aria-label="Appearance" title="Appearance">
-        <NavIcon name="sun" />
+    <DropdownMenu.Trigger class={`wg-glass-control flex size-11 cursor-pointer items-center justify-center gap-0.5 border focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wg-focus ${variant === "surface" ? "border-wg-border text-wg-text" : "border-wg-border text-wg-text-muted hover:text-wg-text"}`} aria-label="Appearance" title="Appearance">
+        <NavIcon name="sun" /><ChevronDownIcon class="size-3" aria-hidden="true" />
     </DropdownMenu.Trigger>
     <DropdownMenu.Content variant="glass" preventScroll={false} portalProps={{ disabled: true }} align={menuAlign === "right" ? "end" : "start"} side={menuPlacement === "below" ? "bottom" : "top"} sideOffset={8} class="w-48 gap-2 p-2" aria-label="Appearance" aria-busy={saving}>
         <DropdownMenu.Label class="px-1 text-sm font-bold text-wg-text">Appearance</DropdownMenu.Label>

@@ -14,7 +14,7 @@
 	bind:this={ref}
 	data-slot="field-group"
 	class={cn(
-		"gap-5 data-[slot=checkbox-group]:gap-3 *:data-[slot=field-group]:gap-4 group/field-group @container/field-group flex w-full flex-col",
+		"group/field-group @container/field-group flex w-full flex-col gap-(--wg-space-4) data-[slot=checkbox-group]:gap-(--wg-space-3) *:data-[slot=field-group]:gap-(--wg-space-4)",
 		className
 	)}
 	{...restProps}

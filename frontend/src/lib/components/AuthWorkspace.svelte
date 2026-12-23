@@ -11,6 +11,9 @@
     import Field from "#lib/components/Field.svelte";
     import GuestAuthLayout from "#lib/components/GuestAuthLayout.svelte";
     import Input from "#lib/components/Input.svelte";
+    import { tick } from "svelte";
+    import EyeIcon from "@lucide/svelte/icons/eye";
+    import EyeOffIcon from "@lucide/svelte/icons/eye-off";
 
     type AuthMode = "login" | "register" | "demo";
 
@@ -48,6 +51,9 @@
     let errors = $state<Record<string, string[]>>({});
     let captchaNonce = $state(Date.now());
     let initialized = $state(false);
+    let passwordVisible = $state(false);
+    let confirmationVisible = $state(false);
+    let errorSummary = $state<HTMLElement | null>(null);
 
     const captchaUrl = $derived(`${options.captcha_url}?${captchaNonce}`);
 
@@ -117,8 +123,12 @@
             if (exception instanceof FirstPartyApiError) {
                 errors = exception.errors;
                 message = exception.message;
+                await tick();
+                errorSummary?.focus();
             } else {
                 message = "The request could not be completed. Please try again.";
+                await tick();
+                errorSummary?.focus();
             }
         } finally {
             submitting = false;
@@ -138,23 +148,42 @@
     </Surface>
 
     {#if message}
-        <Alert.Root class="mb-5" variant={Object.keys(errors).length > 0 ? "destructive" : "default"} role={Object.keys(errors).length > 0 ? "alert" : "status"}>
+        <Alert.Root bind:ref={errorSummary} class="mb-5" variant={Object.keys(errors).length > 0 ? "destructive" : "default"} role={Object.keys(errors).length > 0 ? "alert" : "status"} tabindex={-1} aria-live={Object.keys(errors).length > 0 ? "assertive" : "polite"}>
             <Alert.Description>{message}</Alert.Description>
+            {#if Object.keys(errors).length > 0}
+                <ul class="mt-2 list-inside list-disc">
+                    {#each Object.entries(errors) as [field, fieldErrors] (field)}
+                        <li><a class="underline underline-offset-2" href={`#${field}`} onclick={(event) => { const target = document.querySelector<HTMLElement>(`[name="${CSS.escape(field)}"]`); if (target) { event.preventDefault(); target.focus(); } }}>{fieldErrors[0]}</a></li>
+                    {/each}
+                </ul>
+            {/if}
         </Alert.Root>
     {/if}
 
     <form onsubmit={submit} novalidate>
         <FieldGroup class="grid gap-4">
             {#if mode === "register"}
-                <Field label="Name" required error={errorFor("name")}><Input name="name" autocomplete="name" required /></Field>
+                <Field label="Name" required error={errorFor("name")}><Input id="name" name="name" autocomplete="name" required /></Field>
             {/if}
-            <Field label="Email" required error={errorFor("email")}><Input name="email" type="email" autocomplete={mode === "register" ? "username" : "email"} bind:value={email} required /></Field>
-            <Field label="Password" required error={errorFor("password")}><Input name="password" type="password" autocomplete={mode === "register" ? "new-password" : "current-password"} bind:value={password} required /></Field>
+            <Field label="Email" required error={errorFor("email")}><Input id="email" name="email" type="email" autocomplete={mode === "register" ? "username" : "email"} bind:value={email} required /></Field>
+            <div class="grid gap-1">
+                <Field label="Password" required error={errorFor("password")}><Input id="password" name="password" type={passwordVisible ? "text" : "password"} autocomplete={mode === "register" ? "new-password" : "current-password"} bind:value={password} required /></Field>
+                <Button type="button" variant="quiet" class="min-h-10 justify-start self-start px-2" aria-label={passwordVisible ? "Hide password" : "Show password"} aria-pressed={passwordVisible} onclick={() => (passwordVisible = !passwordVisible)}>
+                    {#if passwordVisible}<EyeOffIcon class="size-4" aria-hidden="true" />{:else}<EyeIcon class="size-4" aria-hidden="true" />{/if}
+                    {passwordVisible ? "Hide password" : "Show password"}
+                </Button>
+            </div>
             {#if mode === "login" || mode === "demo"}
                 <Label class="flex items-center gap-2 text-sm text-wg-text-muted"><Checkbox name="remember" value="1" /> Keep me signed in</Label>
                 <a class="text-sm font-bold text-wg-link no-underline hover:underline" href="/forgot-password">Forgot your password?</a>
             {:else}
-                <Field label="Confirm password" required error={errorFor("password_confirmation")}><Input name="password_confirmation" type="password" autocomplete="new-password" required /></Field>
+                <div class="grid gap-1">
+                    <Field label="Confirm password" required error={errorFor("password_confirmation")}><Input id="password_confirmation" name="password_confirmation" type={confirmationVisible ? "text" : "password"} autocomplete="new-password" required /></Field>
+                    <Button type="button" variant="quiet" class="min-h-10 justify-start self-start px-2" aria-label={confirmationVisible ? "Hide password" : "Show password"} aria-pressed={confirmationVisible} onclick={() => (confirmationVisible = !confirmationVisible)}>
+                        {#if confirmationVisible}<EyeOffIcon class="size-4" aria-hidden="true" />{:else}<EyeIcon class="size-4" aria-hidden="true" />{/if}
+                        {confirmationVisible ? "Hide password" : "Show password"}
+                    </Button>
+                </div>
                 <Label class="flex items-start gap-3 text-sm leading-6 text-wg-text-muted"><Checkbox class="mt-1" name="terms" value="1" required /><span>I agree to the <a class="font-bold text-wg-link" href={options.terms_url} target="_blank" rel="noopener">terms of use</a> and <a class="font-bold text-wg-link" href={options.privacy_url} target="_blank" rel="noopener">privacy policy</a>.</span></Label>
                 <Field label="Security check" required error={errorFor("captcha")}><div class="flex flex-col gap-3 sm:flex-row sm:items-center"><img class="h-14 w-[220px] rounded-lg border border-wg-border object-cover" src={captchaUrl} alt="Security check" /><Button type="button" variant="secondary" onclick={() => (captchaNonce = Date.now())}>Reload</Button></div><Input name="captcha" autocomplete="off" inputmode="text" required /></Field>
             {/if}
