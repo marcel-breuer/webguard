@@ -159,13 +159,13 @@
                             {#if hook.last_delivered_at}{t("Last delivery")}: {formatDateTime(hook.last_delivered_at, "")}{#if hook.last_status_code} ({hook.last_status_code}){/if}{:else}{t("No deliveries yet.")}{/if}
                         </p>
                         <div class="flex flex-wrap gap-2">
-                            <Button type="button" variant="secondary" loading={busyId === hook.id} aria-label={`${hook.enabled ? t("Disable") : t("Enable")} ${hook.url_host}`} onclick={() => setEnabled(hook, !hook.enabled)}>{hook.enabled ? t("Disable") : t("Enable")}</Button>
-                            <Button type="button" variant="secondary" loading={busyId === hook.id} disabled={!isPublic || !hook.enabled} aria-label={`${t("Send test event")} ${hook.url_host}`} onclick={() => sendTest(hook)}>{t("Send test event")}</Button>
+                            <Button class="min-h-10" type="button" variant="secondary" loading={busyId === hook.id} aria-label={`${hook.enabled ? t("Disable") : t("Enable")} ${hook.url_host}`} onclick={() => setEnabled(hook, !hook.enabled)}>{hook.enabled ? t("Disable") : t("Enable")}</Button>
+                            <Button class="min-h-10" type="button" variant="secondary" loading={busyId === hook.id} disabled={!isPublic || !hook.enabled} aria-label={`${t("Send test event")} ${hook.url_host}`} onclick={() => sendTest(hook)}>{t("Send test event")}</Button>
                             {#if confirmDeleteId === hook.id}
-                                <Button type="button" variant="danger" loading={busyId === hook.id} aria-label={`${t("Confirm delete")} ${hook.url_host}`} onclick={() => remove(hook)}>{t("Confirm delete")}</Button>
-                                <Button type="button" variant="quiet" onclick={() => (confirmDeleteId = null)}>{t("Cancel")}</Button>
+                                <Button class="min-h-10" type="button" variant="danger" loading={busyId === hook.id} aria-label={`${t("Confirm delete")} ${hook.url_host}`} onclick={() => remove(hook)}>{t("Confirm delete")}</Button>
+                                <Button class="min-h-10" type="button" variant="quiet" onclick={() => (confirmDeleteId = null)}>{t("Cancel")}</Button>
                             {:else}
-                                <Button type="button" variant="danger" aria-label={`${t("Delete")} ${hook.url_host}`} onclick={() => (confirmDeleteId = hook.id)}>{t("Delete")}</Button>
+                                <Button class="min-h-10" type="button" variant="danger" aria-label={`${t("Delete")} ${hook.url_host}`} onclick={() => (confirmDeleteId = hook.id)}>{t("Delete")}</Button>
                             {/if}
                         </div>
                     </li>
@@ -173,7 +173,7 @@
             </ul>
         {/if}
         <div>
-            <Button type="button" variant="secondary" disabled={webhooks.length >= MAX_WEBHOOKS} onclick={openCreate}>{t("Add webhook")}</Button>
+            <Button class="min-h-10" type="button" variant="secondary" disabled={webhooks.length >= MAX_WEBHOOKS} onclick={openCreate}>{t("Add webhook")}</Button>
             {#if webhooks.length >= MAX_WEBHOOKS}<span class="ml-3 text-sm text-wg-text-muted">{t("A status page may have at most five webhooks.")}</span>{/if}
         </div>
     {/if}
@@ -189,11 +189,11 @@
         <fieldset class="m-0 grid gap-2 border-0 p-0">
             <legend class="mb-1 text-sm font-medium">{t("Events")}</legend>
             {#each EVENTS as eventName (eventName)}
-                <Label class="flex items-center gap-3 text-sm"><Checkbox bind:group={selectedEvents} value={eventName} />{eventName}</Label>
+                <Label class="flex min-h-10 items-center gap-3 text-sm"><Checkbox bind:group={selectedEvents} value={eventName} />{eventName}</Label>
             {/each}
             {#if errors.events?.[0]}<p class="m-0 text-sm text-wg-danger" role="alert">{errors.events[0]}</p>{/if}
         </fieldset>
-        <Button type="submit" loading={creating} disabled={selectedEvents.length === 0}>{t("Add webhook")}</Button>
+        <Button class="min-h-10" type="submit" loading={creating} disabled={selectedEvents.length === 0}>{t("Add webhook")}</Button>
     </form>
 </Dialog>
 

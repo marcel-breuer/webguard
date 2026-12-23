@@ -60,7 +60,7 @@
     }
 </script>
 
-<div class="grid gap-4">
+<div class="grid gap-4" aria-busy={busy}>
     {#if uploaded && logoUrl}
         <img src={logoUrl} alt={logoAlt ?? ""} class="max-h-16 w-auto max-w-48 rounded-md border border-wg-border bg-wg-surface-muted object-contain p-2" />
     {/if}
