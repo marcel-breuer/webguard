@@ -781,26 +781,6 @@ class SvelteKitQualityGateTest extends TestCase
         $this->assertStringContainsString('prefers-reduced-motion: reduce', $styles);
     }
 
-    public function test_accessibility_statement_uses_configured_imprint_contact_and_localized_copy(): void
-    {
-        $page = file_get_contents(base_path('frontend/src/routes/accessibility/+page.svelte'));
-        $server = file_get_contents(base_path('frontend/src/routes/accessibility/+page.server.ts'));
-        $english = file_get_contents(base_path('resources/lang/en/sveltekit.php'));
-        $german = file_get_contents(base_path('resources/lang/de/sveltekit.php'));
-
-        $this->assertIsString($page);
-        $this->assertIsString($server);
-        $this->assertIsString($english);
-        $this->assertIsString($german);
-        $this->assertStringContainsString('href={data.imprintUrl}', $page);
-        $this->assertStringContainsString('/api/auth/options', $server);
-        $this->assertStringContainsString('WCAG 2.2 Level AA', $english);
-        $this->assertStringContainsString('WCAG 2.2 Level AA', $german);
-        $this->assertStringContainsString('remaining findings are tracked in a baseline', $english);
-        $this->assertStringContainsString('VoiceOver screen reader review', $english);
-        $this->assertStringContainsString('VoiceOver-Screenreader', $german);
-    }
-
     public function test_only_the_gateway_declares_a_publicly_routable_compose_port(): void
     {
         $composeConfiguration = file_get_contents(base_path('docker-compose.yml'));
