@@ -206,7 +206,6 @@
 
     <Sidebar.Footer class="relative grid gap-3 p-3">
         <Separator class="absolute inset-x-0 top-0 bg-wg-border" />
-        <a class="text-xs font-semibold text-wg-text-muted underline underline-offset-4 hover:text-wg-text" href="/accessibility">Accessibility statement</a>
         <div class="flex flex-wrap items-center gap-2">
             <AppearanceSelector initialTheme={session.user.theme} bind:open={appearanceOpen} onOpen={() => (localeOpen = false)} />
             <LocaleSelector initialLocale={session.user.locale} bind:open={localeOpen} onOpen={() => (appearanceOpen = false)} />
