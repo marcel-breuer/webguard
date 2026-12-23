@@ -265,12 +265,12 @@
                 <FormField class="min-w-0"><FieldLabel for="tag-filter">Tag</FieldLabel><Select id="tag-filter" name="tag" value={data.filters.tag} onchange={(event) => event.currentTarget.form?.requestSubmit()}><option value="">All tags</option>{#each tags as tag}<option value={tag.id}>{tag.name}</option>{/each}</Select></FormField>
                 <input name="lifecycle_status" type="hidden" value={data.filters.lifecycleStatus} />
             </form>
-            <fieldset class="grid gap-1"><legend class="text-sm font-medium">{text("Density")}</legend><div class="flex gap-2" role="group" aria-label={text("Density")}>{#each ["comfortable", "compact"] as const as option (option)}<Button class="min-h-10" type="button" variant={density === option ? "primary" : "secondary"} aria-pressed={density === option} onclick={() => setDensity(option)}>{option === "compact" ? text("Compact") : text("Comfortable")}</Button>{/each}</div></fieldset>
+            <div class="grid gap-2"><span class="text-sm font-medium" aria-hidden="true">{text("Density")}</span><div class="flex gap-2" role="group" aria-label={text("Density")}>{#each ["comfortable", "compact"] as const as option (option)}<Button class="min-h-10" type="button" variant={density === option ? "primary" : "secondary"} aria-pressed={density === option} onclick={() => setDensity(option)}>{option === "compact" ? text("Compact") : text("Comfortable")}</Button>{/each}</div></div>
         </div>
-        <fieldset class="min-w-0 rounded-lg border border-wg-border p-3 sm:p-4">
-            <legend class="px-1 text-sm font-semibold">{text("Saved views")}</legend>
+        <fieldset class="min-w-0">
+            <legend class="mb-2 text-sm font-semibold">{text("Saved views")}</legend>
             <div class="flex flex-col gap-2 sm:flex-row sm:items-end">
-                <label class="grid min-w-0 flex-1 gap-1 text-sm"><span>{text("View name")}</span><Input bind:value={savedViewName} maxlength={64} /></label><Button class="min-h-10 w-full sm:w-auto" type="button" onclick={saveView} disabled={!savedViewName.trim()}>{text("Save view")}</Button>
+                <label class="grid min-w-0 gap-1 text-sm sm:w-72"><span>{text("View name")}</span><Input bind:value={savedViewName} maxlength={64} /></label><Button class="min-h-10 w-full sm:w-auto" type="button" onclick={saveView} disabled={!savedViewName.trim()}>{text("Save view")}</Button>
             </div>
             {#if savedViewNotice}<p class="mt-2 text-sm" role="status" aria-live="polite">{savedViewNotice}</p>{/if}
             {#if savedViews.length}<ul class="mt-3 flex flex-wrap gap-2">{#each savedViews as view (view.id)}<li class="flex flex-wrap items-center gap-1 rounded-lg border border-wg-border px-2 py-1"><span class="px-1 text-sm">{view.name}</span><Button class="min-h-9" type="button" variant="quiet" onclick={() => applyView(view)}>{text("Apply")}</Button><Button class="min-h-9" type="button" variant="quiet" onclick={() => deleteView(view)} aria-label={`${text("Delete")} ${view.name}`}>{text("Delete")}</Button></li>{/each}</ul>{/if}

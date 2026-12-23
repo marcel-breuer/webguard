@@ -221,9 +221,10 @@
         <DropdownMenu.Root>
             <DropdownMenu.Trigger>
                 {#snippet child({ props })}
-                    <Sidebar.MenuButton {...props} class={`min-h-11 cursor-pointer text-wg-text ${compact ? "justify-center px-0" : "gap-3 px-1"}`} aria-label={`Account menu for ${session.user.name}`} title="Account menu">
+                    <Sidebar.MenuButton {...props} class={`min-h-11 cursor-pointer text-wg-text ${compact ? "justify-center px-0" : "gap-3 px-1"}`} title="Account menu">
                         <Avatar.Root class="size-8 shrink-0" aria-hidden="true"><Avatar.Fallback class="bg-wg-surface-muted text-wg-text">{session.user.name.slice(0, 1).toUpperCase()}</Avatar.Fallback></Avatar.Root>
                         <span class={compact ? "sr-only" : ""}>{session.user.name}</span>
+                        {#if !compact}<ChevronDownIcon class="ml-auto size-4 shrink-0" aria-hidden="true" />{/if}
                     </Sidebar.MenuButton>
                 {/snippet}
             </DropdownMenu.Trigger>
@@ -244,7 +245,7 @@
 {#snippet NavSection(label: string, items: NavigationItem[])}
     <Sidebar.Group class="mt-5 p-0" aria-label={label}>
         <button type="button" class={`flex min-h-10 w-full cursor-pointer items-center rounded-lg px-3 text-left text-xs font-medium text-wg-text-muted hover:bg-wg-surface-muted hover:text-wg-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wg-focus ${compact ? "justify-center px-0" : "justify-between"}`} aria-expanded={expandedSections[label]} aria-controls={navigationSectionId(label)} onclick={() => (expandedSections[label] = !expandedSections[label])}>
-            <span class={compact ? "sr-only" : ""}>{label}</span>
+            <span class={compact ? "sr-only" : "text-xs"}>{label}</span>
             <ChevronDownIcon class={`size-4 transition-transform duration-150 motion-reduce:transition-none ${expandedSections[label] ? "rotate-0" : "-rotate-90"}`} aria-hidden="true" />
         </button>
         <Sidebar.Menu id={navigationSectionId(label)} class={expandedSections[label] ? "gap-0" : "hidden gap-0"}>

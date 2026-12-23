@@ -386,47 +386,8 @@ label[for],
     min-inline-size: 1.5rem;
 }
 
-/* Shared disclosure affordance for triggers whose contents do not already include an icon. */
-:is([data-slot="popover-trigger"]:not(:has([data-slot="select-chevron"])), [data-slot="collapsible-trigger"], [data-slot="dropdown-menu-trigger"], [data-slot="accordion-trigger"])::after {
-    display: inline-block;
-    flex: 0 0 auto;
-    width: 0.45rem;
-    height: 0.45rem;
-    margin-inline-start: var(--wg-space-2);
-    border-inline-end: 1.5px solid currentColor;
-    border-block-end: 1.5px solid currentColor;
-    content: "";
-    transform: translateY(-0.1rem) rotate(45deg);
-    transition: transform 160ms ease-out;
-}
-
 [data-slot="native-select"]:open + [data-slot="native-select-icon"] {
     transform: translateY(-50%) rotate(180deg);
-}
-
-:is([data-slot="popover-trigger"], [data-slot="collapsible-trigger"], [data-slot="dropdown-menu-trigger"], [data-slot="accordion-trigger"])[aria-expanded="true"]::after,
-:is([data-slot="popover-trigger"], [data-slot="collapsible-trigger"], [data-slot="dropdown-menu-trigger"], [data-slot="accordion-trigger"])[data-state="open"]::after {
-    transform: translateY(0.1rem) rotate(225deg);
-}
-
-:is([data-slot="dropdown-menu-trigger"], [data-slot="popover-trigger"]):has(svg) {
-    position: relative;
-}
-
-[data-slot="dropdown-menu-trigger"]:has(svg)::after {
-    position: absolute;
-    top: 50%;
-    right: 0.375rem;
-    transform: translateY(calc(-50% - 0.1rem)) rotate(45deg);
-}
-
-[data-slot="dropdown-menu-trigger"][aria-expanded="true"]:has(svg)::after,
-[data-slot="dropdown-menu-trigger"][data-state="open"]:has(svg)::after {
-    transform: translateY(calc(-50% + 0.1rem)) rotate(225deg);
-}
-
-[data-slot="collapsible-trigger"]:has(svg)::after {
-    display: none;
 }
 
 @media (pointer: coarse) {
