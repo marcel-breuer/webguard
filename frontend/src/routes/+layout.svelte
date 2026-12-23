@@ -37,6 +37,7 @@
 </svelte:head>
 
 <div id="localized-app" use:localize={{ locale: data.locale, messages: data.messages }}>
+    <a href="#main-content" class="sr-only fixed top-3 left-3 z-[60] rounded-md bg-wg-surface px-4 py-2 font-semibold text-wg-text shadow-lg focus:not-sr-only focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wg-focus">Skip to main content</a>
     <p class="sr-only" aria-live="polite" aria-atomic="true">{announcement}</p>
     {@render children()}
 </div>

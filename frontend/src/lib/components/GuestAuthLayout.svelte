@@ -1,5 +1,4 @@
 <script lang="ts">
-    import { Button } from "#lib/components/ui/button/index.ts";
     import * as Card from "#lib/components/ui/card/index.ts";
     import type { Snippet } from "svelte";
     import AppearanceSelector from "#lib/components/AppearanceSelector.svelte";
@@ -18,7 +17,6 @@
     let localeOpen = $state(false);
 </script>
 
-<Button href="#main-content" class="sr-only fixed top-3 left-3 z-[60] min-h-0 border-0 px-4 py-2 font-bold tracking-normal no-underline shadow-none focus:not-sr-only">Skip to main content</Button>
 <main id="main-content" tabindex="-1" class="mx-auto flex min-h-screen outline-none w-[min(36rem,calc(100%_-_2rem))] items-center py-8 sm:py-12">
     <Card.Root as="section" variant="overlay" class="w-full">
         <Card.Content class="p-6 sm:p-10">
