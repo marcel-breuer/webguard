@@ -63,6 +63,10 @@ class MonitoringCheckHistoryQueryTest extends TestCase
             ->values();
 
         $this->assertCount(2, $unionQueries);
+        $this->assertStringContainsString('checked_at', $unionQueries[0]);
+        $this->assertStringNotContainsString('COALESCE', $unionQueries[0]);
+        $this->assertStringContainsString('checked_at', $unionQueries[1]);
+        $this->assertStringNotContainsString('COALESCE', $unionQueries[1]);
         $this->assertSame(3, mb_substr_count($unionQueries[0], 'limit 2'));
         $this->assertSame(2, mb_substr_count($unionQueries[1], 'limit 4'));
         $this->assertSame([

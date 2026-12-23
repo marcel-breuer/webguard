@@ -52,6 +52,9 @@ class MonitoringResponse extends Model
 
     use HasUlids;
 
+    /** @var list<string> */
+    protected $hidden = ['checked_at'];
+
     /**
      * Get the monitoring instance that this result belongs to.
      *

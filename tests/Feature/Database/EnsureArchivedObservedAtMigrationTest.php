@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Database;
 
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -19,6 +19,8 @@ class EnsureArchivedObservedAtMigrationTest extends TestCase
     {
         $migration = '2026_12_23_100000_ensure_observed_at_on_monitoring_response_archived';
         Schema::table('monitoring_response_archived', function (Blueprint $table): void {
+            $table->dropIndex('idx_monitoring_response_archived_monitoring_checked_id');
+            $table->dropColumn('checked_at');
             $table->dropIndex('monitoring_response_archived_observed_at_index');
             $table->dropColumn('observed_at');
         });

@@ -26,7 +26,7 @@ final class MonitoringCheckHistoryQuery
 
         if ($startDate !== null && $startDate->gte($archiveCutoffDate)) {
             return $this->sourceQuery(self::LIVE_TABLE, 'live', $monitoringId, $startDate, $endDate)
-                ->orderByRaw('COALESCE(observed_at, created_at) DESC')
+                ->orderByDesc('checked_at')
                 ->orderByDesc('id')
                 ->offset($offset)
                 ->limit($limit)
@@ -35,7 +35,7 @@ final class MonitoringCheckHistoryQuery
 
         if ($startDate === null) {
             $liveRows = $this->sourceQuery(self::LIVE_TABLE, 'live', $monitoringId, null, null)
-                ->orderByRaw('COALESCE(observed_at, created_at) DESC')
+                ->orderByDesc('checked_at')
                 ->orderByDesc('id')
                 ->offset($offset)
                 ->limit($limit)
@@ -52,11 +52,11 @@ final class MonitoringCheckHistoryQuery
 
         $branchLimit = $offset + $limit;
         $builder = DB::query()->fromSub(
-            $builder->orderByRaw('COALESCE(observed_at, created_at) DESC')->orderByDesc('id')->limit($branchLimit),
+            $builder->orderByDesc('checked_at')->orderByDesc('id')->limit($branchLimit),
             'live_results',
         );
         $archived = DB::query()->fromSub(
-            $archived->orderByRaw('COALESCE(observed_at, created_at) DESC')->orderByDesc('id')->limit($branchLimit),
+            $archived->orderByDesc('checked_at')->orderByDesc('id')->limit($branchLimit),
             'archived_results',
         );
 
@@ -90,11 +90,11 @@ final class MonitoringCheckHistoryQuery
         ?Carbon $endDate,
     ): Builder {
         $builder = DB::table($table)
-            ->selectRaw("'{$source}' as source, id, status, http_status_code, response_time, server_health_metrics, vital_values, created_at, COALESCE(observed_at, created_at) as checked_at")
+            ->selectRaw("'{$source}' as source, id, status, http_status_code, response_time, server_health_metrics, vital_values, created_at, checked_at")
             ->where('monitoring_id', $monitoringId);
 
         if ($startDate !== null && $endDate !== null) {
-            $builder->whereBetween(DB::raw('COALESCE(observed_at, created_at)'), [$startDate, $endDate]);
+            $builder->whereBetween('checked_at', [$startDate, $endDate]);
         }
 
         return $builder;
