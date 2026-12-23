@@ -74,7 +74,8 @@ services:
       test: ["CMD", "webguard-healthcheck"]
       interval: 10s
       timeout: 5s
-      start_period: 30s
+      # Migrations run before the web server starts.
+      start_period: 600s
       retries: 6
     volumes:
       - config:/config
