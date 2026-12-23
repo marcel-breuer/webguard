@@ -88,7 +88,7 @@
     {@render children?.()}
 
     {#if Object.keys(errors).length > 0}
-        <Alert bind:ref={errorSummary} variant="destructive" class="font-medium" role="alert" tabindex="-1" aria-labelledby="form-error-heading">
+        <Alert bind:ref={errorSummary} variant="destructive" class="font-medium" role="alert" tabindex={-1} aria-labelledby="form-error-heading">
             <p id="form-error-heading" class="font-bold">Please correct the following errors:</p>
             <ul class="mt-2 list-inside list-disc">
                 {#each Object.entries(errors) as [name, fieldErrors] (name)}
@@ -110,5 +110,5 @@
         {#if sessionRecovery}<ActionLink variant="link" class="min-h-0 justify-start border-0 p-0 font-bold tracking-normal text-wg-accent no-underline" href="/login?expired=1">Sign in again</ActionLink>{/if}
     {/if}
 
-    <Button type="submit" disabled={submitDisabled} loading={submitting}>{submitLabel}</Button>
+    <Button class="min-h-11" type="submit" disabled={submitDisabled} loading={submitting}>{submitLabel}</Button>
 </form>

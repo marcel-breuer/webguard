@@ -1,6 +1,7 @@
 <script lang="ts">
     import { FirstPartyApiError, requestFirstPartyApi } from "#lib/api/client.ts";
     import Button from "#lib/components/Button.svelte";
+    import Select from "#lib/components/Select.svelte";
     import { page } from "$app/state";
     import { translate } from "#lib/i18n/localize.ts";
 
@@ -36,12 +37,12 @@
 <section class="space-y-4" aria-busy={busy}>
     <p>{text("Upload an UptimeRobot or Better Stack export to review changes before importing.")}</p>
     <label class="block text-sm font-medium">{text("Provider")}
-        <select class="mt-1 min-h-10 w-full rounded-md border border-wg-border bg-wg-surface px-3" bind:value={provider} disabled={busy}>
+        <Select class="mt-1" bind:value={provider} disabled={busy}>
             <option value="uptimerobot">UptimeRobot</option><option value="betterstack">Better Stack</option>
-        </select>
+        </Select>
     </label>
     <label class="block text-sm font-medium">{text("Export file")}
-        <input class="mt-1 block w-full" type="file" accept=".json,.csv,application/json,text/csv" disabled={busy} onchange={(event) => { file = event.currentTarget.files?.[0] ?? null; }} />
+        <input class="mt-1 block min-h-11 w-full rounded-md border border-wg-border bg-wg-surface px-3 py-2 text-sm file:mr-3 file:min-h-8 file:cursor-pointer file:rounded-md file:border-0 file:bg-wg-surface-muted file:px-3 file:text-sm file:font-medium" type="file" accept=".json,.csv,application/json,text/csv" disabled={busy} onchange={(event) => { file = event.currentTarget.files?.[0] ?? null; }} />
     </label>
     {#if error}<p class="text-sm text-red-700" role="alert">{error}</p>{/if}
     {#if preview}

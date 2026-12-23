@@ -1159,6 +1159,7 @@ return [
         ':count websites' => ':count Websites',
         'Showing :count of :total entries' => ':count von :total Einträgen angezeigt',
         'Total monitorings: :count' => 'Überwachungen insgesamt: :count',
+        'Showing :shown of :total monitorings' => ':shown von :total Überwachungen angezeigt',
         'Notifications, :count unread' => 'Benachrichtigungen, :count ungelesen',
         'Notifications (:count unread)' => 'Benachrichtigungen (:count ungelesen)',
         ':monitorings monitorings · :healthy healthy' => ':monitorings Überwachungen · :healthy betriebsbereit',

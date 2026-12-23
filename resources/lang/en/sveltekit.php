@@ -1159,6 +1159,7 @@ return [
         ':count websites' => ':count websites',
         'Showing :count of :total entries' => 'Showing :count of :total entries',
         'Total monitorings: :count' => 'Total monitorings: :count',
+        'Showing :shown of :total monitorings' => 'Showing :shown of :total monitorings',
         'Notifications, :count unread' => 'Notifications, :count unread',
         'Notifications (:count unread)' => 'Notifications (:count unread)',
         ':monitorings monitorings · :healthy healthy' => ':monitorings monitorings · :healthy healthy',

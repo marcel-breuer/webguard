@@ -1,4 +1,5 @@
 <script lang="ts">
+    import ChevronDownIcon from "@lucide/svelte/icons/chevron-down";
     import { Separator } from "#lib/components/ui/separator/index.ts";
     import { EmptyDescription } from "#lib/components/ui/empty/index.ts";
     import * as Card from "#lib/components/ui/card/index.ts";
@@ -27,7 +28,7 @@
         data: {
             locale: string;
             messages: TranslationMessages;
-            monitoring: MonitoringSummary;
+            monitoring: MonitoringSummary & { is_flapping?: boolean };
             detail: MonitoringDetailData;
             incidentsMeta: { limit: number; offset: number; has_more: boolean; next_offset: number | null };
             recentChecksMeta: { limit: number; has_more: boolean; next_offset: number | null };
@@ -35,6 +36,7 @@
         };
     }
     let { data }: Props = $props();
+    const monitoringIsFlapping = $derived(Boolean(data.monitoring.is_flapping));
     let deleting = $state(false);
     let resettingResults = $state(false);
     let editForm = $state<MonitoringFormOptions | null>(null);
@@ -193,18 +195,18 @@
         </div>
         <h1 class="mt-3 break-words text-3xl leading-none font-extrabold tracking-tight sm:text-[2.15rem]">{data.monitoring.name}</h1>
         <div class="mt-4 flex flex-wrap items-center gap-3 text-sm text-wg-text-muted">
-            <span class="break-all">{data.monitoring.target}</span>
+            <span class="min-w-0 break-all">{data.monitoring.target}</span>
             {#if linkedTarget}
-                <Button variant="ghost" size="icon" class="min-h-0 border-transparent p-0 text-wg-accent enabled:hover:bg-wg-surface-muted" href={linkedTarget} target="_blank" rel="noreferrer" aria-label="Open target" title="Open target"><NavIcon name="external" size={16} /></Button>
+                <Button variant="ghost" size="icon" class="size-10 min-h-10 shrink-0 border-transparent p-0 text-wg-accent enabled:hover:bg-wg-surface-muted" href={linkedTarget} target="_blank" rel="noreferrer" aria-label="Open target" title="Open target"><NavIcon name="external" size={16} /></Button>
             {/if}
             {#if data.monitoring.can_manage}
                 <DropdownMenu.Root>
                     <DropdownMenu.Trigger
-                        class={buttonVariants({ variant: "outline", size: "icon", class: "size-10 min-h-0 border-wg-focus p-0" })}
+                        class={buttonVariants({ variant: "outline", size: "icon", class: "size-10 min-h-0 cursor-pointer border-wg-focus p-0" })}
                         aria-label="Monitoring actions"
                         title="Monitoring actions"
                     >
-                        <NavIcon name="ellipsis" size={18} />
+                        <NavIcon name="ellipsis" size={18} /><ChevronDownIcon class="size-4" aria-hidden="true" />
                     </DropdownMenu.Trigger>
                     <DropdownMenu.Content variant="raised" class="w-48 p-1.5 text-wg-text" sideOffset={8} portalProps={{ to: "#localized-app" }}>
                         <DropdownMenu.Group>
@@ -234,7 +236,7 @@
         <section class="grid gap-4 md:grid-cols-3" aria-label="Monitoring summary">
             <Card.Root role="article" class="md:col-span-3 p-5 sm:p-6">
                 <div class="flex flex-wrap items-start justify-between gap-4">
-                    <div><p class="text-sm font-medium text-wg-text-muted">Current status</p><div class="mt-2 flex flex-wrap items-center gap-3"><StatusBadge tone={statusTone()} label={statusLabel()} />{#if data.monitoring.is_flapping}<span role="status" class="inline-flex min-h-6 items-center rounded-full border border-amber-500/40 bg-amber-500/10 px-2.5 text-xs font-bold text-amber-800 dark:text-amber-200">{text("Flapping detected")}</span>{/if}{#if data.detail.current_check.status_code !== null}<span class="text-sm tabular-nums text-wg-text-muted">HTTP {data.detail.current_check.status_code}</span>{/if}</div><p class="mt-2 text-sm text-wg-text-muted">Since {timestamp(data.detail.current_check.checked_at)}</p>{#if data.monitoring.is_flapping}<p class="mt-2 text-sm text-wg-text-muted">{text("Repeated status alerts are grouped until this monitoring remains stable.")}</p>{/if}</div>
+                    <div><p class="text-sm font-medium text-wg-text-muted">Current status</p><div class="mt-2 flex flex-wrap items-center gap-3"><StatusBadge tone={statusTone()} label={statusLabel()} />{#if monitoringIsFlapping}<span role="status" class="inline-flex min-h-6 items-center rounded-full border border-amber-500/40 bg-amber-500/10 px-2.5 text-xs font-bold text-amber-800 dark:text-amber-200">{text("Flapping detected")}</span>{/if}{#if data.detail.current_check.status_code !== null}<span class="text-sm tabular-nums text-wg-text-muted">HTTP {data.detail.current_check.status_code}</span>{/if}</div><p class="mt-2 text-sm text-wg-text-muted">Since {timestamp(data.detail.current_check.checked_at)}</p>{#if monitoringIsFlapping}<p class="mt-2 text-sm text-wg-text-muted">{text("Repeated status alerts are grouped until this monitoring remains stable.")}</p>{/if}</div>
                     {#if data.detail.maintenance.active}<div class="rounded-lg bg-wg-status-maintenance px-3 py-2 text-sm font-semibold text-wg-status-maintenance-foreground">{text("Maintenance in progress")}</div>{/if}
                 </div>
                 <dl class="mt-5 grid grid-cols-2 gap-4 border-t border-wg-border pt-4 sm:grid-cols-4">
