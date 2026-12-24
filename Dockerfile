@@ -60,7 +60,7 @@ COPY --from=oven/bun:1.4.5 /usr/local/bin/bun /usr/local/bin/bun
 RUN apt-get update && \
     apt-get install -y --no-install-recommends git nodejs && \
     rm -rf /var/lib/apt/lists/* && \
-    install-php-extensions bz2 curl gmp intl ldap mbstring opcache pdo_mysql pdo_sqlite pspell redis snmp sockets sqlite3 tidy xdebug zip
+    install-php-extensions redis sockets xdebug
 
 ############################################
 # Production Image
