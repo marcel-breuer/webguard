@@ -162,13 +162,13 @@
 
 <main class="mx-auto w-[min(70rem,calc(100%_-_2rem))] py-6 sm:py-12">
     <header class="mb-8 flex flex-col items-start justify-between gap-4 lg:flex-row lg:items-end">
-        <div><p class="m-0 text-sm font-medium text-wg-text-muted">Inbox</p><h1 class="mt-2 text-[clamp(2rem,6vw,3rem)] leading-[1.1] font-semibold">Notifications</h1><p class="mt-3 max-w-2xl leading-6 text-wg-text-muted">{notificationSubtitle()}</p></div>
+        <div><p class="m-0 text-sm font-medium text-wg-text-muted">Inbox</p><h1 class="mt-2 text-[clamp(2rem,6vw,3rem)] leading-[1.1] font-semibold">Notifications</h1><p class="mt-3 max-w-2xl leading-6 text-wg-text-muted" role="status" aria-live="polite">{notificationSubtitle()}</p></div>
         <Button variant="secondary" loading={markingAllRead} disabled={meta.unread_count === 0} onclick={markAllRead}>Mark all as read</Button>
     </header>
 
     <Card>
         <div class="flex flex-col gap-4 border-b border-wg-border pb-5 sm:flex-row sm:items-end sm:justify-between">
-            <FieldSet class="min-w-0"><FieldLegend variant="label" class="mb-2 font-bold">Show</FieldLegend><div class="flex flex-wrap gap-2"><Button variant={showRead ? "secondary" : "primary"} onclick={() => { showRead = false; load(true); }}>Unread</Button><Button variant={showRead ? "primary" : "secondary"} onclick={() => { showRead = true; load(true); }}>All</Button></div></FieldSet>
+            <FieldSet class="min-w-0"><FieldLegend variant="label" class="mb-2 font-bold">Show</FieldLegend><div class="flex flex-wrap gap-2" role="group" aria-label="Notification read status"><Button class="min-h-11" variant={showRead ? "secondary" : "primary"} aria-pressed={!showRead} onclick={() => { showRead = false; load(true); }}>Unread</Button><Button class="min-h-11" variant={showRead ? "primary" : "secondary"} aria-pressed={showRead} onclick={() => { showRead = true; load(true); }}>All</Button></div></FieldSet>
             <Field class="sm:w-auto"><FieldLabel for="notification-event-type" class="font-bold">Event type</FieldLabel><Select id="notification-event-type" value={eventType} onchange={(event) => { eventType = event.currentTarget.value; load(true); }}>{#each eventTypes as [value, label]}<option {value}>{label}</option>{/each}</Select></Field>
         </div>
 

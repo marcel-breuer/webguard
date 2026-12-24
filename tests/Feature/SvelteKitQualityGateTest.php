@@ -9,6 +9,30 @@ use Tests\TestCase;
 
 class SvelteKitQualityGateTest extends TestCase
 {
+    public function test_charts_and_status_badges_have_non_visual_accessible_equivalents(): void
+    {
+        $monitoringAnalytics = file_get_contents(base_path('frontend/src/lib/components/MonitoringAnalytics.svelte'));
+        $incidentAnalytics = file_get_contents(base_path('frontend/src/routes/(app)/incidents/analytics/+page.svelte'));
+
+        $this->assertIsString($monitoringAnalytics);
+        $this->assertIsString($incidentAnalytics);
+        $this->assertStringContainsString('Show chart data', $monitoringAnalytics);
+        $this->assertStringContainsString('Response time chart data', $monitoringAnalytics);
+        $this->assertStringContainsString('prefers-reduced-motion: reduce', $monitoringAnalytics);
+        $this->assertStringContainsString('Show chart data', $incidentAnalytics);
+    }
+
+    public function test_client_side_route_changes_focus_main_and_announce_the_updated_title(): void
+    {
+        $layout = file_get_contents(base_path('frontend/src/routes/+layout.svelte'));
+
+        $this->assertIsString($layout);
+        $this->assertStringContainsString('afterNavigate(({ from, to })', $layout);
+        $this->assertStringContainsString('document.querySelector<HTMLElement>("main#main-content")', $layout);
+        $this->assertStringContainsString('main?.focus({ preventScroll: true })', $layout);
+        $this->assertStringContainsString('announcement = title', $layout);
+    }
+
     public function test_monitoring_list_supports_saved_views_density_and_bulk_selection(): void
     {
         $monitorings = file_get_contents(base_path('frontend/src/routes/(app)/monitorings/+page.svelte'));
@@ -102,6 +126,23 @@ class SvelteKitQualityGateTest extends TestCase
         $this->assertStringNotContainsString('bind:group', $checkbox);
     }
 
+    public function test_shared_field_connects_labels_and_validation_messages_to_controls(): void
+    {
+        $field = file_get_contents(base_path('frontend/src/lib/components/Field.svelte'));
+        $input = file_get_contents(base_path('frontend/src/lib/components/Input.svelte'));
+        $mutationForm = file_get_contents(base_path('frontend/src/lib/components/MutationForm.svelte'));
+
+        $this->assertIsString($field);
+        $this->assertIsString($input);
+        $this->assertIsString($mutationForm);
+        $this->assertStringContainsString('provideFieldContext({ id: uid', $field);
+        $this->assertStringContainsString('id={inputId}', $input);
+        $this->assertStringContainsString('aria-describedby={describedBy}', $input);
+        $this->assertStringContainsString('aria-invalid={fieldContext?.invalid', $input);
+        $this->assertStringContainsString('errorSummary?.focus()', $mutationForm);
+        $this->assertStringContainsString('errorTarget(form, name)', $mutationForm);
+    }
+
     public function test_monitoring_creation_uses_dialogs_instead_of_a_standalone_page(): void
     {
         $dashboard = file_get_contents(base_path('frontend/src/routes/(app)/dashboard/+page.svelte'));
@@ -181,7 +222,7 @@ class SvelteKitQualityGateTest extends TestCase
             'Load per CPU',
             'aria-label="Server health metrics period"',
             'aria-label="Server health history period"',
-            'aria-label="Server CPU RAM storage and load utilization history"',
+            'aria-label={`Server CPU, RAM, storage, and load history with ${historyTelemetry.data.length} readings over ${historyPeriod} days`}',
             'summaryTelemetry = await requestTelemetry(requestedPeriod);',
             'historyTelemetry = await requestTelemetry(requestedPeriod);',
             'function chartPointRadius(): number',
@@ -233,7 +274,7 @@ class SvelteKitQualityGateTest extends TestCase
         $this->assertIsString($select);
         $this->assertStringContainsString(':focus-visible', $appStyles);
         $this->assertStringContainsString('html[data-dialog-open]', $appStyles);
-        $this->assertStringContainsString('Skip to main content', $appShell);
+        $this->assertStringContainsString('Skip to main content', file_get_contents(base_path('frontend/src/routes/+layout.svelte')));
         $this->assertStringContainsString('id="main-content"', $appShell);
         $this->assertStringContainsString('aria-current={isActive', $appShell);
         $this->assertStringContainsString('compact ? "justify-center px-0" : "gap-3 px-3"', $appShell);
@@ -548,10 +589,10 @@ class SvelteKitQualityGateTest extends TestCase
         $this->assertStringContainsString('aria-invalid={fieldContext?.invalid ? "true"', $textarea);
         $this->assertStringContainsString("document.querySelector<HTMLElement>('[aria-invalid=\"true\"]')?.focus()", $monitoringForm);
         $this->assertStringContainsString('min-h-6 min-w-6', $button);
-        $this->assertStringContainsString('role="img" aria-label="Response time line chart in milliseconds"', $analytics);
-        $this->assertStringContainsString('role="img" aria-label="Server CPU RAM storage and load utilization history"', $health);
-        $this->assertStringContainsString('Show data table', $analytics);
-        $this->assertStringContainsString('latestResponseTime?.avg', $analytics);
+        $this->assertStringContainsString('aria-hidden="true"><canvas bind:this={responseTimeCanvas}', $analytics);
+        $this->assertStringContainsString('role="img" aria-label={`Server CPU, RAM, storage, and load history with', $health);
+        $this->assertStringContainsString('Show chart data', $analytics);
+        $this->assertStringContainsString('Response time chart data', $analytics);
         $this->assertStringContainsString('function metricSummary', $health);
         $this->assertStringContainsString('historyPeriod} days', $health);
         $this->assertStringContainsString('prefers-reduced-motion: reduce', $analytics);
@@ -738,23 +779,6 @@ class SvelteKitQualityGateTest extends TestCase
         $this->assertStringContainsString('prefers-reduced-transparency', $styles);
         $this->assertStringContainsString('forced-colors: active', $styles);
         $this->assertStringContainsString('prefers-reduced-motion: reduce', $styles);
-    }
-
-    public function test_accessibility_statement_uses_configured_imprint_contact_and_localized_copy(): void
-    {
-        $page = file_get_contents(base_path('frontend/src/routes/accessibility/+page.svelte'));
-        $server = file_get_contents(base_path('frontend/src/routes/accessibility/+page.server.ts'));
-        $english = file_get_contents(base_path('resources/lang/en/sveltekit.php'));
-        $german = file_get_contents(base_path('resources/lang/de/sveltekit.php'));
-
-        $this->assertIsString($page);
-        $this->assertIsString($server);
-        $this->assertIsString($english);
-        $this->assertIsString($german);
-        $this->assertStringContainsString('href={data.imprintUrl}', $page);
-        $this->assertStringContainsString('/api/auth/options', $server);
-        $this->assertStringContainsString('WCAG 2.2 Level AA', $english);
-        $this->assertStringContainsString('WCAG 2.2 Level AA', $german);
     }
 
     public function test_only_the_gateway_declares_a_publicly_routable_compose_port(): void

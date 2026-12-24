@@ -9,7 +9,6 @@ use App\Http\Controllers\Controller;
 use App\Jobs\DeleteUser;
 use App\Models\ApiLog;
 use App\Models\Monitoring;
-use App\Models\NotificationChannelUsage;
 use App\Models\Package;
 use App\Models\ServerInstance;
 use App\Models\User;
@@ -34,15 +33,11 @@ class AdminWorkspaceController extends Controller
             ->selectSub(Package::query()->withoutGlobalScope('selectable')->selectRaw('count(*)'), 'packages')
             ->selectSub(ServerInstance::query()->selectRaw('count(*)'), 'server_instances')
             ->selectSub(ServerInstance::query()->where('is_active', true)->selectRaw('count(*)'), 'active_server_instances')
-            ->selectSub(NotificationChannelUsage::query()->where('channel', 'sms')->whereDate('period_start', Date::now()->startOfMonth())->selectRaw('count(*)'), 'sms_usage_this_month')
-            ->selectSub(NotificationChannelUsage::query()->where('channel', 'voice')->whereDate('period_start', Date::now()->startOfMonth())->selectRaw('count(*)'), 'voice_usage_this_month')
             ->first() ?? (object) [
                 'users' => 0,
                 'packages' => 0,
                 'server_instances' => 0,
                 'active_server_instances' => 0,
-                'sms_usage_this_month' => 0,
-                'voice_usage_this_month' => 0,
             ];
 
         return response()->json(['data' => [
@@ -52,8 +47,6 @@ class AdminWorkspaceController extends Controller
             'active_server_instances' => (int) $counts->active_server_instances,
             'api_requests_last_24_hours' => ApiLog::query()->withoutGlobalScope('api_logs')->where('created_at', '>=', Date::now()->subDay())->count(),
             'audit_events_last_24_hours' => Activity::query()->where('created_at', '>=', Date::now()->subDay())->count(),
-            'sms_usage_this_month' => (int) $counts->sms_usage_this_month,
-            'voice_usage_this_month' => (int) $counts->voice_usage_this_month,
         ]]);
     }
 
@@ -163,29 +156,12 @@ class AdminWorkspaceController extends Controller
             ->orderBy($sort, $direction)
             ->orderBy('id')
             ->paginate((int) ($validated['per_page'] ?? 20));
-        $usage = NotificationChannelUsage::query()
-            ->whereIn('package_id', $lengthAwarePaginator->getCollection()->modelKeys())
-            ->whereDate('period_start', Date::now()->startOfMonth())
-            ->selectRaw('package_id, channel, count(*) as usage_count')
-            ->groupBy('package_id', 'channel')
-            ->get()
-            ->mapWithKeys(fn (NotificationChannelUsage $record): array => [
-                $record->package_id . ':' . $record->channel => (int) $record->getAttribute('usage_count'),
-            ]);
-
-        return response()->json(['data' => $this->paginated(
-            $lengthAwarePaginator,
-            fn (Package $package): array => $this->package(
-                $package,
-                (int) $usage->get($package->id . ':sms', 0),
-                (int) $usage->get($package->id . ':voice', 0),
-            ),
-        )]);
+        return response()->json(['data' => $this->paginated($lengthAwarePaginator, fn (Package $package): array => $this->package($package))]);
     }
 
     public function storePackage(Request $request): JsonResponse
     {
-        $validated = $request->validate(['monitoring_limit' => ['required', 'integer', 'min:1'], 'price' => ['required', 'numeric', 'min:0'], 'is_selectable' => ['boolean'], 'sms_limit_per_month' => ['sometimes', 'required', 'integer', 'min:0'], 'voice_calls_limit_per_month' => ['sometimes', 'required', 'integer', 'min:0']]);
+        $validated = $request->validate(['monitoring_limit' => ['required', 'integer', 'min:1'], 'price' => ['required', 'numeric', 'min:0'], 'is_selectable' => ['boolean']]);
         $package = Package::query()->create($validated);
 
         return response()->json(['data' => $this->package($package)], 201);
@@ -193,7 +169,7 @@ class AdminWorkspaceController extends Controller
 
     public function updatePackage(Request $request, Package $package): JsonResponse
     {
-        $validated = $request->validate(['monitoring_limit' => ['required', 'integer', 'min:1'], 'price' => ['required', 'numeric', 'min:0'], 'is_selectable' => ['boolean'], 'sms_limit_per_month' => ['sometimes', 'required', 'integer', 'min:0'], 'voice_calls_limit_per_month' => ['sometimes', 'required', 'integer', 'min:0']]);
+        $validated = $request->validate(['monitoring_limit' => ['required', 'integer', 'min:1'], 'price' => ['required', 'numeric', 'min:0'], 'is_selectable' => ['boolean']]);
         $package->update($validated);
 
         return response()->json(['data' => $this->package($package)]);
@@ -321,9 +297,9 @@ class AdminWorkspaceController extends Controller
     }
 
     /** @return array<string, mixed> */
-    private function package(Package $package, int $smsUsage = 0, int $voiceUsage = 0): array
+    private function package(Package $package): array
     {
-        return ['id' => $package->id, 'monitoring_limit' => $package->monitoring_limit, 'sms_limit_per_month' => $package->sms_limit_per_month, 'sms_usage_this_month' => $smsUsage, 'voice_calls_limit_per_month' => $package->voice_calls_limit_per_month, 'voice_usage_this_month' => $voiceUsage, 'price' => (float) $package->price, 'is_selectable' => $package->is_selectable, 'created_at' => $package->created_at?->toIso8601String()];
+        return ['id' => $package->id, 'monitoring_limit' => $package->monitoring_limit, 'price' => (float) $package->price, 'is_selectable' => $package->is_selectable, 'created_at' => $package->created_at?->toIso8601String()];
     }
 
     /** @return array<string, mixed> */

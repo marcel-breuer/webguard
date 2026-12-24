@@ -15,7 +15,7 @@
     const uid = $props.id();
     const messageId = `${uid}-message`;
     let { label, hint, error, required = false, children }: Props = $props();
-    provideFieldContext({ get describedBy() { return error || hint ? messageId : undefined; }, get invalid() { return Boolean(error); } });
+    provideFieldContext({ id: uid, get describedBy() { return error || hint ? messageId : undefined; }, get invalid() { return Boolean(error); } });
 </script>
 
 <Field class="w-auto gap-2" data-invalid={error ? "true" : undefined}>

@@ -41,6 +41,7 @@ use Illuminate\Support\Carbon;
     'server_health_report_id',
     'server_health_sampled_at',
     'vital_values',
+    'observed_at',
 ])]
 #[Table(name: 'monitoring_response_results', key: 'id', keyType: 'string')]
 #[WithoutIncrementing]
@@ -50,6 +51,9 @@ class MonitoringResponse extends Model
     use HasFactory;
 
     use HasUlids;
+
+    /** @var list<string> */
+    protected $hidden = ['checked_at'];
 
     /**
      * Get the monitoring instance that this result belongs to.
@@ -93,6 +97,7 @@ class MonitoringResponse extends Model
             'server_health_metrics' => 'array',
             'server_health_sampled_at' => 'datetime',
             'vital_values' => 'array',
+            'observed_at' => 'datetime',
             'created_at' => 'datetime',
             'updated_at' => 'datetime',
         ];

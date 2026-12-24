@@ -29,12 +29,12 @@ use App\Http\Controllers\Api\Internal\Ui\OAuthConsentController;
 use App\Http\Controllers\Api\Internal\Ui\OAuthGrantController;
 use App\Http\Controllers\Api\Internal\Ui\OnCallScheduleController;
 use App\Http\Controllers\Api\Internal\Ui\PasswordController;
-use App\Http\Controllers\Api\Internal\Ui\PhoneNumberVerificationController;
 use App\Http\Controllers\Api\Internal\Ui\ProfileApiKeyController;
 use App\Http\Controllers\Api\Internal\Ui\ProfileController;
 use App\Http\Controllers\Api\Internal\Ui\ProfileDeletionController;
 use App\Http\Controllers\Api\Internal\Ui\SessionController;
 use App\Http\Controllers\Api\Internal\Ui\StatusPageManagementController;
+use App\Http\Controllers\Api\Internal\Ui\StatusPageWebhookController;
 use App\Http\Controllers\Api\Internal\Ui\TeamIndexController;
 use App\Http\Controllers\Api\Internal\Ui\TeamStoreController;
 use App\Http\Controllers\Api\Internal\Ui\TeamWorkspaceController;
@@ -96,10 +96,6 @@ Route::middleware(MeasureInternalUiRequest::class)->group(function (): void {
         ->name('profile.notification-settings.test');
 
     Route::middleware('auth:web')->group(function (): void {
-        Route::get('/profile/phone-number', [PhoneNumberVerificationController::class, 'show'])->name('profile.phone-number.show');
-        Route::post('/profile/phone-number', [PhoneNumberVerificationController::class, 'send'])->name('profile.phone-number.send');
-        Route::post('/profile/phone-number/confirm', [PhoneNumberVerificationController::class, 'confirm'])->name('profile.phone-number.confirm');
-        Route::delete('/profile/phone-number', [PhoneNumberVerificationController::class, 'destroy'])->name('profile.phone-number.destroy');
     });
 
     Route::middleware('verified')->group(function (): void {
@@ -147,6 +143,13 @@ Route::middleware(MeasureInternalUiRequest::class)->group(function (): void {
         Route::get('/status-pages/{statusPage}', [MobileStatusPageWorkspaceController::class, 'show'])->name('status-pages.show');
         Route::patch('/status-pages/{statusPage}', [StatusPageManagementController::class, 'update'])->name('status-pages.update');
         Route::delete('/status-pages/{statusPage}', [StatusPageManagementController::class, 'destroy'])->name('status-pages.destroy');
+        Route::post('/status-pages/{statusPage}/logo', [StatusPageManagementController::class, 'uploadLogo'])->middleware('role:member,admin')->name('status-pages.logo.store');
+        Route::get('/status-pages/{statusPage}/webhooks', [StatusPageWebhookController::class, 'index'])->middleware('role:member,admin')->name('status-pages.webhooks.index');
+        Route::post('/status-pages/{statusPage}/webhooks', [StatusPageWebhookController::class, 'store'])->middleware('role:member,admin')->name('status-pages.webhooks.store');
+        Route::patch('/status-pages/{statusPage}/webhooks/{webhook}', [StatusPageWebhookController::class, 'update'])->middleware('role:member,admin')->name('status-pages.webhooks.update');
+        Route::delete('/status-pages/{statusPage}/webhooks/{webhook}', [StatusPageWebhookController::class, 'destroy'])->middleware('role:member,admin')->name('status-pages.webhooks.destroy');
+        Route::post('/status-pages/{statusPage}/webhooks/{webhook}/test', [StatusPageWebhookController::class, 'test'])->middleware(['role:member,admin', 'throttle:10,1'])->name('status-pages.webhooks.test');
+        Route::delete('/status-pages/{statusPage}/logo', [StatusPageManagementController::class, 'deleteLogo'])->middleware('role:member,admin')->name('status-pages.logo.destroy');
         Route::patch('/status-pages/{statusPage}/publication', [MobileStatusPageWorkspaceController::class, 'updatePublication'])->name('status-pages.publication.update');
         Route::post('/status-pages/{statusPage}/announcements', [MobileStatusPageWorkspaceController::class, 'storeAnnouncement'])->name('status-pages.announcements.store');
         Route::patch('/status-pages/{statusPage}/announcements/{announcement}', [MobileStatusPageWorkspaceController::class, 'updateAnnouncement'])->name('status-pages.announcements.update');

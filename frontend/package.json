@@ -10,7 +10,9 @@
         "budget": "node scripts/assert-production-budgets.mjs",
         "contrast": "bun scripts/check-contrast.ts",
         "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
-        "a11y": "playwright test --config=playwright.a11y.config.ts",
+        "a11y": "playwright test --config=playwright.a11y.config.ts routes",
+        "reflow": "playwright test --config=playwright.a11y.config.ts reflow",
+        "keyboard": "playwright test --config=playwright.keyboard.config.ts",
         "dev": "vite dev",
         "start": "node build"
     },
@@ -23,14 +25,14 @@
         "@sveltejs/vite-plugin-svelte": "^7.3.3",
         "@tailwindcss/vite": "^4.3.5",
         "@types/node": "^26.6.12",
-        "svelte": "^5.61.1",
+        "svelte": "^5.62.0",
         "svelte-check": "^4.8.1",
         "tailwindcss": "^4.3.5",
         "vite": "^8.4.4"
     },
     "dependencies": {
         "@lucide/svelte": "^1.94.0",
-        "bits-ui": "^2.24.2",
+        "bits-ui": "^2.24.3",
         "chart.js": "^4.6.3",
         "cn": "^0.5.2",
         "svelte-sonner": "^1.2.3",

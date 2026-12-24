@@ -1,15 +1,20 @@
 # Automated accessibility baseline
 
-The first run against a seeded development stack generates the initial
-baseline counts. No route scans have been run yet, so the counts are pending
-and do not imply zero violations.
+Recorded on 2026-12-22 against the seeded screenshot demo workspace with axe-core
+(tags `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`, `wcag22aa`). The suite scans 12 routes
+(login, register, dashboard, monitorings list and creation, incidents, status pages,
+maintenance, teams, profile, admin and a public status page) at 1280 px and 390 px width in
+light and dark color scheme: 48 scans. Transitions and animations are disabled during the
+scan so that mid-transition colors are not measured.
 
-| Success criterion | Baseline violations |
-| --- | ---: |
-| WCAG 2.0 A and AA | Pending first seeded run |
-| WCAG 2.1 A and AA | Pending first seeded run |
-| WCAG 2.2 A and AA | Pending first seeded run |
+The first scan found 21 route/viewport/theme/rule combinations (`label-content-name-mismatch`
+on the search button, notifications link, profile menu and monitoring list links, and
+`color-contrast` on the register form and on the framework health page that the earlier
+`/status` route pointed at). They are fixed, and `frontend/tests/a11y/baseline.json` is now
+empty: any new violation fails the suite.
 
-The test allowlist is `frontend/tests/a11y/baseline.json`. Populate it only
-from an actual scan, using `route|viewport-width|theme|axe-rule-id` entries.
-The allowlist ratchets by failing on any violation not already present.
+Automated checks do not replace keyboard, screen reader (VoiceOver is not yet tested), zoom,
+reflow or text-spacing review.
+
+To regenerate the allowlist after changes, run the suite with `A11Y_UPDATE_BASELINE=1` and
+review the diff; it must only shrink.

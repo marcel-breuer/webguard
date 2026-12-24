@@ -36,6 +36,6 @@
 		<select {...restProps} bind:value bind:this={ref} data-slot="native-select" class={controlClass}>
 			{@render children?.()}
 		</select>
-		<ChevronDownIcon class="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-wg-accent" aria-hidden="true" data-slot="native-select-icon" />
+		<ChevronDownIcon class="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-wg-accent transition-transform" aria-hidden="true" data-slot="native-select-icon" />
 	{/if}
 </div>

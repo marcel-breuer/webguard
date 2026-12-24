@@ -56,6 +56,11 @@
 }
 
 :root {
+    --wg-space-2: 0.5rem;
+    --wg-space-3: 0.75rem;
+    --wg-space-4: 1rem;
+    --wg-space-6: 1.5rem;
+    --wg-card-padding: 1.25rem;
     color-scheme: light;
     --wg-font-sans: "Sen", ui-sans-serif, system-ui, sans-serif;
     --wg-brand-50: #faf5ff;
@@ -357,8 +362,39 @@ textarea {
 }
 
 button:not(:disabled),
-summary {
+[role="button"]:not([aria-disabled="true"]),
+[data-slot="button"][href]:not([aria-disabled="true"]),
+summary,
+select:not(:disabled),
+label[for],
+[role="tab"],
+[role="option"],
+[role="checkbox"],
+[role="radio"],
+[role="switch"],
+[data-slot="toggle-group-item"] {
     cursor: pointer;
+}
+
+:is(button, [role="button"], [data-slot="button"][href], summary, select, [role="tab"], [role="option"], [role="checkbox"], [role="radio"], [role="switch"]):is(:disabled, [aria-disabled="true"], [data-disabled]) {
+    cursor: not-allowed;
+    opacity: 0.6;
+}
+
+:is(button, [role="button"], [data-slot="button"][href], summary, select, [role="tab"], [role="option"], [role="checkbox"], [role="radio"], [role="switch"]):not(:disabled, [aria-disabled="true"], [data-disabled]) {
+    min-block-size: 1.5rem;
+    min-inline-size: 1.5rem;
+}
+
+[data-slot="native-select"]:open + [data-slot="native-select-icon"] {
+    transform: translateY(-50%) rotate(180deg);
+}
+
+@media (pointer: coarse) {
+    :is(button, [role="button"], [data-slot="button"][href], summary, select, [role="tab"], [role="option"], [role="checkbox"], [role="radio"], [role="switch"]):not(:disabled, [aria-disabled="true"], [data-disabled]) {
+        min-block-size: 2.75rem;
+        min-inline-size: 2.75rem;
+    }
 }
 
 .status-skip-link {

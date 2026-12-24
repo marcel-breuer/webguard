@@ -3,6 +3,7 @@
     import XIcon from "@lucide/svelte/icons/x";
     import ChevronLeftIcon from "@lucide/svelte/icons/chevron-left";
     import ChevronRightIcon from "@lucide/svelte/icons/chevron-right";
+    import ChevronDownIcon from "@lucide/svelte/icons/chevron-down";
     import { Separator } from "#lib/components/ui/separator/index.ts";
     import { Kbd } from "#lib/components/ui/kbd/index.ts";
     import * as Avatar from "#lib/components/ui/avatar/index.ts";
@@ -60,6 +61,7 @@
     let mobileOpen = $state(false);
     let monitoringSearchOpen = $state(false);
     let unreadNotificationCount = $state(0);
+    let expandedSections = $state<Record<string, boolean>>({ Operations: true, Collaboration: true, Administration: true });
 
     const collapseStorageKey = "webguard.sidebar.collapsed";
     const notificationCountEvent = "webguard:notifications-count";
@@ -120,6 +122,10 @@
         return currentPath === href || (href !== appRoutes.dashboard && currentPath.startsWith(`${href}/`));
     }
 
+    function navigationSectionId(label: string): string {
+        return `navigation-${label.toLowerCase()}`;
+    }
+
     function closeMobileNavigation(): void {
         mobileOpen = false;
     }
@@ -131,10 +137,8 @@
 </script>
 <MonitoringSearch bind:open={monitoringSearchOpen} isAdmin={isAdmin} canCreateMonitoring canManageMaintenance />
 
-<Button href="#main-content" class="sr-only fixed top-3 left-3 z-[60] min-h-0 border-0 px-4 py-2 font-bold tracking-normal no-underline shadow-none focus:not-sr-only">Skip to main content</Button>
-
 <Sidebar.Provider open={!collapsed} onOpenChange={(open) => setCollapsed(!open)}>
-    <div class={`min-h-screen w-full min-w-0 transition-[padding] duration-150 ${collapsed ? "pl-[5.5rem] max-[54rem]:pl-0" : "pl-64 max-[54rem]:pl-0"}`}>
+    <div class={`min-h-screen w-full min-w-0 transition-[padding] duration-150 motion-reduce:transition-none ${collapsed ? "pl-[5.5rem] max-[54rem]:pl-0" : "pl-64 max-[54rem]:pl-0"}`}>
         {#if !isMobileViewport}
             <Sidebar.Root collapsible="none" class={`fixed inset-y-0 left-0 z-20 border-r border-wg-border transition-[width] duration-150 max-[54rem]:hidden ${collapsed ? "w-[5.5rem]" : "w-64"}`}>
                 <Sidebar.Root as="aside" collapsible="none" variant="navigation" id="app-navigation" class="w-full" aria-label="Application navigation">{@render Navigation()}</Sidebar.Root>
@@ -142,15 +146,17 @@
         {/if}
 
         <Sheet.Root bind:open={mobileOpen}>
-            <Sidebar.Header variant="bar" inert={mobileOpen} class="hidden min-h-16 items-center justify-between px-4 max-[54rem]:flex">
-                <a class="flex items-center gap-3 font-semibold no-underline" href={appRoutes.dashboard} aria-label="WebGuard dashboard"><img class="size-9 rounded-lg bg-white object-contain p-0.5" src="/brand/webguard-logo.png" alt="" /><span>WebGuard</span></a>
-                <Button variant="ghost" class="ml-auto mr-2 size-11 border-wg-border p-0" aria-label="Search monitorings" aria-haspopup="dialog" onclick={openMonitoringSearch}><NavIcon name="search" /></Button>
-                <Sheet.Trigger>
-                    {#snippet child({ props })}
-                        <Button {...props} variant="ghost" class="size-11 border-wg-border p-0" aria-controls="app-navigation" aria-expanded={mobileOpen} aria-label="Toggle navigation"><MenuIcon class="size-[18px]" /></Button>
-                    {/snippet}
-                </Sheet.Trigger>
-            </Sidebar.Header>
+            <header>
+                <Sidebar.Header variant="bar" inert={mobileOpen} class="hidden min-h-16 items-center justify-between px-4 max-[54rem]:flex">
+                    <a class="flex items-center gap-3 font-semibold no-underline" href={appRoutes.dashboard} aria-label="WebGuard dashboard"><img class="size-9 rounded-lg bg-white object-contain p-0.5" src="/brand/webguard-logo.png" alt="" /><span>WebGuard</span></a>
+                    <Button variant="ghost" class="ml-auto mr-2 size-11 border-wg-border p-0" aria-label="Search monitorings" aria-haspopup="dialog" onclick={openMonitoringSearch}><NavIcon name="search" /></Button>
+                    <Sheet.Trigger>
+                        {#snippet child({ props })}
+                            <Button {...props} variant="ghost" class="size-11 border-wg-border p-0" aria-controls="app-navigation" aria-expanded={mobileOpen} aria-label="Toggle navigation"><MenuIcon class="size-[18px]" /></Button>
+                        {/snippet}
+                    </Sheet.Trigger>
+                </Sidebar.Header>
+            </header>
             {#if isMobileViewport}
                 <!-- Keep the controlled element mounted and let the mobile-navigation dataset own the scroll lock. -->
                 <Sheet.Content side="left" id="app-navigation" forceMount preventScroll={false} showCloseButton={false}
@@ -168,27 +174,29 @@
 </Sidebar.Provider>
 
 {#snippet Navigation()}
-    <Sidebar.Header class={compact ? "flex min-h-16 flex-row items-center justify-center gap-1 px-1.5" : "flex min-h-16 flex-row items-center justify-between gap-2 px-3.5"}>
-        <a class="flex min-w-0 items-center gap-3 font-semibold no-underline" href={appRoutes.dashboard} aria-label="WebGuard dashboard" onclick={closeMobileNavigation}>
-            <img class="size-9 shrink-0 rounded-lg bg-white object-contain p-0.5" src="/brand/webguard-logo.png" alt="" />
-            <span class={compact ? "sr-only" : "transition-opacity duration-100 max-[54rem]:not-sr-only"}>WebGuard</span>
-        </a>
-        <Button variant="ghost" class="grid size-9 min-h-9 shrink-0 place-items-center p-0 max-[54rem]:hidden" type="button" aria-label={compact ? "Expand sidebar" : "Collapse sidebar"} title={compact ? "Expand sidebar" : "Collapse sidebar"} onclick={() => setCollapsed(!collapsed)}>
-            {#if compact}<ChevronRightIcon class="size-4" />{:else}<ChevronLeftIcon class="size-4" />{/if}
-        </Button>
-        {#if isMobileViewport}
-            <Sheet.Close>
-                {#snippet child({ props })}
-                    <Button {...props} variant="ghost" class="size-10 min-h-10 shrink-0 p-0" aria-label="Close navigation"><XIcon class="size-[18px]" /></Button>
-                {/snippet}
-            </Sheet.Close>
-        {/if}
-    </Sidebar.Header>
+    <header>
+        <Sidebar.Header class={compact ? "flex min-h-16 flex-row items-center justify-center gap-1 px-1.5" : "flex min-h-16 flex-row items-center justify-between gap-2 px-3.5"}>
+            <a class="flex min-w-0 items-center gap-3 font-semibold no-underline" href={appRoutes.dashboard} aria-label="WebGuard dashboard" onclick={closeMobileNavigation}>
+                <img class="size-9 shrink-0 rounded-lg bg-white object-contain p-0.5" src="/brand/webguard-logo.png" alt="" />
+                <span class={compact ? "sr-only" : "transition-opacity duration-100 max-[54rem]:not-sr-only"}>WebGuard</span>
+            </a>
+            <Button variant="ghost" class="grid size-9 min-h-9 shrink-0 place-items-center p-0 max-[54rem]:hidden" type="button" aria-label={compact ? "Expand sidebar" : "Collapse sidebar"} title={compact ? "Expand sidebar" : "Collapse sidebar"} onclick={() => setCollapsed(!collapsed)}>
+                {#if compact}<ChevronRightIcon class="size-4" />{:else}<ChevronLeftIcon class="size-4" />{/if}
+            </Button>
+            {#if isMobileViewport}
+                <Sheet.Close>
+                    {#snippet child({ props })}
+                        <Button {...props} variant="ghost" class="size-10 min-h-10 shrink-0 p-0" aria-label="Close navigation"><XIcon class="size-[18px]" /></Button>
+                    {/snippet}
+                </Sheet.Close>
+            {/if}
+        </Sidebar.Header>
+    </header>
 
     <Sidebar.Content class="px-3 py-4">
-        <nav>
+        <nav aria-label="Primary navigation">
             <Sidebar.MenuButton class={`wg-glass-control min-h-10 rounded-lg border border-wg-border text-wg-text-muted hover:bg-wg-surface-muted hover:text-wg-text ${compact ? "justify-center px-0" : "gap-3 px-3"}`}
-                aria-label="Search monitorings" aria-keyshortcuts="Meta+K" aria-haspopup="dialog"
+                aria-keyshortcuts="Meta+K" aria-haspopup="dialog"
                 tooltipContent={compact ? "Search monitorings" : undefined} tooltipContentProps={{ role: "tooltip", portalProps: { to: "#localized-app" } }} onclick={openMonitoringSearch}>
                 <NavIcon name="search" />
                 <span class={compact ? "sr-only" : "min-w-0 flex-1 text-left"}>Search</span>
@@ -213,13 +221,14 @@
         <DropdownMenu.Root>
             <DropdownMenu.Trigger>
                 {#snippet child({ props })}
-                    <Sidebar.MenuButton {...props} class={`min-h-11 text-wg-text ${compact ? "justify-center px-0" : "gap-3 px-1"}`} aria-label="Profile" title="Profile">
-                        <Avatar.Root class="size-8 shrink-0"><Avatar.Fallback class="bg-wg-surface-muted text-wg-text">{session.user.name.slice(0, 1).toUpperCase()}</Avatar.Fallback></Avatar.Root>
+                    <Sidebar.MenuButton {...props} class={`min-h-11 cursor-pointer text-wg-text ${compact ? "justify-center px-0" : "gap-3 px-1"}`} title="Account menu">
+                        <Avatar.Root class="size-8 shrink-0" aria-hidden="true"><Avatar.Fallback class="bg-wg-surface-muted text-wg-text">{session.user.name.slice(0, 1).toUpperCase()}</Avatar.Fallback></Avatar.Root>
                         <span class={compact ? "sr-only" : ""}>{session.user.name}</span>
+                        {#if !compact}<ChevronDownIcon class="ml-auto size-4 shrink-0" aria-hidden="true" />{/if}
                     </Sidebar.MenuButton>
                 {/snippet}
             </DropdownMenu.Trigger>
-            <DropdownMenu.Content side={compact ? "right" : "top"} portalProps={{ to: "#localized-app", disabled: isMobileViewport }}>
+            <DropdownMenu.Content side={compact ? "right" : "top"} portalProps={{ to: "#localized-app", disabled: isMobileViewport }} aria-label="Account menu">
                 <DropdownMenu.Group>
                     <DropdownMenu.Item>
                         {#snippet child({ props })}
@@ -234,9 +243,12 @@
 {/snippet}
 
 {#snippet NavSection(label: string, items: NavigationItem[])}
-    <Sidebar.Group class="mt-7 p-0" aria-label={label}>
-        <h2 class={compact ? "sr-only" : "mb-2 px-3 text-xs font-medium text-wg-text-muted"}>{label}</h2>
-        <Sidebar.Menu class="gap-0">
+    <Sidebar.Group class="mt-5 p-0" aria-label={label}>
+        <button type="button" class={`flex min-h-10 w-full cursor-pointer items-center rounded-lg px-3 text-left text-xs font-medium text-wg-text-muted hover:bg-wg-surface-muted hover:text-wg-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wg-focus ${compact ? "justify-center px-0" : "justify-between"}`} aria-expanded={expandedSections[label]} aria-controls={navigationSectionId(label)} onclick={() => (expandedSections[label] = !expandedSections[label])}>
+            <span class={compact ? "sr-only" : "text-xs"}>{label}</span>
+            <ChevronDownIcon class={`size-4 transition-transform duration-150 motion-reduce:transition-none ${expandedSections[label] ? "rotate-0" : "-rotate-90"}`} aria-hidden="true" />
+        </button>
+        <Sidebar.Menu id={navigationSectionId(label)} class={expandedSections[label] ? "gap-0" : "hidden gap-0"}>
             {#each items as item (item.href)}{@render NavItem(item)}{/each}
         </Sidebar.Menu>
     </Sidebar.Group>
@@ -250,7 +262,7 @@
             tooltipContentProps={{ role: "tooltip", portalProps: { to: "#localized-app" } }}
             class={`mt-1 min-h-10 overflow-visible rounded-full border border-transparent font-medium text-wg-text-muted no-underline transition-[color,background-color,border-color] duration-[180ms] ease-out hover:border-wg-border hover:bg-wg-accent-soft hover:text-wg-text data-active:border-transparent data-active:bg-wg-accent data-active:text-wg-accent-contrast data-active:hover:bg-wg-accent-strong ${compact ? "justify-center px-0" : "gap-3 px-3"}`}>
             {#snippet child({ props })}
-                <a {...props} href={item.href} aria-current={isActive(item.href) ? "page" : undefined} aria-label={label} onclick={closeMobileNavigation}>
+                <a {...props} href={item.href} aria-current={isActive(item.href) ? "page" : undefined} onclick={closeMobileNavigation}>
                     <span class="relative grid size-5 shrink-0 place-items-center">
                         <NavIcon name={item.icon} />
                         {#if notifications && unreadNotificationCount > 0}
@@ -258,6 +270,7 @@
                         {/if}
                     </span>
                     <span class={compact ? "sr-only" : ""}>{item.label}</span>
+                    {#if notifications && unreadNotificationCount > 0}<span class="sr-only">, {formatNumber(unreadNotificationCount)} unread</span>{/if}
                 </a>
             {/snippet}
         </Sidebar.MenuButton>

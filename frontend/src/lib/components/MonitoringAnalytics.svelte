@@ -1,4 +1,5 @@
 <script lang="ts">
+    import ChevronDownIcon from "@lucide/svelte/icons/chevron-down";
     import { EmptyDescription } from "#lib/components/ui/empty/index.ts";
     import { Card as Surface } from "#lib/components/ui/card/index.ts";
     import { Badge } from "#lib/components/ui/badge/index.ts";
@@ -459,11 +460,11 @@
     <div class="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between"><h2 id="response-time-heading" class="shrink-0 text-2xl font-extrabold">Response Time</h2><Select width="compact" density="compact" value={String(responseTimeDays)} onchange={changeResponseTimePeriod} disabled={loadingResponseTimes} class="font-semibold text-wg-text-muted" aria-label="Response time period"><option value="1">Daily</option><option value="7">Weekly</option><option value="30">Monthly</option></Select></div>
     <Surface role="article" class="mt-3 p-4 sm:p-6">
         {#if points.length > 0}
-            <div class="h-64 sm:h-96" role="img" aria-label="Response time line chart in milliseconds"><canvas bind:this={responseTimeCanvas}></canvas></div>
-            <details class="mt-3 rounded-lg border border-wg-border p-3">
-                <summary class="cursor-pointer font-semibold">Show data table</summary>
-                <p class="sr-only">Response time for the last {responseTimeDays} days. Minimum {formatNumber(Math.round(responseTimes.aggregated.min ?? 0))} milliseconds, average {formatNumber(Math.round(responseTimes.aggregated.avg ?? 0))} milliseconds, maximum {formatNumber(Math.round(responseTimes.aggregated.max ?? 0))} milliseconds. Latest average {formatNumber(Math.round(latestResponseTime?.avg ?? 0))} milliseconds.</p>
-                <table class="mt-3 w-full text-left text-sm"><caption class="sr-only">Response time summary for the last {responseTimeDays} days</caption><thead><tr><th scope="col">Metric</th><th scope="col">Value (ms)</th></tr></thead><tbody><tr><th scope="row">Minimum</th><td>{formatNumber(Math.round(responseTimes.aggregated.min ?? 0))}</td></tr><tr><th scope="row">Average</th><td>{formatNumber(Math.round(responseTimes.aggregated.avg ?? 0))}</td></tr><tr><th scope="row">Maximum</th><td>{formatNumber(Math.round(responseTimes.aggregated.max ?? 0))}</td></tr><tr><th scope="row">Latest average</th><td>{formatNumber(Math.round(latestResponseTime?.avg ?? 0))}</td></tr></tbody></table>
+            <div class="h-64 sm:h-96" aria-hidden="true"><canvas bind:this={responseTimeCanvas}></canvas></div>
+            <details class="group mt-3 rounded-lg border border-wg-border p-3">
+                <summary class="flex min-h-10 cursor-pointer list-none items-center justify-between gap-3 rounded-md px-1 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wg-focus"><span>Show chart data</span><ChevronDownIcon class="size-4 shrink-0 transition-transform group-open:rotate-180" aria-hidden="true" /></summary>
+                <p class="sr-only">Average response time {points.length > 1 && (points.at(-1)?.avg ?? 0) > (points[0]?.avg ?? 0) ? "increased" : "decreased or stayed level"} over the selected period. Minimum {formatNumber(Math.round(responseTimes.aggregated.min ?? 0))} milliseconds, average {formatNumber(Math.round(responseTimes.aggregated.avg ?? 0))} milliseconds, maximum {formatNumber(Math.round(responseTimes.aggregated.max ?? 0))} milliseconds.</p>
+                <table class="mt-3 w-full text-left text-sm"><caption class="sr-only">Response time chart data, milliseconds</caption><thead><tr><th scope="col">Time</th><th scope="col">Minimum</th><th scope="col">Average</th><th scope="col">Maximum</th></tr></thead><tbody>{#each points as point}<tr><th scope="row">{timestamp(point.date)}</th><td>{formatNumber(Math.round(point.min ?? point.avg ?? 0))}</td><td>{formatNumber(Math.round(point.avg ?? 0))}</td><td>{formatNumber(Math.round(point.max ?? point.avg ?? 0))}</td></tr>{/each}</tbody></table>
             </details>
         {:else}<p class="text-sm leading-6 text-wg-text-muted">{loadingResponseTimes ? "Loading response-time data…" : "Response-time data will appear after the monitoring collects results."}</p>{/if}
     </Surface>

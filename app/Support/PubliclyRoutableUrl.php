@@ -114,6 +114,19 @@ class PubliclyRoutableUrl
             ->post($url, $payload);
     }
 
+    /** @param array<string, string> $headers */
+    public static function postSigned(string $url, string $body, array $headers): Response
+    {
+        $destination = self::destination($url);
+        throw_unless($destination !== null, RuntimeException::class, 'Notification webhook URL is not publicly routable.');
+        $options = ['allow_redirects' => false];
+        if (! filter_var($destination['host'], FILTER_VALIDATE_IP)) {
+            throw_unless(defined('CURLOPT_RESOLVE'), RuntimeException::class, 'Webhook delivery requires the cURL extension.');
+            $options['curl'] = [CURLOPT_RESOLVE => [sprintf('%s:%d:%s', $destination['host'], $destination['port'], $destination['ip'])]];
+        }
+        return Http::timeout(10)->withOptions($options)->withHeaders($headers)->withBody($body, 'application/json')->post($url);
+    }
+
     private static function isPublicHost(string $host, bool $resolveDns): bool
     {
         $host = self::normalizeHost($host);

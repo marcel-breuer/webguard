@@ -35,7 +35,6 @@ return [
         'description' => 'Select your preferred theme.',
     ],
     'notification_settings' => [
-        'phone' => ['unverified' => 'Verify a phone number before enabling SMS or voice notifications.'],
         'heading' => 'Notification Settings',
         'description' => 'Configure your notification channels. Choose which channels a monitoring uses in that monitoring.',
         'channels_heading' => 'Channels',

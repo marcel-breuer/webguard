@@ -71,7 +71,7 @@ class McpManagementToolsTest extends TestCase
         $this->assertContains('webguard://teams/{team_id}/escalation-policies', $resourceTemplates);
 
         $prompts = $this->rpc($token, $session, 'prompts/list')->json('result.prompts.*.name');
-        $this->assertSame(['investigate_incident', 'monitoring_health_review', 'draft_status_page_update', 'triage_incident', 'weekly_review', 'onboard_website'], $prompts);
+        $this->assertSame(['investigate_incident', 'monitoring_health_review', 'draft_status_page_update', 'triage_incident', 'weekly_review', 'weekly_uptime_report', 'plan_maintenance', 'post_incident_review', 'onboard_website'], $prompts);
     }
 
     public function test_every_write_tool_is_marked_and_annotated_and_requires_the_write_ability(): void
@@ -107,17 +107,21 @@ class McpManagementToolsTest extends TestCase
         $token = $this->key($user, [ApiKeyAbility::MANAGEMENT_WRITE]);
         $session = $this->initialize($token);
 
-        $response = $this->callTool($token, $session, 'create_monitoring_group', ['name' => 'Preview only', 'dry_run' => true]);
+        $response = $this->callTool($token, $session, 'create_team', ['name' => 'Preview only', 'dry_run' => true]);
 
         $response->assertOk()->assertJsonPath('result.structuredContent.dry_run', true)
             ->assertJsonPath('result.structuredContent.executed', false)
             ->assertJsonPath('result.structuredContent.validation', 'schema');
-        $this->assertDatabaseMissing('monitoring_groups', ['name' => 'Preview only']);
+        $this->assertDatabaseMissing('teams', ['name' => 'Preview only']);
         $this->assertDatabaseHas('activity_log', [
             'log_name' => 'mcp',
             'event' => 'mcp_write',
             'causer_id' => $user->id,
         ]);
+        $properties = (string) \Spatie\Activitylog\Models\Activity::query()->where('log_name', 'mcp')->latest('id')->value('properties');
+        $this->assertStringContainsString('"tool":"create_team"', $properties);
+        $this->assertStringContainsString('argument_names', $properties);
+        $this->assertStringNotContainsString('Preview only', $properties);
     }
 
     public function test_pause_and_resume_dry_runs_report_the_status_change_without_persisting(): void

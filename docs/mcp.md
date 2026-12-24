@@ -171,7 +171,9 @@ REST response body. Errors are tool errors (`isError: true`) with a short messag
 
 All of these change data. Destructive tools cannot be undone.
 
-Every write tool accepts optional `dry_run: true`. A dry run does not execute the write. Most tools return the intended method, route and redacted arguments with `executed: false`; these previews validate the tool schema only, without server-side validation or target authorization. `pause_monitoring` and `resume_monitoring` resolve the requested monitoring using the same manageability check as the REST update endpoint and return `would_change` with its ID, name, current status and requested status. They do not persist a change, and reject monitorings the key owner cannot manage. Every write attempt, including dry runs, is recorded in the activity log as an MCP action with the tool, key ID, dry-run flag and redacted arguments.
+Every write tool accepts optional `dry_run: true`. A dry run never executes its REST write route. Monitoring and group operations resolve the target and apply the same ownership checks as the corresponding write; previews include intended changes or impact counts. Create monitoring previews also check the caller's package limit. Maintenance previews show the requested window or the existing one-off window. Tools without a specific planner return the intended method, route and redacted arguments with `executed: false`; these previews validate the tool schema only. Every write attempt, including dry runs, is recorded in the activity log as an MCP action with the tool, key ID, dry-run flag and the names of the supplied arguments. Argument values are never logged. The admin activity log marks these entries as "via MCP" with the tool name.
+
+For example, `update_monitoring` accepts the usual update fields plus `dry_run: true` and returns only differing fields (secrets remain redacted). `delete_monitoring` and `reset_monitoring_results` return counts of related results, incidents, status page components and group memberships without deleting anything. `delete_monitoring_group` reports how many monitorings remain untouched.
 
 | Tool | Inputs (`?` optional) | Description |
 | --- | --- | --- |
@@ -236,6 +238,9 @@ Prompts are instruction templates. They contain no customer data and perform no 
 | `draft_status_page_update` | `status_page_id`, `incident_id` | Draft a customer-facing update and post it only after explicit confirmation. |
 | `triage_incident` | `incident_id` | Review incident impact and likely causes, then recommend safe next steps. |
 | `weekly_review` | none | Review seven days of monitoring health and incidents. |
+| `weekly_uptime_report` | none | Write a factual uptime report for the past seven days, read-only. |
+| `plan_maintenance` | `target`, `timeframe` | Check overlaps, preview the window with `dry_run`, and schedule only after explicit confirmation. |
+| `post_incident_review` | `incident_id` | Draft a blameless post-incident review from diagnosis, analytics and timeline, read-only. |
 | `onboard_website` | `website_url` | Propose a monitoring configuration and wait for confirmation before creating it. |
 
 ## Example session

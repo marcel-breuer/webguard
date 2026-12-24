@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Jobs;
 
 use App\Mail\PublicStatusPageIncidentUpdateMail;
+use App\Jobs\DeliverStatusPageWebhook;
 use App\Models\IncidentUpdate;
 use App\Models\StatusPage;
 use App\Models\StatusPageSubscription;
+use App\Services\PublicStatusPayloadService;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -59,6 +61,12 @@ class SendStatusPageIncidentUpdateNotifications implements ShouldBeUnique, Shoul
                     new PublicStatusPageIncidentUpdateMail($statusPageSubscription, $statusPage, $incidentUpdate, $this->status),
                 );
             },
+        );
+
+        $event = $this->status === 'resolved' ? 'incident.resolved' : ($incidentUpdate->created_at?->getTimestamp() === $incidentUpdate->updated_at?->getTimestamp() ? 'incident.created' : 'incident.updated');
+        $payload = app(PublicStatusPayloadService::class)->payload($statusPage->id);
+        $statusPage->webhooks()->where('enabled', true)->whereJsonContains('events', $event)->each(
+            fn ($webhook) => dispatch(new DeliverStatusPageWebhook($webhook->id, $event, $payload))->afterCommit(),
         );
 
         $incidentUpdate->forceFill(['notified_at' => Date::now()])->save();

@@ -25,6 +25,7 @@ export interface StatusPage {
     name: string;
     description: string | null;
     logo_url?: string | null;
+    logo_alt?: string | null;
     accent_color?: string | null;
     footer_text?: string | null;
     publication: { is_public: boolean; can_change: boolean };

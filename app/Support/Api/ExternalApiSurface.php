@@ -45,8 +45,7 @@ final class ExternalApiSurface
 
         $relative = mb_substr($name, 4);
 
-        if (str_starts_with($relative, 'profile.phone-number.')
-            || in_array($relative, ['teams.my-shifts', 'teams.on-call-calendar-link'], true)) {
+        if (in_array($relative, ['teams.my-shifts', 'teams.on-call-calendar-link'], true)) {
             return false;
         }
 

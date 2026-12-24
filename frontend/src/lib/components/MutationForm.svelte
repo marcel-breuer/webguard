@@ -4,6 +4,7 @@
     import { FirstPartyApiError, requestFirstPartyApi } from "#lib/api/client.ts";
     import Button from "#lib/components/Button.svelte";
     import type { Snippet } from "svelte";
+    import { tick } from "svelte";
 
     interface Props {
         action: string;
@@ -30,6 +31,18 @@
     let message = $state("");
     let errors = $state<Record<string, string[]>>({});
     let sessionRecovery = $state(false);
+    let errorSummary = $state<HTMLElement | null>(null);
+
+    function errorTarget(form: HTMLFormElement, name: string): HTMLElement | null {
+        const field = form.elements.namedItem(name);
+        const control = field instanceof RadioNodeList ? field.item(0) : field;
+        return control instanceof HTMLElement ? control : null;
+    }
+
+    function errorTargetId(name: string): string {
+        const form = errorSummary?.closest("form");
+        return form instanceof HTMLFormElement ? errorTarget(form, name)?.id ?? "" : "";
+    }
 
     async function submit(event: SubmitEvent): Promise<void> {
         event.preventDefault();
@@ -56,6 +69,8 @@
         } catch (error) {
             if (error instanceof FirstPartyApiError) {
                 errors = error.errors;
+                await tick();
+                errorSummary?.focus();
                 sessionRecovery = error.status === 401 || error.status === 419;
                 message = sessionRecovery
                     ? "Your session has expired. Sign in again, then retry without losing the values entered here."
@@ -72,6 +87,17 @@
 <form class="grid gap-4" onsubmit={submit} novalidate>
     {@render children?.()}
 
+    {#if Object.keys(errors).length > 0}
+        <Alert bind:ref={errorSummary} variant="destructive" class="font-medium" role="alert" tabindex={-1} aria-labelledby="form-error-heading">
+            <p id="form-error-heading" class="font-bold">Please correct the following errors:</p>
+            <ul class="mt-2 list-inside list-disc">
+                {#each Object.entries(errors) as [name, fieldErrors] (name)}
+                    <li><a class="underline underline-offset-2" href={`#${errorTargetId(name)}`} onclick={(event) => { const form = (event.currentTarget as HTMLElement).closest("form"); const target = form ? errorTarget(form, name) : null; if (target) { event.preventDefault(); target.focus(); } }}>{fieldErrors[0]}</a></li>
+                {/each}
+            </ul>
+        </Alert>
+    {/if}
+
     {#if message}
         <Alert
             variant={Object.keys(errors).length > 0 ? "destructive" : "default"}
@@ -84,5 +110,5 @@
         {#if sessionRecovery}<ActionLink variant="link" class="min-h-0 justify-start border-0 p-0 font-bold tracking-normal text-wg-accent no-underline" href="/login?expired=1">Sign in again</ActionLink>{/if}
     {/if}
 
-    <Button type="submit" disabled={submitDisabled} loading={submitting}>{submitLabel}</Button>
+    <Button class="min-h-11" type="submit" disabled={submitDisabled} loading={submitting}>{submitLabel}</Button>
 </form>

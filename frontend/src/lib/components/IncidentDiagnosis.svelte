@@ -6,6 +6,7 @@
     import { FirstPartyApiError, requestFirstPartyApi } from "#lib/api/client.ts";
     import type { IncidentDiagnosis, IncidentDiagnosisPayload } from "#lib/api/monitoring.ts";
     import { formatDateTime } from "#lib/i18n/format.ts";
+    import ChevronDownIcon from "@lucide/svelte/icons/chevron-down";
     import Button from "#lib/components/Button.svelte";
     import StatusBadge from "#lib/components/StatusBadge.svelte";
 
@@ -52,7 +53,7 @@
 
 <Surface variant="inset" class="mt-4 rounded-xl border border-wg-border bg-wg-surface-muted/40 p-4 shadow-none sm:p-5">
     <div class="flex flex-wrap items-center justify-between gap-3">
-        <h3 class="font-bold">Probable cause</h3>
+        <h2 class="m-0 text-base font-bold">Probable cause</h2>
         <Button variant="quiet" class="min-h-9 px-3 py-1.5" loading={recomputing} onclick={recompute}>Recompute diagnosis</Button>
     </div>
     {#if primary}
@@ -69,7 +70,7 @@
         </ul>
         {#if others.length > 0}
             <Collapsible.Root class="mt-4 text-sm">
-                <Collapsible.Trigger class="cursor-pointer font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wg-focus">Other hypotheses</Collapsible.Trigger>
+                <Collapsible.Trigger class="group flex min-h-11 cursor-pointer items-center gap-2 rounded-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wg-focus"><span>Other hypotheses</span><ChevronDownIcon class="size-4 transition-transform group-data-[state=open]:rotate-180" aria-hidden="true" /></Collapsible.Trigger>
             <Collapsible.Content>
                         <ol class="mt-2 grid gap-3 p-0">
                             {#each others as hypothesis (hypothesis.rank)}

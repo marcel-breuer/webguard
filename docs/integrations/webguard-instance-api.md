@@ -107,11 +107,17 @@ An unassigned monitoring returns `403` with
 
 | Endpoint | Required fields | Optional fields | Success response |
 | --- | --- | --- | --- |
-| `POST /monitoring-responses` | `monitoring_id` plus legacy `status` or sufficient raw evidence | `http_status_code` (100-599), `response_time` (>= 0), `vital_values`, `check_interval_seconds` (60-65535) | `{"message":"Monitoring response stored successfully."}` |
+| `POST /monitoring-responses` | `monitoring_id` plus legacy `status` or sufficient raw evidence | `http_status_code` (100-599), `response_time` (>= 0), `vital_values`, `check_interval_seconds` (60-65535), `observation.observed_at`, `reported_at` | `{"message":"Monitoring response stored successfully."}` |
 | `POST /incidents` | `monitoring_id`, `down_at` | — | `{"message":"Incident stored successfully."}` |
 | `PUT /incidents/{monitoring}` | `up_at` | — | `{"message":"Incident updated successfully."}` |
-| `POST /ssl-results` | `monitoring_id`, `is_valid` | `expires_at`, `issuer`, `issued_at` | `{"message":"SSL result stored successfully."}` |
-| `POST /domain-results` | `monitoring_id`, `is_valid` | `expires_at`, `registrar`, `checked_at` | `{"message":"Domain expiration result stored successfully."}` |
+| `POST /ssl-results` | `monitoring_id`, `is_valid` | `expires_at`, `issuer`, `issued_at`, `reported_at` | `{"message":"SSL result stored successfully."}` |
+| `POST /domain-results` | `monitoring_id`, `is_valid` | `expires_at`, `registrar`, `checked_at`, `reported_at` | `{"message":"Domain expiration result stored successfully."}` |
+
+`observation.observed_at` is the instance's time for the monitoring observation;
+`reported_at` is the instance's callback send time. Both are optional for older
+instances. Core uses a reported timestamp to correct clock skew only when it is
+over five minutes, clamps future observations to receipt time, and bounds past
+observations to seven days. Callback receipt remains in `created_at`.
 
 `status` must be a valid Core monitoring-status enum when supplied. It is a
 legacy compatibility fallback; new scanner versions should omit it and send raw
@@ -140,6 +146,16 @@ incident returns `404` with `{"message":"No open incident found."}`.
 
 ## Retry and idempotency
 
+Callbacks may include `reported_at` (RFC 3339 date/time) to identify when the
+instance sent the callback. Monitoring response callbacks may also include
+`observation.observed_at`, the RFC 3339 time the check began. Core ignores the
+rest of `observation`. Both timestamps are optional for backward compatibility.
+Core ignores clock skew up to five seconds; for larger skew it adjusts the
+observation time by `received_at - reported_at`. The adjusted time is capped at
+receipt time and is discarded when it is more than 24 hours old. If either
+timestamp is missing, `observed_at` remains empty and readers can fall back to
+receipt time. SSL and domain callbacks accept `reported_at` but ignore it.
+
 New instance versions send a UUID v4 `Idempotency-Key` header on
 `/monitoring-responses`, `/ssl-results`, and `/domain-results`. The value is
 created once per claimed or independently executed monitoring job and is reused
@@ -162,7 +178,7 @@ deduplicate those legacy callbacks.
 
 ## Coordinated changes
 
-1. Create and link a `webguard-instance` issue before changing this contract.
+1. Core #1280 and instance #92 track this compatible contract update.
 2. Update Core and instance contract tests together.
 3. Deploy compatible Core and instance changes as one coordinated rollout.
 

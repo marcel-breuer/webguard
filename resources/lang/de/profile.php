@@ -35,12 +35,11 @@ return [
         'description' => 'Wählen Sie Ihr bevorzugtes Design.',
     ],
     'notification_settings' => [
-        'phone' => ['unverified' => 'Bestätigen Sie eine Telefonnummer, bevor Sie SMS- oder Sprachnachrichten aktivieren.'],
         'heading' => 'Benachrichtigungseinstellungen',
         'description' => 'Konfigurieren Sie Ihre Benachrichtigungskanäle. Welche Kanäle eine Überwachung nutzt, legen Sie in der jeweiligen Überwachung fest.',
         'channels_heading' => 'Kanäle',
         'enabled' => 'Aktiviert',
-        'hint_banner' => 'Konfigurieren Sie mindestens einen Kanal, um weiterhin Incident-, SSL- und Domain-Ablaufbenachrichtigungen zu erhalten.',
+        'hint_banner' => 'Konfigurieren Sie mindestens einen Kanal, um weiterhin Vorfall-, SSL- und Domain-Ablaufbenachrichtigungen zu erhalten.',
         'digest' => [
             'heading' => 'Monitoring-Zusammenfassung',
             'description' => 'Erhalten Sie eine E-Mail-Zusammenfassung über alle Ihre aktiven Überwachungen.',
@@ -75,7 +74,7 @@ return [
             ],
         ],
         'events' => [
-            'incident' => 'Incident',
+            'incident' => 'Vorfall',
             'recovery' => 'Wiederherstellung',
             'ssl_expiring' => 'SSL läuft bald ab',
             'ssl_expired' => 'SSL abgelaufen',

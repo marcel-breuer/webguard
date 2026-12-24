@@ -77,6 +77,7 @@ class ArchiveMonitoringResponsesCommand extends Command
                             'vital_values' => $monitoringResponse->vital_values !== null
                                 ? json_encode($monitoringResponse->vital_values, JSON_THROW_ON_ERROR)
                                 : null,
+                            'observed_at' => $monitoringResponse->observed_at,
                             'created_at' => $monitoringResponse->created_at,
                             'updated_at' => $monitoringResponse->updated_at,
                         ];

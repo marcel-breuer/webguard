@@ -98,7 +98,8 @@ in both repositories.
 The scanner implementation work is tracked in
 [webguard-instance #35](https://github.com/marcel-breuer/webguard-instance/issues/35).
 Every later change to the instance contract must create and link a specific
-issue in that repository before Core implementation begins.
+issue in that repository before Core implementation begins. Core #1280 links
+instance #92 for optional observation and report timestamps.
 
 ## HTTP conventions
 

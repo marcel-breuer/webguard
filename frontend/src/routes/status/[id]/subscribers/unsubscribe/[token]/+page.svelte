@@ -33,10 +33,10 @@
                     <FieldLabel class="text-sm font-bold text-wg-text" for="unsubscribe-email">Email address</FieldLabel>
                     <Input id="unsubscribe-email" aria-invalid={form?.error ? true : undefined} name="email" type="email" autocomplete="email" required aria-describedby={form?.error ? "unsubscribe-email-error" : undefined} value={form?.email ?? ""} />
                     {#if form?.error}
-                        <Alert.Root id="unsubscribe-email-error" variant="destructive"><Alert.Description>{form.error}</Alert.Description></Alert.Root>
+                        <Alert.Root id="unsubscribe-email-error" variant="destructive" role="alert" aria-live="assertive"><Alert.Description>{form.error}</Alert.Description></Alert.Root>
                     {/if}
                 </Field>
-                <Button variant="danger" type="submit">Unsubscribe</Button>
+                <Button class="min-h-11" variant="danger" type="submit">Unsubscribe</Button>
             </form>
         </Card.Content>
     </Card.Root>

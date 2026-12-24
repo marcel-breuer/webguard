@@ -34,6 +34,9 @@ class MonitoringResponseArchived extends Model
     /** @use HasFactory<Factory<self>> */
     use HasFactory;
 
+    /** @var list<string> */
+    protected $hidden = ['checked_at'];
+
     /**
      * Get the monitoring that owns the archived response.
      *

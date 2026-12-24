@@ -45,6 +45,7 @@
 <svelte:head><title>Authorize application | WebGuard</title></svelte:head>
 
 <main class="mx-auto w-[min(34rem,calc(100%_-_2rem))] py-6 sm:py-12">
+    <h1 class="sr-only">Authorize application</h1>
     {#if data.request}
         <Card title={`Allow ${data.request.client.name} to access WebGuard?`} description="This application wants to connect to your account through MCP. You can revoke access at any time in your profile.">
             <fieldset class="m-0 grid gap-3 border-0 p-0">

@@ -17,7 +17,7 @@
     let localeOpen = $state(false);
 </script>
 
-<main class="mx-auto flex min-h-screen w-[min(36rem,calc(100%_-_2rem))] items-center py-8 sm:py-12">
+<main id="main-content" tabindex="-1" class="mx-auto flex min-h-screen outline-none w-[min(36rem,calc(100%_-_2rem))] items-center py-8 sm:py-12">
     <Card.Root as="section" variant="overlay" class="w-full">
         <Card.Content class="p-6 sm:p-10">
             <div class="flex items-center justify-between gap-4">

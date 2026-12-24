@@ -16,12 +16,13 @@
     let announcement = $state("");
 
     afterNavigate(({ from, to }) => {
-        if (from?.url.pathname === to?.url.pathname) return;
-        const title = document.title;
+        if (!from || from.url.pathname === to?.url.pathname) return;
         announcement = "";
         requestAnimationFrame(() => {
+            const main = document.querySelector<HTMLElement>("main#main-content");
+            const title = document.title;
+            main?.focus({ preventScroll: true });
             announcement = title;
-            document.querySelector<HTMLElement>("main#main-content")?.focus({ preventScroll: true });
         });
     });
 
@@ -36,6 +37,7 @@
 </svelte:head>
 
 <div id="localized-app" use:localize={{ locale: data.locale, messages: data.messages }}>
+    <a href="#main-content" class="sr-only fixed top-3 left-3 z-[60] rounded-md bg-wg-surface px-4 py-2 font-semibold text-wg-text shadow-lg focus:not-sr-only focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wg-focus">Skip to main content</a>
     <p class="sr-only" aria-live="polite" aria-atomic="true">{announcement}</p>
     {@render children()}
 </div>
