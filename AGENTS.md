@@ -309,8 +309,7 @@ Workflows:
 | Workflow / job | Purpose |
 | --- | --- |
 | `ci.yml` / `changes` | Decides whether the topology smoke test is needed for a pull request (`.github/scripts/should-run-topology-smoke.sh`). Feeds `topology`. |
-| `ci.yml` / `tests` | Full Pest unit and feature suite (`composer test`) in the CI Docker image. |
-| `ci.yml` / `phpstan` | PHPStan analysis using the committed baseline in the CI Docker image. Pull requests may remove baseline entries or lower their counts; new entries and increased counts fail CI. |
+| `ci.yml` / `tests` | PHPStan analysis using the committed baseline, then the full Pest unit and feature suite (`composer test`), in one CI Docker image. Pull requests may remove PHPStan baseline entries or lower their counts; new entries and increased counts fail CI. |
 | `ci.yml` / `topology` | SvelteKit container topology smoke test, only when runtime or infrastructure files change. |
 | `dependabot-auto-merge.yml` | Auto-merge for Dependabot pull requests (`pull_request_target`). Not a test or release step. |
 | `tag.yml` | After a successful `CI` run on `main`, creates the next tag and publishes the GitHub release notes. Also supports manual backfill. |

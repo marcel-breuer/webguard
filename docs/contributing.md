@@ -50,7 +50,7 @@ Contributions are welcome. Please keep changes focused, tested, and easy to revi
 
 ## Static analysis
 
-PHPStan with Larastan runs at level 8 over `app`, `config`, and `routes` (`composer analyse`). The PHPStan CI job fails on any error outside the baseline.
+PHPStan with Larastan runs at level 8 over `app`, `config`, and `routes` (`composer analyse`). The PHPStan step of the CI `Tests and PHPStan` job fails on any error outside the baseline.
 
 Legacy findings that predate level 8 are recorded in `phpstan-baseline.neon`, which `phpstan.neon` includes. The baseline policy is:
 
