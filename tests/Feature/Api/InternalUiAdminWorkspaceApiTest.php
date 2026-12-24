@@ -156,7 +156,7 @@ class InternalUiAdminWorkspaceApiTest extends TestCase
 
     public function test_admin_can_search_filter_sort_and_paginate_every_admin_table(): void
     {
-        Package::factory()->create();
+        Package::factory()->create(['monitoring_limit' => 1, 'price' => 1.00]);
         $admin = User::factory()->create(['role' => UserRole::ADMIN]);
         $regularUser = User::factory()->create(['name' => 'Alpha member', 'role' => UserRole::REGULAR]);
         $hiddenPackage = Package::factory()->create(['monitoring_limit' => 10, 'price' => 9.99, 'is_selectable' => false]);
