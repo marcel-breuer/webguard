@@ -52,7 +52,7 @@ class ServerInstance extends Model
 
     private const int HASH_SLOT_EXPIRY_SECONDS = 10;
 
-    private const int HASH_SLOT_WAIT_SECONDS = 3;
+    private const int HASH_SLOT_WAIT_SECONDS = 1;
 
     private const int HASH_SLOT_POLL_MILLISECONDS = 50;
 

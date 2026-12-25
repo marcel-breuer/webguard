@@ -48,7 +48,7 @@ running the slow password hash on every call, Core remembers the outcome as a
 keyed digest (HMAC under `APP_KEY`): a valid key until it is rotated, a rejected
 one for one minute. Rotation, deactivation, and deletion apply on the next
 request. Instance routes have no request quota. At most two password hashes run
-at once per instance code; a key Core has not seen yet waits up to three seconds
+at once per instance code; a key Core has not seen yet waits about a second
 for a turn and then gets `503` with `Retry-After`. Verified keys never wait. Any
 future quota must be coordinated with the instance client because `429` and
 `Retry-After` behavior affects callback retry handling.
