@@ -1,6 +1,7 @@
 <script lang="ts">
     import PageContainer from "#lib/components/PageContainer.svelte";
     import PageHeader from "#lib/components/PageHeader.svelte";
+    import { requestConfirmation } from "#lib/confirmation.ts";
     import { onMount } from "svelte";
     import { page } from "$app/state";
     import { appRoutes } from "#lib/routes.ts";
@@ -309,7 +310,7 @@
     function reload(): void { window.location.reload(); }
 
     async function removeTeamEntry(endpoint: string, label: string): Promise<void> {
-        if (!globalThis.confirm(`Remove ${label}? This cannot be undone.`)) return;
+        if (!(await requestConfirmation({ title: "Remove item?", description: "Remove :name? This cannot be undone.", confirmLabel: "Remove", replacements: { name: label } }))) return;
         teamActionError = "";
 
         try {

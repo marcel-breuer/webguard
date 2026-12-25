@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { requestConfirmation } from "#lib/confirmation.ts";
     import PageContainer from "#lib/components/PageContainer.svelte";
     import PageHeader from "#lib/components/PageHeader.svelte";
     import { EmptyDescription } from "#lib/components/ui/empty/index.ts";
@@ -59,7 +60,7 @@
     }
 
     async function cancel(window: MaintenanceWindow): Promise<void> {
-        if (!globalThis.confirm(`Clear maintenance for ${window.target.name}?`)) return;
+        if (!(await requestConfirmation({ title: "Clear maintenance?", description: "Clear maintenance for :name?", confirmLabel: "Clear maintenance", replacements: { name: window.target.name } }))) return;
 
         if (pendingWindowAction !== null) {
             return;

@@ -1,6 +1,7 @@
 <script lang="ts">
     import PageContainer from "#lib/components/PageContainer.svelte";
     import PageHeader from "#lib/components/PageHeader.svelte";
+    import { requestConfirmation } from "#lib/confirmation.ts";
     import { EmptyDescription } from "#lib/components/ui/empty/index.ts";
     import { Card as Surface } from "#lib/components/ui/card/index.ts";
     import { Badge } from "#lib/components/ui/badge/index.ts";
@@ -97,7 +98,7 @@
     }
 
     async function suppressIncidentUpdate(incident: StatusPageIncident, update: StatusPageIncident["updates"][number]): Promise<void> {
-        if (suppressingUpdateId || publishingUpdate || !globalThis.confirm("Suppress this automatic public incident update?")) {
+        if (suppressingUpdateId || publishingUpdate || !(await requestConfirmation({ title: "Suppress incident update?", description: "Suppress the automatic public incident update on :name?", confirmLabel: "Suppress update", replacements: { name: statusPage.name } }))) {
             return;
         }
 
@@ -131,7 +132,7 @@
     }
 
     async function dismissAnnouncement(): Promise<void> {
-        if (!announcement || dismissingAnnouncement || publishingAnnouncement || !globalThis.confirm("Dismiss this status page announcement?")) {
+        if (!announcement || dismissingAnnouncement || publishingAnnouncement || !(await requestConfirmation({ title: "Dismiss announcement?", description: "Dismiss the announcement on :name?", confirmLabel: "Dismiss announcement", replacements: { name: statusPage.name } }))) {
             return;
         }
 

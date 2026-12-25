@@ -167,6 +167,32 @@ class SvelteKitQualityGateTest extends TestCase
         $this->assertStringContainsString('aria-label={searchPlaceholder}', $select);
     }
 
+    public function test_custom_select_dispatches_native_form_changes_and_adapts_short_lists(): void
+    {
+        $select = file_get_contents(base_path('frontend/src/lib/components/Select.svelte'));
+        $monitorings = file_get_contents(base_path('frontend/src/routes/(app)/monitorings/+page.svelte'));
+        $confirmDialog = file_get_contents(base_path('frontend/src/lib/components/ConfirmDialog.svelte'));
+        $button = file_get_contents(base_path('frontend/src/lib/components/ui/button/button.svelte'));
+        $contrast = file_get_contents(base_path('frontend/scripts/check-contrast.ts'));
+
+        $this->assertIsString($select);
+        $this->assertIsString($monitorings);
+        $this->assertIsString($confirmDialog);
+        $this->assertIsString($button);
+        $this->assertIsString($contrast);
+        $this->assertStringContainsString('<NativeSelect bind:ref={sourceSelect} bind:value={() => (multiple ? selectedValues : value), () => {}}', $select);
+        $this->assertStringContainsString('{form} {onchange}', $select);
+        $this->assertStringContainsString('sourceSelect?.dispatchEvent(new Event("change", { bubbles: true }))', $select);
+        $this->assertStringContainsString('searchable ?? availableOptions.length > 8', $select);
+        $this->assertStringContainsString('else content?.querySelector<HTMLElement>("[data-command-root]")?.focus()', $select);
+        $this->assertStringContainsString('multiple || (options !== undefined && !required)', $select);
+        $this->assertStringContainsString('role="checkbox" aria-checked={bulkTagIds.includes(tag.id)}', $monitorings);
+        $this->assertStringContainsString('role="radio" aria-checked={bulkGroupId === group.id}', $monitorings);
+        $this->assertStringContainsString('variant="danger-confirm"', $confirmDialog);
+        $this->assertStringContainsString('"danger-confirm": "border-wg-status-down-solid bg-wg-status-down-solid', $button);
+        $this->assertStringContainsString('["Destructive confirm / button", "--wg-status-down-solid-foreground", "--wg-status-down-solid", 4.5]', $contrast);
+    }
+
     public function test_shared_sveltekit_components_preserve_mobile_navigation_and_content_space(): void
     {
         $appShell = file_get_contents(base_path('frontend/src/lib/components/AppShell.svelte'));

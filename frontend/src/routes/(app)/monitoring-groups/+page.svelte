@@ -1,6 +1,7 @@
 <script lang="ts">
     import PageContainer from "#lib/components/PageContainer.svelte";
     import PageHeader from "#lib/components/PageHeader.svelte";
+    import { requestConfirmation } from "#lib/confirmation.ts";
     import { page } from "$app/state";
     import * as Alert from "#lib/components/ui/alert/index.ts";
     import { Button as ActionLink } from "#lib/components/ui/button/index.ts";
@@ -52,7 +53,7 @@
             return;
         }
 
-        if (!window.confirm(`Delete ${group.name}? Monitorings will not be deleted.`)) return;
+        if (!(await requestConfirmation({ title: "Delete monitoring group?", description: "Delete monitoring group :name? Its monitorings will not be deleted.", confirmLabel: "Delete", replacements: { name: group.name } }))) return;
 
         actionPending = true;
         actionError = "";

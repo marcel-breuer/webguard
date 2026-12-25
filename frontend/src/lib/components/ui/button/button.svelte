@@ -12,6 +12,7 @@
 				secondary: "border-transparent bg-secondary text-secondary-foreground hover:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)] aria-expanded:bg-secondary aria-expanded:text-secondary-foreground",
 				ghost: "border-transparent text-wg-text-muted enabled:hover:text-wg-text enabled:hover:bg-wg-surface-muted",
 				destructive: "border-wg-control-border bg-wg-surface text-wg-text enabled:hover:bg-wg-surface-muted",
+                "danger-confirm": "border-wg-status-down-solid bg-wg-status-down-solid text-wg-status-down-solid-foreground enabled:hover:brightness-95",
 				dismiss: "border-transparent",
 				link: "border-transparent text-wg-link underline-offset-4 hover:underline",
 			},

@@ -1,6 +1,7 @@
 <script lang="ts">
     import PageContainer from "#lib/components/PageContainer.svelte";
     import PageHeader from "#lib/components/PageHeader.svelte";
+    import { requestConfirmation } from "#lib/confirmation.ts";
     import * as Alert from "#lib/components/ui/alert/index.ts";
     import { Button as ActionLink } from "#lib/components/ui/button/index.ts";
     import { formatNumber } from "#lib/i18n/format.ts";
@@ -47,7 +48,7 @@
             return;
         }
 
-        if (!globalThis.confirm(`Delete ${statusPage.name}? This cannot be undone.`)) return;
+        if (!(await requestConfirmation({ title: "Delete status page?", description: "Delete status page :name? This action cannot be undone.", confirmLabel: "Delete", replacements: { name: statusPage.name } }))) return;
 
         actionPending = true;
         error = "";
