@@ -137,12 +137,12 @@ class PrometheusMetricsApiTest extends TestCase
         $user = User::factory()->create();
         $monitoring = Monitoring::factory()->for($user)->create();
         $payloads = resolve(AvailabilityPayloadFactory::class);
-        $this->mock(MonitoringAvailabilityService::class, function (MockInterface $mock) use ($payloads): void {
-            $mock->shouldReceive('getUptimeDowntimesForRanges')->andReturn([
+        $this->mock(MonitoringAvailabilityService::class, function (MockInterface $mock) use ($monitoring, $payloads): void {
+            $mock->shouldReceive('getUptimeDowntimesForRangesMany')->andReturn([$monitoring->id => [
                 '1' => $payloads->build(Date::now()->subDay(), Date::now(), null, 1440, 0, 0, 1, 0, 0, 0),
                 '7' => $payloads->build(Date::now()->subDays(7), Date::now(), null, 999, 1, 0, 1, 1, 0, 1),
                 '30' => $payloads->empty(Date::now()->subDays(30), Date::now(), null),
-            ]);
+            ]]);
         });
 
         $content = $this->scrape($user)->assertOk()->getContent();
@@ -167,11 +167,6 @@ class PrometheusMetricsApiTest extends TestCase
 
     public function test_uncached_scrape_query_count_does_not_grow_with_monitorings(): void
     {
-        $this->mock(MonitoringAvailabilityService::class, function (MockInterface $mock): void {
-            // Availability reuses the per-monitoring stats cache; this test bounds every other query.
-            $mock->shouldReceive('getUptimeDowntimesForRanges')->andReturn([]);
-        });
-
         // Seed everything first: the monitoring user scope follows the authenticated user once a request ran.
         $small = $this->userWithLocatedMonitorings(2);
         $large = $this->userWithLocatedMonitorings(12);

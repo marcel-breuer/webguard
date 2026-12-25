@@ -102,7 +102,7 @@ class AggregatedAvailabilityCalculator
      * @param  Collection<int, Monitoring>  $monitorings
      * @return array<string, MonitoringAvailabilityPayload>
      */
-    public function calculateForMany(Collection $monitorings, Carbon $startDate, Carbon $endDate): array
+    public function calculateForMany(Collection $monitorings, Carbon $startDate, Carbon $endDate, bool $includeIncidentCounts = false): array
     {
         $ids = $monitorings->pluck('id')->all();
         if ($ids === []) {
@@ -117,7 +117,11 @@ class AggregatedAvailabilityCalculator
             ->groupBy('monitoring_id')
             ->get()
             ->keyBy(static fn (object $row): string => (string) $row->monitoring_id);
-        return $monitorings->mapWithKeys(function (Monitoring $monitoring) use ($trackingStarts, $daily, $startDate, $endDate): array {
+        $incidentCounts = $includeIncidentCounts
+            ? $this->availabilityIncidentCounter->countOverlappingFor($monitorings, $startDate, $endDate)
+            : [];
+
+        return $monitorings->mapWithKeys(function (Monitoring $monitoring) use ($trackingStarts, $daily, $incidentCounts, $startDate, $endDate): array {
             $trackingStartedAt = $trackingStarts[$monitoring->id] ?? null;
             if ($trackingStartedAt === null || $trackingStartedAt->gt($endDate)) {
                 return [$monitoring->id => $this->availabilityPayloadFactory->empty($startDate, $endDate, $trackingStartedAt)];
@@ -135,7 +139,7 @@ class AggregatedAvailabilityCalculator
                 (int) ($aggregated->uptime_total ?? 0),
                 (int) ($aggregated->downtime_total ?? 0),
                 (int) ($aggregated->unknown_total ?? 0),
-                0,
+                $incidentCounts[$monitoring->id] ?? 0,
             )];
         })->all();
     }

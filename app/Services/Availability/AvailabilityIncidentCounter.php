@@ -33,6 +33,32 @@ class AvailabilityIncidentCounter
             ->all();
     }
 
+    /**
+     * countOverlapping() for monitorings whose ranges share the end but not the start.
+     *
+     * @param  non-empty-array<string, Carbon>  $startDates  keyed by monitoring ID
+     * @return array<string, int>
+     */
+    public function countOverlappingSince(array $startDates, Carbon $endDate): array
+    {
+        $earliest = min($startDates);
+        $counts = [];
+
+        DB::table((new Incident)->getTable())
+            ->whereIn('monitoring_id', array_keys($startDates))
+            ->where('down_at', '<=', $endDate)
+            ->where(static fn (Builder $builder) => $builder->where('up_at', '>=', $earliest)->orWhereNull('up_at'))
+            ->get(['monitoring_id', 'up_at'])
+            ->each(static function (object $row) use ($startDates, &$counts): void {
+                $id = (string) $row->monitoring_id;
+                if ($row->up_at === null || $row->up_at >= $startDates[$id]->toDateTimeString()) {
+                    $counts[$id] = ($counts[$id] ?? 0) + 1;
+                }
+            });
+
+        return $counts;
+    }
+
     public function countStartedBetween(Monitoring $monitoring, Carbon $startDate, Carbon $endDate): int
     {
         return (int) $monitoring->incidents()

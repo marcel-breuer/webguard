@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Services;
 
-use App\Data\MonitoringAvailabilityPayload;
 use App\Enums\MonitoringStatus;
 use App\Enums\MonitoringType;
 use App\Enums\RegionalConsensusStatus;
@@ -79,6 +78,7 @@ final class PrometheusMetricsService
         $now = Date::now();
         $monitorings = $this->monitorings($user);
         $latestResponses = $this->latestResponsesByLocation($monitorings, $now);
+        $uptimeRatios = $this->uptimeRatios($monitorings, $now);
 
         /** @var array<string, list<string>> $samples */
         $samples = array_fill_keys(array_keys(self::FAMILIES), []);
@@ -121,7 +121,7 @@ final class PrometheusMetricsService
                 $samples['webguard_monitoring_last_check_timestamp_seconds'][] = $this->sample('webguard_monitoring_last_check_timestamp_seconds', $labels, $response->created_at->getTimestamp());
             }
 
-            foreach ($this->uptimeRatios($monitoring, $now) as $window => $ratio) {
+            foreach ($uptimeRatios[$id] as $window => $ratio) {
                 $samples['webguard_monitoring_uptime_ratio'][] = $this->sample('webguard_monitoring_uptime_ratio', ['monitoring_id' => $id, 'window' => $window], $ratio);
             }
 
@@ -207,30 +207,50 @@ final class PrometheusMetricsService
     }
 
     /**
-     * @return array<string, float> `window` label => ratio
+     * @param  Collection<int, Monitoring>  $monitorings
+     * @return array<string, array<string, float>> monitoring ID => `window` label => ratio
      */
-    private function uptimeRatios(Monitoring $monitoring, CarbonInterface $now): array
+    private function uptimeRatios(Collection $monitorings, CarbonInterface $now): array
     {
         $days = collect(array_keys(self::UPTIME_WINDOWS));
+        $endDate = Date::instance($now)->endOfDay();
+        $availability = [];
+        $missing = [];
 
         // Shares the per-monitoring cache entry with the REST uptime summary endpoint.
-        /** @var array<array-key, MonitoringAvailabilityPayload> $availability */
-        $availability = $this->monitoringStatsCache->remember(
-            $monitoring,
-            $this->monitoringStatsCache->uptimeSummaryKey($monitoring, $days, Date::instance($now)->endOfDay()),
-            fn (): array => $this->monitoringAvailabilityService->getUptimeDowntimesForRanges($monitoring, $days->all()),
-        );
+        foreach ($monitorings as $monitoring) {
+            $key = $this->monitoringStatsCache->uptimeSummaryKey($monitoring, $days, $endDate);
+            $cached = $this->monitoringStatsCache->get($monitoring, $key);
 
-        $ratios = [];
-        foreach (self::UPTIME_WINDOWS as $day => $window) {
-            $percentage = isset($availability[$day]) ? $availability[$day]->uptime->percentage : null;
-
-            if ($percentage !== null) {
-                $ratios[$window] = $percentage / 100;
+            if ($cached === null) {
+                $missing[$key] = $monitoring;
+            } else {
+                $availability[(string) $monitoring->id] = $cached;
             }
         }
 
-        return $ratios;
+        // Stored chunk by chunk, so a result arriving meanwhile can only be overwritten by a briefly older entry.
+        foreach (array_chunk($missing, 100, true) as $chunk) {
+            $computed = $this->monitoringAvailabilityService->getUptimeDowntimesForRangesMany(collect(array_values($chunk)), $days->all());
+
+            foreach ($chunk as $key => $monitoring) {
+                $availability[(string) $monitoring->id] = $computed[(string) $monitoring->id] ?? [];
+                $this->monitoringStatsCache->put($monitoring, $key, $availability[(string) $monitoring->id]);
+            }
+        }
+
+        return array_map(static function (array $payloads): array {
+            $ratios = [];
+            foreach (self::UPTIME_WINDOWS as $day => $window) {
+                $percentage = isset($payloads[$day]) ? $payloads[$day]->uptime->percentage : null;
+
+                if ($percentage !== null) {
+                    $ratios[$window] = $percentage / 100;
+                }
+            }
+
+            return $ratios;
+        }, $availability);
     }
 
     /**
