@@ -216,6 +216,9 @@ class SvelteKitQualityGateTest extends TestCase
         $this->assertStringContainsString('multiple || (options !== undefined && !required)', $select);
         $this->assertStringContainsString('role="checkbox" aria-checked={bulkTagIds.includes(tag.id)}', $monitorings);
         $this->assertStringContainsString('role="radio" aria-checked={bulkGroupId === group.id}', $monitorings);
+        $this->assertStringContainsString('await runBulk(action, [monitoring.id]);', $monitorings);
+        $this->assertStringContainsString('{#each monitoringSections as section (section.id)}', $monitorings);
+        $this->assertStringContainsString('if (inMaintenance(monitoring)) return "maintenance";', $monitorings);
         $this->assertStringContainsString('variant="danger-confirm"', $confirmDialog);
         $this->assertStringContainsString('"danger-confirm": "border-wg-status-down-solid bg-wg-status-down-solid', $button);
         $this->assertStringContainsString('["Destructive confirm / button", "--wg-status-down-solid-foreground", "--wg-status-down-solid", 4.5]', $contrast);
