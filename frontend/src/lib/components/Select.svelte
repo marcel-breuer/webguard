@@ -141,15 +141,15 @@
     });
 </script>
 
-<!-- Carries required validation and the change event. Selections are made in the popover. -->
-<NativeSelect bind:ref={sourceSelect} bind:value={() => (multiple ? selectedValues : value), () => {}} multiple={multiple} {required} {form} {onchange} wrapperClass="sr-only" tabindex={-1} aria-hidden="true">
-    {#if options !== undefined}
-        {#each options as option (option.value)}<option value={option.value} disabled={option.disabled}>{option.label}</option>{/each}
-    {:else}
-        {@render children?.()}
-    {/if}
-</NativeSelect>
 <div class={`relative ${widthClass}`}>
+    <!-- Carries required validation and the change event. Selections are made in the popover. -->
+    <NativeSelect bind:ref={sourceSelect} bind:value={() => (multiple ? selectedValues : value), () => {}} multiple={multiple} {required} {form} {onchange} wrapperClass="sr-only absolute" tabindex={-1} aria-hidden="true">
+        {#if options !== undefined}
+            {#each options as option (option.value)}<option value={option.value} disabled={option.disabled}>{option.label}</option>{/each}
+        {:else}
+            {@render children?.()}
+        {/if}
+    </NativeSelect>
     {#if name}
         {#if multiple}
             {#each selectedValues as selected}<input {name} {form} {disabled} type="hidden" value={selected} />{/each}

@@ -236,6 +236,7 @@ class InternalUiIncidentAnalyticsApiTest extends TestCase
             ->json('data.trend.points');
 
         $this->assertSame([2, 1, 0, 0, 0, 1], array_column($points, 'count'));
+        $this->assertStringStartsWith('2026-07-25', $points[0]['date']);
     }
 
     public function test_unverified_user_cannot_read_incident_analytics(): void

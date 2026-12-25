@@ -98,6 +98,14 @@
         return text("Incident update: :status").replace(":status", updateStatus(status));
     }
 
+    function timelineMarkerClass(sourceType: string, title: string): string {
+        if (sourceType.includes("resolved") || title.toLowerCase().includes("resolved")) return "bg-wg-status-up-solid";
+        if (sourceType.includes("opened") || sourceType.includes("created")) return "bg-wg-status-down-solid";
+        if (sourceType === "incident_update") return "bg-wg-status-degraded-solid";
+
+        return "bg-wg-text-muted";
+    }
+
     onMount(() => { void loadIncident(); });
 </script>
 
@@ -119,8 +127,26 @@
 
         <div class="grid gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(18rem,0.8fr)]">
             <div class="grid content-start gap-6">
+                <Card.Root as="section" class="p-5 sm:p-6" aria-labelledby="incident-timeline-heading">
+                    <Card.Header class="p-0 sm:px-0"><Card.Title id="incident-timeline-heading">{text("Incident timeline")}</Card.Title></Card.Header>
+                    {#if workspace.timeline.length === 0}
+                        <EmptyDescription class="mt-4 text-sm text-wg-text-muted">{text("No timeline events have been recorded.")}</EmptyDescription>
+                    {:else}
+                        <ol class="relative mt-5 grid gap-0 p-0 before:absolute before:top-2 before:bottom-2 before:left-[5px] before:w-px before:bg-wg-border">
+                            {#each workspace.timeline as event, index (`${event.id ?? event.source_type}-${index}`)}
+                                <li class="relative list-none pb-5 pl-5 last:pb-0">
+                                    <span class={`absolute left-0 top-1 size-2.5 rounded-full ring-4 ring-wg-surface ${timelineMarkerClass(event.source_type, event.title)}`} aria-hidden="true"></span>
+                                    <div class="min-w-0"><div class="flex flex-wrap items-baseline gap-x-3 gap-y-1"><time class="whitespace-nowrap font-mono text-xs leading-5 tabular-nums text-wg-text-muted" datetime={event.occurred_at}>{formatDateTime(event.occurred_at, text("Not available"), { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}</time><p class="m-0 font-semibold">{timelineTitle(event.title, event.source_type)}</p></div>
+                                        {#if event.description}<p class="mt-2 whitespace-pre-wrap text-sm leading-6 text-wg-text-muted">{event.description}</p>{/if}
+                                    </div>
+                                </li>
+                            {/each}
+                        </ol>
+                    {/if}
+                </Card.Root>
+
                 <Card.Root as="section" class="p-5 sm:p-6" aria-labelledby="incident-on-call-heading">
-                    <Card.Header class="p-0"><Card.Title id="incident-on-call-heading">{text("On-call response")}</Card.Title></Card.Header>
+                    <Card.Header class="p-0 sm:px-0"><Card.Title id="incident-on-call-heading">{text("On-call response")}</Card.Title></Card.Header>
                     <div class="mt-4 flex flex-wrap items-center justify-between gap-4">
                         <div class="min-w-0">
                             {#if workspace.acknowledgement.acknowledged_at}<p class="m-0 font-semibold">{text("Acknowledged by :name").replace(":name", workspace.acknowledgement.acknowledged_by ?? text("a team member"))}</p><p class="mt-1 text-sm text-wg-text-muted">{timestamp(workspace.acknowledgement.acknowledged_at)}</p>
@@ -130,32 +156,15 @@
                         {#if workspace.acknowledgement.can_acknowledge}<Button type="button" disabled={acknowledging} aria-busy={acknowledging} onclick={() => void acknowledgeIncident()}>{text(acknowledging ? "Acknowledging…" : "Acknowledge incident")}</Button>{/if}
                     </div>
                 </Card.Root>
-                <Card.Root as="section" class="p-5 sm:p-6" aria-labelledby="incident-timeline-heading">
-                    <Card.Header class="p-0"><Card.Title id="incident-timeline-heading">{text("Incident timeline")}</Card.Title></Card.Header>
-                    {#if workspace.timeline.length === 0}
-                        <EmptyDescription class="mt-4 text-sm text-wg-text-muted">{text("No timeline events have been recorded.")}</EmptyDescription>
-                    {:else}
-                        <ol class="mt-5 grid gap-5 border-l border-wg-border pl-5">
-                            {#each workspace.timeline as event, index (`${event.id ?? event.source_type}-${index}`)}
-                                <li class="relative list-none">
-                                    <span class="absolute -left-[1.55rem] top-1.5 size-2 rounded-full bg-wg-surface-selected" aria-hidden="true"></span>
-                                    <p class="m-0 font-semibold">{timelineTitle(event.title, event.source_type)}</p>
-                                    <time class="mt-1 block text-xs text-wg-text-muted" datetime={event.occurred_at}>{timestamp(event.occurred_at)}</time>
-                                    {#if event.description}<p class="mt-2 whitespace-pre-wrap text-sm leading-6 text-wg-text-muted">{event.description}</p>{/if}
-                                </li>
-                            {/each}
-                        </ol>
-                    {/if}
-                </Card.Root>
 
                 <Card.Root as="section" class="p-5 sm:p-6" aria-labelledby="incident-follow-ups-heading">
-                    <Card.Header class="p-0"><Card.Title id="incident-follow-ups-heading">{text("Follow-up tasks")}</Card.Title></Card.Header>
+                    <Card.Header class="p-0 sm:px-0"><Card.Title id="incident-follow-ups-heading">{text("Follow-up tasks")}</Card.Title></Card.Header>
                     {#if workspace.follow_ups.length === 0}
                         <EmptyDescription class="mt-4 text-sm text-wg-text-muted">{text("No follow-up tasks have been added.")}</EmptyDescription>
                     {:else}
-                        <ul class="mt-4 grid gap-3 p-0">
+                        <ul class="mt-4 divide-y divide-wg-border border-y border-wg-border p-0">
                             {#each workspace.follow_ups as task (task.id)}
-                                <li class="list-none rounded-xl border border-wg-border p-4">
+                                <li class="list-none py-3">
                                     <div class="flex flex-wrap items-start justify-between gap-3">
                                         <h3 class="m-0 font-semibold">{task.title}</h3>
                                         <span class="text-xs font-medium text-wg-text-muted">{followUpStatus(task.status)}</span>
@@ -175,7 +184,7 @@
 
             <aside class="grid content-start gap-6">
                 <Card.Root as="section" class="p-5 sm:p-6" aria-labelledby="incident-documentation-heading">
-                    <Card.Header class="p-0"><Card.Title id="incident-documentation-heading">{text("Incident documentation")}</Card.Title></Card.Header>
+                    <Card.Header class="p-0 sm:px-0"><Card.Title id="incident-documentation-heading">{text("Incident documentation")}</Card.Title></Card.Header>
                     {#if workspace.metadata.problem_description || workspace.metadata.resolution_description || workspace.updates.length > 0}
                         {#if workspace.metadata.problem_description}<div class="mt-4"><h3 class="text-sm font-semibold">{text("Problem description")}</h3><p class="mt-1 whitespace-pre-wrap text-sm leading-6 text-wg-text-muted">{workspace.metadata.problem_description}</p></div>{/if}
                         {#if workspace.metadata.resolution_description}<div class="mt-4"><h3 class="text-sm font-semibold">{text("Resolution")}</h3><p class="mt-1 whitespace-pre-wrap text-sm leading-6 text-wg-text-muted">{workspace.metadata.resolution_description}</p></div>{/if}
@@ -194,7 +203,7 @@
 </PageContainer>
 
 {#if workspace}
-    <nav aria-label={text("Incident response actions")} class="fixed inset-x-0 bottom-0 z-40 border-t border-wg-border bg-wg-surface/95 px-3 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))]  md:hidden motion-reduce:">
+    <nav aria-label={text("Incident response actions")} class="fixed inset-x-0 bottom-0 z-40 border-t border-wg-border bg-wg-surface px-3 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] md:hidden">
         <div class="mx-auto grid w-full max-w-3xl grid-cols-3 gap-2">
             {#if workspace.acknowledgement.can_acknowledge}
                 <Button class="min-h-11 px-2 text-xs" type="button" disabled={acknowledging} aria-busy={acknowledging} onclick={() => void acknowledgeIncident()}>{text("Acknowledge incident")}</Button>
