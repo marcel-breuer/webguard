@@ -1,7 +1,7 @@
 <script lang="ts" module>
 	import { getContext, setContext } from "svelte";
 	import { toggleVariants } from "#lib/components/ui/toggle/index.ts";
-	import type { VariantProps } from "tailwind-variants";
+	import type { VariantProps } from "tailwind-variants/lite";
 
 	type ToggleVariants = VariantProps<typeof toggleVariants>;
 

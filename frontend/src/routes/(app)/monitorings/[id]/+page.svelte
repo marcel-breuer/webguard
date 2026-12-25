@@ -8,6 +8,7 @@
     import * as Card from "#lib/components/ui/card/index.ts";
     import * as DropdownMenu from "#lib/components/ui/dropdown-menu/index.ts";
     import { Button, buttonVariants } from "#lib/components/ui/button/index.ts";
+    import { cn } from "#lib/utils.ts";
     import { Badge } from "#lib/components/ui/badge/index.ts";
     import { Alert } from "#lib/components/ui/alert/index.ts";
     import { Textarea } from "#lib/components/ui/textarea/index.ts";
@@ -219,7 +220,7 @@
                 <Button variant="outline" class="min-h-9" disabled={lifecyclePending} onclick={toggleLifecycle}>{text(data.monitoring.lifecycle_status === "paused" ? "Resume" : "Pause")}</Button>
                 <Button class="min-h-9" disabled={editLoading} onclick={openEdit}>{text("Edit")}</Button>
                 <DropdownMenu.Root>
-                    <DropdownMenu.Trigger class={buttonVariants({ variant: "outline", size: "icon", class: "size-9 min-h-0 cursor-pointer border-wg-focus p-0" })} aria-label={text("More monitoring actions")} title={text("More monitoring actions")}><NavIcon name="ellipsis" size={18} /><ChevronDownIcon class="size-4" aria-hidden="true" /></DropdownMenu.Trigger>
+                    <DropdownMenu.Trigger class={cn(buttonVariants({ variant: "outline", size: "icon" }), "size-9 min-h-0 cursor-pointer border-wg-focus p-0")} aria-label={text("More monitoring actions")} title={text("More monitoring actions")}><NavIcon name="ellipsis" size={18} /><ChevronDownIcon class="size-4" aria-hidden="true" /></DropdownMenu.Trigger>
                     <DropdownMenu.Content variant="raised" class="w-48 p-1.5 text-wg-text" sideOffset={8} portalProps={{ to: "#localized-app" }}>
                         <DropdownMenu.Group>
                             <DropdownMenu.Item class="cursor-pointer px-3 py-2" disabled={resettingResults} onSelect={resetResults}>{translate("Reset results", data.locale, data.messages)}</DropdownMenu.Item>
