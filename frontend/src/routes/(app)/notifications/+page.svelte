@@ -1,4 +1,6 @@
 <script lang="ts">
+    import PageContainer from "#lib/components/PageContainer.svelte";
+    import PageHeader from "#lib/components/PageHeader.svelte";
     import { Card as Surface } from "#lib/components/ui/card/index.ts";
     import { Field, FieldLabel, FieldLegend, FieldSet } from "#lib/components/ui/field/index.ts";
     import { Alert } from "#lib/components/ui/alert/index.ts";
@@ -160,11 +162,11 @@
 
 <svelte:head><title>Notifications | WebGuard</title></svelte:head>
 
-<main class="mx-auto w-[min(70rem,calc(100%_-_2rem))] py-6 sm:py-12">
-    <header class="mb-8 flex flex-col items-start justify-between gap-4 lg:flex-row lg:items-end">
-        <div><h1 class="text-[clamp(2rem,6vw,3rem)] leading-[1.1] font-semibold">Notifications</h1><p class="mt-3 max-w-2xl leading-6 text-wg-text-muted" role="status" aria-live="polite">{notificationSubtitle()}</p></div>
-        <Button variant="secondary" loading={markingAllRead} disabled={meta.unread_count === 0} onclick={markAllRead}>Mark all as read</Button>
-    </header>
+<PageContainer width="wide">
+    <PageHeader title="Notifications">
+        {#snippet details()}<p class="m-0 text-[13px] leading-5 text-wg-text-muted" role="status" aria-live="polite">{notificationSubtitle()}</p>{/snippet}
+        {#snippet actions()}<Button class="min-h-9" variant="secondary" loading={markingAllRead} disabled={meta.unread_count === 0} onclick={markAllRead}>Mark all as read</Button>{/snippet}
+    </PageHeader>
 
     <Card>
         <div class="flex flex-col gap-4 border-b border-wg-border pb-5 sm:flex-row sm:items-end sm:justify-between">
@@ -190,4 +192,4 @@
             {#if meta.has_more}<div class="mt-6 flex justify-center"><Button variant="secondary" loading={loading} onclick={() => load(false)}>Load more</Button></div>{/if}
         {/if}
     </Card>
-</main>
+</PageContainer>

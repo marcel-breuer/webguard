@@ -1,4 +1,6 @@
 <script lang="ts">
+    import PageContainer from "#lib/components/PageContainer.svelte";
+    import PageHeader from "#lib/components/PageHeader.svelte";
     import { Card as GlassCard } from "#lib/components/ui/card/index.ts";
     import { Field as FilterField, FieldLabel } from "#lib/components/ui/field/index.ts";
     import { Button as ActionLink } from "#lib/components/ui/button/index.ts";
@@ -72,12 +74,8 @@
 
 <svelte:head><title>API access | WebGuard</title></svelte:head>
 
-<main class="mx-auto w-[min(78rem,calc(100%_-_2rem))] py-6 sm:py-12">
-    <header class="mb-8">
-        <p class="m-0 text-sm font-semibold text-wg-text-muted">Administration</p>
-        <h1 class="mt-2 text-[clamp(2rem,6vw,3rem)] leading-[1.1] font-bold">API access</h1>
-        <p class="mt-3 max-w-2xl leading-6 text-wg-text-muted">Review recent authenticated API usage without exposing credentials.</p>
-    </header>
+<PageContainer width="wide">
+    <PageHeader title="API access" description="Review recent authenticated API usage without exposing credentials." />
 
     <GlassCard class="mb-5 overflow-visible p-5">
         <form class="grid gap-4 sm:grid-cols-[minmax(0,1fr)_14rem_8rem_auto] sm:items-end" method="GET">
@@ -113,4 +111,4 @@
         </DataTable>
         <div class="mt-4 flex flex-col gap-3 text-sm text-wg-text-muted sm:flex-row sm:items-center sm:justify-between"><p>Showing {formatNumber(logs.items.length)} of {formatNumber(logs.pagination.total)} entries</p><Pagination page={logs.pagination.current_page} pages={logs.pagination.last_page} href={paginationHref} /></div>
     {/if}
-</main>
+</PageContainer>

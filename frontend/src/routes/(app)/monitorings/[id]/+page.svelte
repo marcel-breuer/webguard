@@ -1,4 +1,6 @@
 <script lang="ts">
+    import PageContainer from "#lib/components/PageContainer.svelte";
+    import PageHeader from "#lib/components/PageHeader.svelte";
     import ChevronDownIcon from "@lucide/svelte/icons/chevron-down";
     import { Separator } from "#lib/components/ui/separator/index.ts";
     import { EmptyDescription } from "#lib/components/ui/empty/index.ts";
@@ -186,30 +188,20 @@
 
 <svelte:head><title>{data.monitoring.name} | WebGuard</title></svelte:head>
 
-<Card.Root variant="toolbar">
-    <header class="mx-auto w-[min(76rem,calc(100%_-_2rem))] py-6 sm:py-7">
-        <a class="inline-flex items-center gap-2 text-sm font-bold text-wg-text-muted no-underline transition hover:text-wg-text" href={appRoutes.monitorings}>
-            <NavIcon name="arrow-left" size={16} />Back to monitorings
-        </a>
-        <div class="mt-4 flex flex-wrap items-center gap-2">
+<PageContainer width="wide">
+    <PageHeader title={data.monitoring.name} description={data.monitoring.target} back={{ href: appRoutes.monitorings, label: translate("Back to monitorings", data.locale, data.messages) }}>
+        {#snippet meta()}
             <Badge variant="neutral" class="rounded-lg px-2.5 py-1 text-xs font-medium">{translate(data.monitoring.type === "http" ? "HTTP" : data.monitoring.type === "server_health" ? "Server health" : data.monitoring.type ?? "Monitoring", data.locale, data.messages)}</Badge>
             <Badge variant="outline" class={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium ${statusTone() === "healthy" ? "bg-wg-status-up text-wg-status-up-foreground" : statusTone() === "danger" ? "bg-wg-status-down text-wg-status-down-foreground" : "bg-wg-surface-muted text-wg-text-muted"}`}><Badge variant="dot" class="size-1.5" aria-hidden="true" />{statusLabel()}</Badge>
-        </div>
-        <h1 class="mt-3 break-words text-3xl leading-none font-extrabold tracking-tight sm:text-[2.15rem]">{data.monitoring.name}</h1>
-        <div class="mt-4 flex flex-wrap items-center gap-3 text-sm text-wg-text-muted">
-            <span class="min-w-0 break-all">{data.monitoring.target}</span>
-            {#if linkedTarget}
-                <Button variant="ghost" size="icon" class="size-10 min-h-10 shrink-0 border-transparent p-0 text-wg-text enabled:hover:bg-wg-surface-muted" href={linkedTarget} target="_blank" rel="noreferrer" aria-label="Open target" title="Open target"><NavIcon name="external" size={16} /></Button>
-            {/if}
+        {/snippet}
+        {#snippet details()}
+            {#if checkLocations.length > 0}<div class="mt-1 flex flex-wrap items-center gap-2 text-xs text-wg-text-muted"><span>Monitoring locations</span><MonitoringLocationList locations={checkLocations} /></div>{/if}
+        {/snippet}
+        {#snippet actions()}
+            {#if linkedTarget}<Button variant="ghost" size="icon" class="size-9 min-h-9 shrink-0 border-transparent p-0 text-wg-text enabled:hover:bg-wg-surface-muted" href={linkedTarget} target="_blank" rel="noreferrer" aria-label="Open target" title="Open target"><NavIcon name="external" size={16} /></Button>{/if}
             {#if data.monitoring.can_manage}
                 <DropdownMenu.Root>
-                    <DropdownMenu.Trigger
-                        class={buttonVariants({ variant: "outline", size: "icon", class: "size-10 min-h-0 cursor-pointer border-wg-focus p-0" })}
-                        aria-label="Monitoring actions"
-                        title="Monitoring actions"
-                    >
-                        <NavIcon name="ellipsis" size={18} /><ChevronDownIcon class="size-4" aria-hidden="true" />
-                    </DropdownMenu.Trigger>
+                    <DropdownMenu.Trigger class={buttonVariants({ variant: "outline", size: "icon", class: "size-9 min-h-0 cursor-pointer border-wg-focus p-0" })} aria-label="Monitoring actions" title="Monitoring actions"><NavIcon name="ellipsis" size={18} /><ChevronDownIcon class="size-4" aria-hidden="true" /></DropdownMenu.Trigger>
                     <DropdownMenu.Content variant="raised" class="w-48 p-1.5 text-wg-text" sideOffset={8} portalProps={{ to: "#localized-app" }}>
                         <DropdownMenu.Group>
                             <DropdownMenu.Item class="cursor-pointer px-3 py-2" disabled={editLoading} onSelect={openEdit}>Edit monitoring</DropdownMenu.Item>
@@ -219,18 +211,9 @@
                     </DropdownMenu.Content>
                 </DropdownMenu.Root>
             {/if}
-        </div>
-        {#if checkLocations.length > 0}
-            <div class="mt-4 grid gap-2">
-                <p class="text-xs font-extrabold tracking-wide text-wg-text-muted">Monitoring locations</p>
-                <MonitoringLocationList locations={checkLocations} />
-            </div>
-        {/if}
-    </header>
-</Card.Root>
+        {/snippet}
+    </PageHeader>
 
-<main>
-    <div class="mx-auto w-[min(76rem,calc(100%_-_2rem))] py-6 sm:py-7">
         {#if data.monitoring.latest_check === null && data.monitoring.initial_results_wait_minutes !== null && data.monitoring.initial_results_wait_minutes !== undefined}
             <Alert role="note" class="mb-6 rounded-xl border-wg-border bg-wg-surface-muted p-4 leading-6 text-wg-text dark:border-wg-border dark:bg-wg-surface-muted ">The first check is scheduled on the next monitoring poll and usually starts within about {data.monitoring.initial_results_wait_minutes} {data.monitoring.initial_results_wait_minutes === 1 ? "minute" : "minutes"}. Queue pressure can delay it.</Alert>
         {/if}
@@ -302,8 +285,7 @@
                 <Card.Root as="section"><Card.Header class="block px-6 py-5"><Card.Title class="font-extrabold">Status pages</Card.Title></Card.Header><Card.Content class="p-6">{#if data.detail.summary.status_pages.length > 0}<ul class="m-0 grid list-none gap-2 p-0">{#each data.detail.summary.status_pages as statusPage}<li><a class="text-sm font-bold text-wg-text no-underline hover:text-wg-text" href={appRoutes.statusPages}>{statusPage.name}</a></li>{/each}</ul>{:else}<p class="text-sm text-wg-text-muted">Not published on a status page.</p>{/if}</Card.Content></Card.Root>
             </aside>
         </div>
-    </div>
-</main>
+</PageContainer>
 
 {#if editForm}
     <Dialog bind:open={editOpen} title="Monitoring" description="Basics" size="wide" onclose={closeEdit}>

@@ -1,10 +1,12 @@
 <script lang="ts">
+    import PageContainer from "#lib/components/PageContainer.svelte";
+    import PageHeader from "#lib/components/PageHeader.svelte";
     import { onMount } from "svelte";
     import { page } from "$app/state";
+    import { appRoutes } from "#lib/routes.ts";
     import * as Alert from "#lib/components/ui/alert/index.ts";
     import { EmptyDescription } from "#lib/components/ui/empty/index.ts";
     import { Card as CardSurface } from "#lib/components/ui/card/index.ts";
-    import { Button as ActionLink } from "#lib/components/ui/button/index.ts";
     import { formatNumber } from "#lib/i18n/format.ts";
     import { formatDateTime } from "#lib/i18n/format.ts";
     import { FirstPartyApiError, requestFirstPartyApi } from "#lib/api/client.ts";
@@ -321,9 +323,13 @@
     onMount(() => { if (selectedScheduleId) void loadShifts(selectedScheduleId); });
 </script>
 <svelte:head><title>{data.data.name} | WebGuard</title></svelte:head>
-<main class="mx-auto w-[min(70rem,calc(100%_-_2rem))] py-6 sm:py-12">
- <ActionLink variant="link" class="min-h-0 border-0 p-0 font-bold" href="/teams">← Teams</ActionLink>
- <header class="mt-5 mb-8 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between"><div><h1 class="text-[clamp(2rem,6vw,3rem)] leading-[1.1] font-bold">{data.data.name}</h1><p class="mt-3 text-wg-text-muted">{data.data.description ?? "No description provided."} · {formatNumber(data.data.monitoring_count)} monitorings</p></div>{#if data.data.can_manage}<div class="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:gap-3"><Button variant="secondary" onclick={() => editOpen = true}>Edit team</Button><Button onclick={() => inviteOpen = true}>Invite member</Button><Button variant="danger" onclick={() => deleteOpen = true}>Delete team</Button></div>{/if}</header>
+<PageContainer width="wide">
+ <PageHeader title={data.data.name} description={data.data.description ?? undefined} back={{ href: appRoutes.teams, label: text("Teams") }}>
+     {#snippet details()}<p class="m-0 text-[13px] leading-5 text-wg-text-muted">{formatNumber(data.data.monitoring_count)} monitorings</p>{/snippet}
+     {#snippet actions()}
+         {#if data.data.can_manage}<Button class="min-h-9" variant="secondary" onclick={() => editOpen = true}>Edit team</Button><Button class="min-h-9" onclick={() => inviteOpen = true}>Invite member</Button><Button class="min-h-9" variant="danger" onclick={() => deleteOpen = true}>Delete team</Button>{/if}
+     {/snippet}
+ </PageHeader>
  <section class="mb-8 grid gap-5" aria-labelledby="on-call-heading">
   <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
    <div><h2 id="on-call-heading" class="text-xl font-bold">On-call schedules</h2><p class="mt-1 text-sm text-wg-text-muted">Rotations, coverage gaps and the next two weeks for this team.</p></div>
@@ -401,7 +407,7 @@
  {#if teamActionError}<Alert.Root variant="destructive" class="mb-5" role="alert"><Alert.Description>{teamActionError}</Alert.Description></Alert.Root>{/if}
  <div class="grid gap-6 lg:grid-cols-[1fr_0.8fr]"><Card title="Members" description="Roles determine who can manage this team."><CardSurface variant="inset" class="divide-y divide-wg-border rounded-xl border border-wg-border bg-transparent shadow-none">{#each data.data.members as member (member.id)}<article class="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between"><div><p class="font-bold">{member.name}</p><p class="text-sm text-wg-text-muted">{member.email} · {member.role}</p></div>{#if data.data.can_manage}<div class="flex gap-2"><MutationForm action={`/api/teams/${data.data.id}/members/${member.id}`} method="PATCH" submitLabel={member.role === "admin" ? "Make member" : "Make admin"} onSuccess={reload}><Input name="role" type="hidden" value={member.role === "admin" ? "member" : "admin"} /></MutationForm><Button type="button" variant="danger" aria-label={`Remove ${member.name}`} onclick={() => removeTeamEntry(`/api/teams/${data.data.id}/members/${member.id}`, member.name)}>Remove</Button></div>{/if}</article>{/each}</CardSurface></Card>
  <div class="grid gap-6">{#if data.data.can_manage}<Card title="Pending invitations" description="Invitation links remain valid for seven days.">{#if data.data.invitations.length === 0}<EmptyDescription class="text-sm text-wg-text-muted">No pending invitations.</EmptyDescription>{:else}<div class="grid gap-3">{#each data.data.invitations as invitation (invitation.id)}<CardSurface variant="inset" class="flex items-center justify-between gap-3 rounded-xl border border-wg-border bg-transparent p-3 shadow-none"><span class="text-sm">{invitation.email} · {invitation.role}</span><Button type="button" variant="danger" aria-label={`Revoke invitation for ${invitation.email}`} onclick={() => removeTeamEntry(`/api/teams/${data.data.id}/invitations/${invitation.id}`, `the invitation for ${invitation.email}`)}>Revoke</Button></CardSurface>{/each}</div>{/if}</Card>{/if}<Card title="Leave team" description="You can leave unless you are the last administrator."><Button variant="danger" onclick={() => leaveOpen = true}>Leave team</Button></Card></div></div>
-</main>
+</PageContainer>
 <Dialog bind:open={scheduleEditorOpen} title={editingScheduleId ? "Edit on-call schedule" : "Create on-call schedule"} description="Set the rotation, handoff and team members for this schedule." size="wide">
  <form class="grid gap-5" onsubmit={saveSchedule} aria-busy={savingSchedule}>
   <div class="grid gap-4 sm:grid-cols-2"><Field label="Schedule name" required><Input bind:value={scheduleName} required maxlength={120} /></Field><Field label="Timezone" hint="Use an IANA timezone such as Europe/Berlin." required><Input bind:value={scheduleTimezone} required placeholder="Europe/Berlin" /></Field></div>

@@ -308,7 +308,6 @@ body {
 .wg-navigation [data-active="true"] {
     background-color: var(--wg-surface-selected);
     color: var(--wg-text);
-    box-shadow: inset 2px 0 var(--wg-accent);
 }
 
 #app-navigation[data-slot="sheet-content"] {

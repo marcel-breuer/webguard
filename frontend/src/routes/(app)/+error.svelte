@@ -1,4 +1,6 @@
 <script lang="ts">
+    import PageContainer from "#lib/components/PageContainer.svelte";
+    import PageHeader from "#lib/components/PageHeader.svelte";
     import { Button } from "#lib/components/ui/button/index.ts";
     import { page } from "$app/state";
     import { appRoutes } from "#lib/routes.ts";
@@ -8,9 +10,8 @@
     <title>Unable to load | WebGuard</title>
 </svelte:head>
 
-<main class="mx-auto grid min-h-screen max-w-2xl content-center gap-4 p-8">
-    <p class="m-0 text-[0.8125rem] font-extrabold text-wg-text">{page.status}</p>
-    <h1 class="m-0 text-[clamp(2rem,8vw,3.5rem)] leading-[1.05]">Unable to load this page</h1>
-    <p class="m-0 leading-[1.6] text-wg-text-muted">{page.error?.message ?? "Please try again in a moment."}</p>
-    <Button class="w-fit" href={appRoutes.dashboard}>Return to dashboard</Button>
-</main>
+<PageContainer width="narrow">
+    <PageHeader title="Unable to load this page" description={`${page.status} · ${page.error?.message ?? "Please try again in a moment."}`}>
+        {#snippet actions()}<Button class="min-h-9 w-fit" href={appRoutes.dashboard}>Return to dashboard</Button>{/snippet}
+    </PageHeader>
+</PageContainer>

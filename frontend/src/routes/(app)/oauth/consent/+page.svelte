@@ -1,4 +1,5 @@
 <script lang="ts">
+    import PageContainer from "#lib/components/PageContainer.svelte";
     import { Alert } from "#lib/components/ui/alert/index.ts";
     import { Label } from "#lib/components/ui/label/index.ts";
     import { page } from "$app/state";
@@ -44,8 +45,9 @@
 
 <svelte:head><title>Authorize application | WebGuard</title></svelte:head>
 
-<main class="mx-auto w-[min(34rem,calc(100%_-_2rem))] py-6 sm:py-12">
+<PageContainer width="narrow">
     <h1 class="sr-only">Authorize application</h1>
+    <div class="mx-auto w-full max-w-[34rem]">
     {#if data.request}
         <Card title={`Allow ${data.request.client.name} to access WebGuard?`} description="This application wants to connect to your account through MCP. You can revoke access at any time in your profile.">
             <fieldset class="m-0 grid gap-3 border-0 p-0">
@@ -65,4 +67,5 @@
             <p class="m-0 text-sm text-wg-text-muted">Return to the application and start the connection again.</p>
         </Card>
     {/if}
-</main>
+    </div>
+</PageContainer>

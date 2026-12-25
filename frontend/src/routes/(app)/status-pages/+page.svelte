@@ -1,4 +1,6 @@
 <script lang="ts">
+    import PageContainer from "#lib/components/PageContainer.svelte";
+    import PageHeader from "#lib/components/PageHeader.svelte";
     import * as Alert from "#lib/components/ui/alert/index.ts";
     import { Button as ActionLink } from "#lib/components/ui/button/index.ts";
     import { formatNumber } from "#lib/i18n/format.ts";
@@ -58,11 +60,13 @@
 
 <svelte:head><title>Status pages | WebGuard</title></svelte:head>
 
-<main class="mx-auto w-[min(70rem,calc(100%_-_2rem))] py-6 sm:py-12">
-    <header class="mb-8 flex flex-col items-start justify-between gap-4 sm:flex-row"><div><h1 class="text-[clamp(2rem,6vw,3rem)] leading-[1.1] font-bold">Status pages</h1><p class="mt-3 max-w-2xl leading-6 text-wg-text-muted">Publish a clear, component-based status view for your customers.</p></div><Button class="w-full sm:w-auto" onclick={() => (createOpen = true)}>Create status page</Button></header>
+<PageContainer width="wide">
+    <PageHeader title="Status pages" description="Publish a clear, component-based status view for your customers.">
+        {#snippet actions()}<Button class="min-h-9 w-full sm:w-auto" onclick={() => (createOpen = true)}>Create status page</Button>{/snippet}
+    </PageHeader>
     {#if error}<Alert.Root variant="destructive" class="mb-6 font-bold" role="alert" aria-live="assertive"><Alert.Description>{error}</Alert.Description></Alert.Root>{/if}
     {#if data.statusPages.data.length === 0}<EmptyState title="No status pages yet" description="Create a status page to share service availability with subscribers." />{:else}<section class="grid grid-cols-[repeat(auto-fit,minmax(18rem,1fr))] gap-4" aria-label="Status pages">{#each data.statusPages.data as statusPage (statusPage.id)}<Card title={statusPage.name} description={statusPage.description ?? "No description provided."}>{#snippet actions()}<div class="flex flex-wrap items-center gap-2"><StatusBadge tone={statusPage.publication.is_public ? "healthy" : "paused"} label={statusPage.publication.is_public ? "Public" : "Private"} /><span class="text-sm font-medium text-wg-text-muted">{formatNumber(statusPage.component_count)} components</span></div>{/snippet}<div class="flex flex-wrap gap-2">{#if statusPage.publication.is_public}<ActionLink variant="outline" class="min-h-10 no-underline" href={`/status/${statusPage.id}`} target="_blank" rel="noreferrer">Public page</ActionLink>{/if}<Button class="min-h-10 px-3 py-1.5" variant="secondary" type="button" onclick={() => goto(`/status-pages/${statusPage.id}`)}>Open</Button><Button class="min-h-10 px-3 py-1.5" variant="secondary" type="button" disabled={actionPending} aria-busy={actionPending} onclick={() => edit(statusPage)}>Edit</Button><Button class="min-h-10 px-3 py-1.5" variant="danger" type="button" disabled={actionPending} aria-busy={actionPending} onclick={() => remove(statusPage)}>Delete</Button></div></Card>{/each}</section>{/if}
-</main>
+</PageContainer>
 
 <Dialog bind:open={createOpen} title="Create status page" description="Add service components without nested panels or a second submit."><StatusPageForm action="/api/status-pages" method="POST" monitorings={data.options.data.monitorings} monitoringGroups={data.options.data.monitoring_groups} onSuccess={reload} /></Dialog>
 <Dialog bind:open={editOpen} title="Edit status page" description="Update status-page details and components in one request.">{#if editing}<StatusPageForm action={`/api/status-pages/${editing.id}`} method="PATCH" statusPage={editing} monitorings={data.options.data.monitorings} monitoringGroups={data.options.data.monitoring_groups} onSuccess={reload} />{/if}</Dialog>

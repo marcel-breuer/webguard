@@ -1,4 +1,6 @@
 <script lang="ts">
+    import PageContainer from "#lib/components/PageContainer.svelte";
+    import PageHeader from "#lib/components/PageHeader.svelte";
     import { Card as Surface } from "#lib/components/ui/card/index.ts";
     import { Label } from "#lib/components/ui/label/index.ts";
     import * as Alert from "#lib/components/ui/alert/index.ts";
@@ -51,12 +53,8 @@
 
 <svelte:head><title>Notification settings | WebGuard</title></svelte:head>
 
-<main class="mx-auto w-[min(58rem,calc(100%_-_2rem))] py-6 sm:py-12">
-    <header class="mb-8">
-        <a class="text-sm font-bold text-wg-text no-underline hover:underline" href={appRoutes.profile}>← Profile settings</a>
-        <h1 class="mt-2 text-[clamp(2rem,6vw,3rem)] leading-[1.1] font-bold">Notification settings</h1>
-        <p class="mt-3 max-w-2xl leading-6 text-wg-text-muted">Choose where WebGuard should send alerts. Monitor-specific channel selection remains available on each monitoring.</p>
-    </header>
+<PageContainer width="narrow">
+    <PageHeader title="Notification settings" description="Choose where WebGuard should send alerts. Monitor-specific channel selection remains available on each monitoring." back={{ href: appRoutes.profile, label: t("Profile settings") }} />
 
     <MutationForm action="/api/profile/notification-settings" method="PATCH" submitLabel="Save notification settings" successMessage="Notification settings saved. Refreshing…" onSuccess={refreshSettings}>
         <div class="grid gap-6">
@@ -130,4 +128,4 @@
             </Card>
         </div>
     </MutationForm>
-</main>
+</PageContainer>
