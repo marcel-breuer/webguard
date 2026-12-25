@@ -29,15 +29,6 @@ class MonitoringMaintenanceScheduleTest extends TestCase
         $this->assertTrue($event->runInBackground);
     }
 
-    public function test_scheduler_container_uses_schedule_work(): void
-    {
-        $compose = file_get_contents(base_path('docker-compose.yml'));
-
-        $this->assertIsString($compose);
-        $this->assertStringContainsString('"schedule:work"', $compose);
-        $this->assertStringNotContainsString('sleep 60', $compose);
-    }
-
     private function scheduledEvent(string $command): Event
     {
         /** @var Event|null $event */

@@ -46,20 +46,22 @@ final class InstanceCallbackIdempotencyService
 
         $requestHash = $this->requestHash($request);
 
+        // No locking read: on a missing row it takes a gap lock, and parallel deliveries then deadlock on insert.
+        // The unique key guarantees single storage; the loser rolls back and replays below.
+        $record = InstanceCallbackIdempotency::query()
+            ->where('instance_code', $instanceCode)
+            ->where('endpoint', $endpoint)
+            ->where('idempotency_key', $idempotencyKey)
+            ->first();
+
+        if ($record && $record->expires_at->isFuture()) {
+            return $this->replayOrReject($record, $requestHash);
+        }
+
+        $record?->delete();
+
         try {
             return DB::transaction(function () use ($callback, $endpoint, $idempotencyKey, $instanceCode, $requestHash): JsonResponse {
-                $record = InstanceCallbackIdempotency::query()
-                    ->where('instance_code', $instanceCode)
-                    ->where('endpoint', $endpoint)
-                    ->where('idempotency_key', $idempotencyKey)
-                    ->lockForUpdate()
-                    ->first();
-
-                if ($record && $record->expires_at->isFuture()) {
-                    return $this->replayOrReject($record, $requestHash);
-                }
-
-                $record?->delete();
                 $jsonResponse = $callback();
                 $responseBody = $jsonResponse->getData(true);
 

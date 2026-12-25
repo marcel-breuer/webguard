@@ -8,6 +8,7 @@ use App\Enums\MaintenanceWindowRecurrence;
 use App\Models\MaintenanceWindow;
 use App\Models\Monitoring;
 use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Date;
@@ -43,13 +44,27 @@ final class MaintenanceWindowService
                 ->when($groupIds !== [], static fn ($query) => $query->orWhereIn('monitoring_group_id', $groupIds)))
             ->get();
 
+        // Indexed once: filtering all windows per monitoring is quadratic for large accounts.
+        $byMonitoring = [];
+        $byGroup = [];
+        foreach ($windows as $position => $window) {
+            if ($window->monitoring_id !== null) {
+                $byMonitoring[$window->monitoring_id][$position] = $window;
+            }
+
+            if ($window->monitoring_group_id !== null) {
+                $byGroup[$window->monitoring_group_id][$position] = $window;
+            }
+        }
+
         foreach ($monitorings as $monitoring) {
-            /** @var list<string> $monitoringGroupIds */
-            $monitoringGroupIds = $groupsByMonitoring->get($monitoring->id, []);
-            $monitoring->setRelation('recurringMaintenanceWindows', $windows->filter(
-                static fn (MaintenanceWindow $window): bool => $window->monitoring_id === $monitoring->id
-                    || in_array($window->monitoring_group_id, $monitoringGroupIds, true)
-            )->values());
+            $own = $byMonitoring[$monitoring->id] ?? [];
+            foreach ($groupsByMonitoring->get($monitoring->id, []) as $groupId) {
+                $own += $byGroup[$groupId] ?? [];
+            }
+
+            ksort($own);
+            $monitoring->setRelation('recurringMaintenanceWindows', new EloquentCollection(array_values($own)));
         }
     }
 

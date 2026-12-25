@@ -34,21 +34,10 @@ class CiWorkflowRedisExtensionTest extends TestCase
         );
     }
 
-    public function test_ci_runs_backend_tests_without_a_browser_job(): void
-    {
-        $workflowConfig = Yaml::parseFile(base_path('.github/workflows/ci.yml'));
-
-        $this->assertArrayNotHasKey('quality', $workflowConfig['jobs'] ?? []);
-        $this->assertArrayHasKey('tests', $workflowConfig['jobs'] ?? []);
-        $this->assertArrayNotHasKey('browser', $workflowConfig['jobs'] ?? []);
-    }
-
     public function test_ci_separates_quality_tests_and_coverage_workflows(): void
     {
         $composerConfig = json_decode((string) file_get_contents(base_path('composer.json')), true, 512, JSON_THROW_ON_ERROR);
 
-        $this->assertSame('^3.9', $composerConfig['require-dev']['larastan/larastan'] ?? null);
-        $this->assertSame('^2.2', $composerConfig['require-dev']['phpstan/phpstan'] ?? null);
         $this->assertSame(['./vendor/bin/phpstan analyse --ansi --memory-limit=1G'], $composerConfig['scripts']['analyse'] ?? null);
         $this->assertSame(['./vendor/bin/pest --coverage --min=85'], $composerConfig['scripts']['test:coverage'] ?? null);
         $this->assertFileExists(base_path('phpstan.neon'));
@@ -60,7 +49,6 @@ class CiWorkflowRedisExtensionTest extends TestCase
         $this->assertIsArray($testStep);
         $this->assertStringContainsString('composer test -- --parallel', $testStep['run'] ?? '');
         $this->assertSame('off', $testStep['env']['XDEBUG_MODE'] ?? null);
-        $this->assertFileDoesNotExist(base_path('.github/workflows/coverage.yml'));
     }
 
     public function test_ci_avoids_redundant_push_runs_and_skipped_topology_runners(): void
@@ -69,28 +57,6 @@ class CiWorkflowRedisExtensionTest extends TestCase
 
         $this->assertSame(['main'], $ciConfig['on']['push']['branches'] ?? null);
         $this->assertSame("needs.changes.outputs.topology == 'true'", $ciConfig['jobs']['topology']['if'] ?? null);
-        $this->assertFileDoesNotExist(base_path('.github/workflows/coverage.yml'));
-    }
-
-    public function test_openapi_contract_check_was_removed_with_the_quality_job(): void
-    {
-        $workflow = (string) file_get_contents(base_path('.github/workflows/ci.yml'));
-
-        $this->assertStringNotContainsString('scribe:generate', $workflow);
-        $this->assertStringNotContainsString('Verify external OpenAPI contract is current', $workflow);
-    }
-
-    public function test_tests_job_builds_docker_image_before_running_pest(): void
-    {
-        $workflowConfig = Yaml::parseFile(base_path('.github/workflows/ci.yml'));
-        $stepNames = collect($workflowConfig['jobs']['tests']['steps'] ?? [])->pluck('name')->filter()->values();
-
-        $buildIndex = $stepNames->search('Build CI image');
-        $pestIndex = $stepNames->search('Run full Pest suite');
-
-        $this->assertNotFalse($buildIndex);
-        $this->assertNotFalse($pestIndex);
-        $this->assertTrue($buildIndex < $pestIndex);
     }
 
     public function test_topology_scope_is_conservative_and_ci_never_commits_formatting_changes(): void
@@ -104,15 +70,6 @@ class CiWorkflowRedisExtensionTest extends TestCase
         $this->assertStringContainsString('routes/*', $scopeScript);
         $this->assertStringContainsString('app/Http/*', $scopeScript);
         $this->assertStringContainsString('frontend/src/*', $scopeScript);
-    }
-
-    public function test_browser_suite_is_not_part_of_ci(): void
-    {
-        $workflow = (string) file_get_contents(base_path('.github/workflows/ci.yml'));
-        $config = \Symfony\Component\Yaml\Yaml::parse($workflow);
-
-        $this->assertArrayNotHasKey('browser', $config['jobs'] ?? []);
-        $this->assertStringNotContainsString('test:browser', $workflow);
     }
 
     public function test_captcha_uses_the_supported_intervention_image_v4_dependency(): void

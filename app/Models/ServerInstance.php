@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use Carbon\CarbonInterface;
+use Illuminate\Cache\Limiters\LimiterTimeoutException;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Attributes\Scope;
@@ -16,8 +17,10 @@ use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Hash;
+use Throwable;
 
 /**
  * @property string $api_key_hash
@@ -45,6 +48,16 @@ class ServerInstance extends Model
 
     use HasUlids;
 
+    private const int CONCURRENT_HASH_CHECKS = 2;
+
+    private const int HASH_SLOT_EXPIRY_SECONDS = 10;
+
+    private const int HASH_SLOT_WAIT_SECONDS = 1;
+
+    private const int HASH_SLOT_POLL_MILLISECONDS = 50;
+
+    private const int REJECTED_KEY_TTL_SECONDS = 60;
+
     protected $keyType = 'string';
 
     /**
@@ -55,9 +68,38 @@ class ServerInstance extends Model
         return $this->hasMany(Monitoring::class, 'preferred_location', 'code');
     }
 
-    public function verifyApiKey(string $apiKey): bool
+    /**
+     * True or false for a valid or invalid key, null when no bcrypt slot came free in time.
+     *
+     * Scanners authenticate on every call and bcrypt costs ~250 ms, so both verdicts are remembered. Nothing here
+     * counts other callers' failures or looks at client addresses: a correct key can only be delayed, never refused.
+     */
+    public function verifyApiKey(string $apiKey): ?bool
     {
-        return Hash::check($apiKey, $this->api_key_hash);
+        $proof = $this->apiKeyProof($apiKey);
+        $remembered = $this->rememberedVerdict($proof);
+
+        if ($remembered !== null) {
+            return $remembered;
+        }
+
+        try {
+            // Bounds the CPU that guessing keys can take.
+            return Cache::funnel('instance-auth-slot:' . $this->getKey())
+                ->limit(self::CONCURRENT_HASH_CHECKS)
+                ->releaseAfter(self::HASH_SLOT_EXPIRY_SECONDS)
+                ->block(self::HASH_SLOT_WAIT_SECONDS)
+                ->sleep(self::HASH_SLOT_POLL_MILLISECONDS)
+                // Looked up again: a parallel request may have settled this key while we waited.
+                ->then(fn (): bool => $this->rememberedVerdict($proof) ?? $this->hashCheckAndRemember($apiKey, $proof));
+        } catch (LimiterTimeoutException) {
+            return null;
+        } catch (Throwable $throwable) {
+            // A cache outage must not lock scanners out.
+            report($throwable);
+
+            return Hash::check($apiKey, $this->api_key_hash);
+        }
     }
 
     public function recordSeen(?CarbonInterface $timestamp = null): void
@@ -127,5 +169,38 @@ class ServerInstance extends Model
             'last_seen_at' => 'datetime',
             'last_health_alerted_at' => 'datetime',
         ];
+    }
+
+    private function rememberedVerdict(string $proof): ?bool
+    {
+        return rescue(function () use ($proof): ?bool {
+            $verified = Cache::get('instance-auth:' . $this->getKey());
+
+            if (is_string($verified) && hash_equals($verified, $proof)) {
+                return true;
+            }
+
+            return Cache::has('instance-auth-rejected:' . $proof) ? false : null;
+        });
+    }
+
+    private function hashCheckAndRemember(string $apiKey, string $proof): bool
+    {
+        $valid = Hash::check($apiKey, $this->api_key_hash);
+
+        rescue(fn (): bool => $valid
+            ? Cache::forever('instance-auth:' . $this->getKey(), $proof)
+            : Cache::put('instance-auth-rejected:' . $proof, true, self::REJECTED_KEY_TTL_SECONDS));
+
+        return $valid;
+    }
+
+    /**
+     * Keys may be user-chosen, so the stored hash stays bcrypt and what is cached is an HMAC under the app key.
+     * The stored hash is part of the message: rotating a key discards both verdicts at once.
+     */
+    private function apiKeyProof(string $apiKey): string
+    {
+        return hash_hmac('sha256', $this->api_key_hash . "\0" . $apiKey, (string) config('app.key'));
     }
 }

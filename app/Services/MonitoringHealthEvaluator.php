@@ -12,6 +12,12 @@ use App\Support\HttpStatusCodeRanges;
 
 final class MonitoringHealthEvaluator
 {
+    /** Every monitoring attribute read below; cached results are keyed by them. */
+    public const EVALUATED_ATTRIBUTES = [
+        'id', 'type', 'expected_http_statuses', 'dns_expected_values', 'server_health_cpu_threshold_percent',
+        'server_health_ram_threshold_percent', 'server_health_storage_threshold_percent', 'server_health_load_threshold_per_cpu',
+    ];
+
     public function availabilityFor(Monitoring $monitoring, MonitoringResponse $monitoringResponse): MonitoringStatus
     {
         return $this->availabilityFromValues(

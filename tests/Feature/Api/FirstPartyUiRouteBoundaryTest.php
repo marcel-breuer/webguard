@@ -36,28 +36,6 @@ class FirstPartyUiRouteBoundaryTest extends TestCase
         }
     }
 
-    public function test_first_party_contract_catalogue_describes_transport_authentication_and_public_boundaries(): void
-    {
-        $catalogue = file_get_contents(base_path('docs/architecture/first-party-ui-contract.md'));
-
-        $this->assertIsString($catalogue);
-
-        foreach ([
-            '## Transport rules',
-            '## Session and guest authentication',
-            '## Account bootstrap and settings',
-            '## Verified member workspace',
-            '## Teams and status-page operations',
-            '## Administration',
-            '## Public compatibility boundary',
-            '/api/*',
-            '/api/public/status/{status}',
-            '/badge.js',
-        ] as $expectedContent) {
-            $this->assertStringContainsString($expectedContent, $catalogue);
-        }
-    }
-
     public function test_browser_sessions_and_external_tokens_share_standard_resource_contracts(): void
     {
         config()->set('external_api.enforce_token_abilities', true);

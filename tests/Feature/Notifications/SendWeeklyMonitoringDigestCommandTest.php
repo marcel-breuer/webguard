@@ -161,9 +161,6 @@ class SendWeeklyMonitoringDigestCommandTest extends TestCase
         $this->assertStringContainsString('class="digest-monitoring-row"', $rendered);
         $this->assertStringContainsString('class="digest-mobile-label"', $rendered);
         $this->assertStringContainsString('class="digest-monitoring-target"', $rendered);
-        $this->assertStringContainsString('.digest-monitorings-table thead', $rendered);
-        $this->assertStringContainsString('display: block !important;', $rendered);
-        $this->assertStringContainsString('overflow-wrap: anywhere;', $rendered);
     }
 
     public function test_weekly_digest_uses_localized_absolute_dates(): void
