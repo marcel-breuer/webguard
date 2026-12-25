@@ -48,6 +48,8 @@ x-app-environment: &app-environment
   APNS_PRIVATE_KEY_PATH: "${APNS_PRIVATE_KEY_PATH:-}"
   APNS_ENVIRONMENT: "${APNS_ENVIRONMENT:-production}"
 
+# The web stack starts as a chain (database, php, frontend, gateway). Docker checks a starting
+# container only every 5s (10s without start_period) by default, so each link sets start_interval.
 services:
   php:
     container_name: webguard-php
@@ -76,6 +78,7 @@ services:
       timeout: 5s
       # Migrations run before the web server starts.
       start_period: 600s
+      start_interval: 1s
       retries: 6
     volumes:
       - config:/config
@@ -111,6 +114,7 @@ services:
       interval: 15s
       timeout: 5s
       start_period: 30s
+      start_interval: 1s
       retries: 3
     depends_on:
       php:
@@ -133,6 +137,7 @@ services:
       interval: 15s
       timeout: 5s
       start_period: 30s
+      start_interval: 1s
       retries: 3
     depends_on:
       php:
@@ -216,6 +221,8 @@ services:
       test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
       interval: 10s
       timeout: 5s
+      start_period: 30s
+      start_interval: 1s
       retries: 5
     networks:
       data-network:
@@ -236,6 +243,8 @@ services:
       test: ["CMD-SHELL", "REDISCLI_AUTH=$$REDIS_PASSWORD redis-cli ping"]
       interval: 5s
       timeout: 3s
+      start_period: 10s
+      start_interval: 1s
       retries: 20
     volumes:
       - redis_data:/data
