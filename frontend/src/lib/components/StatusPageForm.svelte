@@ -115,13 +115,13 @@
         <FieldLegend class="text-xl font-bold">Components</FieldLegend>
         <div class="flex flex-wrap items-end justify-between gap-3"><p class="m-0 text-sm leading-5 text-wg-text-muted">Each component can show selected monitorings or keep its monitoring-group source.</p><Button type="button" variant="secondary" onclick={() => components.push(emptyComponent())}>Add component</Button></div>
         {#each components as component, index (component.id ?? index)}
-            <FieldSet class="grid gap-4 rounded-xl border border-wg-border p-4 sm:p-5">
-                <FieldLegend variant="label" class="font-bold">Component {index + 1}</FieldLegend>
+            <div class="grid gap-4 border-t border-wg-border pt-4 first:border-t-0 first:pt-0">
+                <h3 class="m-0 text-sm font-semibold">Component {index + 1}</h3>
                 <Field label="Source"><Select name={`components[${index}][source_type]`} bind:value={component.sourceType} onchange={() => { component.monitoringGroupId = ""; component.monitoringIds = []; }}><option value="manual">Individual monitorings</option><option value="monitoring_group">Monitoring group</option></Select></Field>
                 <div class="flex justify-end"><Button class="min-h-10 px-3 py-1.5" variant="danger" type="button" aria-label={`Remove component ${index + 1}`} onclick={() => (components = components.filter((_, componentIndex) => componentIndex !== index))}>Remove</Button></div>
                 <div class="grid gap-4 sm:grid-cols-2"><Field label="Component name" error={errorFor(`components.${index}.name`)} required><Input name={`components[${index}][name]`} bind:value={component.name} required /></Field>{#if component.sourceType === "monitoring_group"}<Field label="Monitoring group" error={errorFor(`components.${index}.monitoring_group_id`)} required><Select id={`component-${index}-monitoring-group`} options={monitoringGroupOptions} name={`components[${index}][monitoring_group_id]`} bind:value={component.monitoringGroupId} searchable placeholder="Select monitoring group" searchPlaceholder="Search monitoring groups" required /></Field>{:else}<Field label="Monitorings" error={errorFor(`components.${index}.monitoring_ids`)} required><Select id={`component-${index}-monitorings`} options={monitoringOptions} name={`components[${index}][monitoring_ids][]`} multiple searchable placeholder="Select monitorings" searchPlaceholder="Search monitorings" bind:value={component.monitoringIds} required /></Field>{/if}</div>
                 <Field label="Component description" error={errorFor(`components.${index}.description`)}><Textarea class="min-h-20" name={`components[${index}][description]`} bind:value={component.description} /></Field>
-            </FieldSet>
+            </div>
         {/each}
         {#if errorFor("components")}<Alert variant="destructive" class="text-sm font-bold" role="alert">{errorFor("components")}</Alert>{/if}
     </FieldSet>

@@ -14,6 +14,7 @@
     import { translate } from "#lib/i18n/localize.ts";
     import Button from "#lib/components/Button.svelte";
     import Card from "#lib/components/Card.svelte";
+    import RowActions from "#lib/components/RowActions.svelte";
     import Dialog from "#lib/components/Dialog.svelte";
     import Field from "#lib/components/Field.svelte";
     import Input from "#lib/components/Input.svelte";
@@ -328,16 +329,16 @@
  <PageHeader title={data.data.name} description={data.data.description ?? undefined} back={{ href: appRoutes.teams, label: text("Teams") }}>
      {#snippet details()}<p class="m-0 text-[13px] leading-5 text-wg-text-muted">{formatNumber(data.data.monitoring_count)} monitorings</p>{/snippet}
      {#snippet actions()}
-         {#if data.data.can_manage}<Button class="min-h-9" variant="secondary" onclick={() => editOpen = true}>Edit team</Button><Button class="min-h-9" onclick={() => inviteOpen = true}>Invite member</Button><Button class="min-h-9" variant="danger" onclick={() => deleteOpen = true}>Delete team</Button>{/if}
+         {#if data.data.can_manage}<Button class="min-h-9" onclick={() => inviteOpen = true}>Invite member</Button><RowActions label="Team actions"><Button variant="quiet" type="button" onclick={() => editOpen = true}>Edit team</Button><Button variant="quiet" type="button" onclick={() => deleteOpen = true}>Delete team</Button></RowActions>{/if}
      {/snippet}
  </PageHeader>
  <section class="mb-8 grid gap-5" aria-labelledby="on-call-heading">
   <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
    <div><h2 id="on-call-heading" class="text-xl font-bold">On-call schedules</h2><p class="mt-1 text-sm text-wg-text-muted">Rotations, coverage gaps and the next two weeks for this team.</p></div>
-   {#if data.data.can_manage}<Button onclick={() => openScheduleEditor()}>Create schedule</Button>{/if}
+   {#if data.data.can_manage}<Button variant="secondary" onclick={() => openScheduleEditor()}>Create schedule</Button>{/if}
   </div>
   {#if schedules.length === 0}
-   <Card title="No on-call schedule" description="Create a rotation so incidents can reach the right team member.">{#if data.data.can_manage}<Button onclick={() => openScheduleEditor()}>Create schedule</Button>{:else}<p class="text-sm text-wg-text-muted">Ask a team administrator to create the first schedule.</p>{/if}</Card>
+   <div class="rounded-xl border border-wg-border px-4 py-4"><h3 class="font-semibold">No on-call schedule</h3><p class="mt-1 text-sm text-wg-text-muted">Create a rotation so incidents can reach the right team member.</p>{#if !data.data.can_manage}<p class="mt-3 text-sm text-wg-text-muted">Ask a team administrator to create the first schedule.</p>{/if}</div>
   {:else}
    <div class="grid gap-4 lg:grid-cols-[minmax(15rem,0.7fr)_minmax(0,1.3fr)]">
     <Card title="Schedules" description="Select a schedule to inspect its upcoming shifts.">
@@ -376,10 +377,10 @@
  <section class="mb-8 grid gap-5" aria-labelledby="escalation-policy-heading">
   <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
    <div><h2 id="escalation-policy-heading" class="text-xl font-bold">Escalation policies</h2><p class="mt-1 text-sm text-wg-text-muted">Choose who is paged, in order, and preview the targets at a given minute.</p></div>
-   {#if data.data.can_manage}<Button onclick={() => openPolicyEditor()}>Create policy</Button>{/if}
+   {#if data.data.can_manage}<Button variant="secondary" onclick={() => openPolicyEditor()}>Create policy</Button>{/if}
   </div>
   {#if policyOptionsError}<Alert.Root variant="destructive" role="alert"><Alert.Description>{policyOptionsError}</Alert.Description></Alert.Root>{/if}
-  {#if policies.length === 0}<Card title="No escalation policies" description="Create a policy to define how incidents move from one target to the next.">{#if data.data.can_manage}<Button onclick={() => openPolicyEditor()}>Create policy</Button>{/if}</Card>
+  {#if policies.length === 0}<div class="rounded-xl border border-wg-border px-4 py-4"><h3 class="font-semibold">No escalation policies</h3><p class="mt-1 text-sm text-wg-text-muted">Create a policy to define how incidents move from one target to the next.</p></div>
   {:else}
    <div class="grid gap-4 lg:grid-cols-[minmax(15rem,0.7fr)_minmax(0,1.3fr)]">
     <Card title="Policies" description="Steps run in order; delays are cumulative.">
@@ -406,8 +407,8 @@
   {/if}
  </section>
  {#if teamActionError}<Alert.Root variant="destructive" class="mb-5" role="alert"><Alert.Description>{teamActionError}</Alert.Description></Alert.Root>{/if}
- <div class="grid gap-6 lg:grid-cols-[1fr_0.8fr]"><Card title="Members" description="Roles determine who can manage this team."><CardSurface variant="inset" class="divide-y divide-wg-border rounded-xl border border-wg-border bg-transparent shadow-none">{#each data.data.members as member (member.id)}<article class="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between"><div><p class="font-bold">{member.name}</p><p class="text-sm text-wg-text-muted">{member.email} · {member.role}</p></div>{#if data.data.can_manage}<div class="flex gap-2"><MutationForm action={`/api/teams/${data.data.id}/members/${member.id}`} method="PATCH" submitLabel={member.role === "admin" ? "Make member" : "Make admin"} onSuccess={reload}><Input name="role" type="hidden" value={member.role === "admin" ? "member" : "admin"} /></MutationForm><Button type="button" variant="danger" aria-label={`Remove ${member.name}`} onclick={() => removeTeamEntry(`/api/teams/${data.data.id}/members/${member.id}`, member.name)}>Remove</Button></div>{/if}</article>{/each}</CardSurface></Card>
- <div class="grid gap-6">{#if data.data.can_manage}<Card title="Pending invitations" description="Invitation links remain valid for seven days.">{#if data.data.invitations.length === 0}<EmptyDescription class="text-sm text-wg-text-muted">No pending invitations.</EmptyDescription>{:else}<div class="grid gap-3">{#each data.data.invitations as invitation (invitation.id)}<CardSurface variant="inset" class="flex items-center justify-between gap-3 rounded-xl border border-wg-border bg-transparent p-3 shadow-none"><span class="text-sm">{invitation.email} · {invitation.role}</span><Button type="button" variant="danger" aria-label={`Revoke invitation for ${invitation.email}`} onclick={() => removeTeamEntry(`/api/teams/${data.data.id}/invitations/${invitation.id}`, `the invitation for ${invitation.email}`)}>Revoke</Button></CardSurface>{/each}</div>{/if}</Card>{/if}<Card title="Leave team" description="You can leave unless you are the last administrator."><Button variant="danger" onclick={() => leaveOpen = true}>Leave team</Button></Card></div></div>
+ <div class="grid gap-6 lg:grid-cols-[1fr_0.8fr]"><Card title="Members" description="Roles determine who can manage this team."><div class="divide-y divide-wg-border">{#each data.data.members as member (member.id)}<article class="flex flex-col gap-3 py-4 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between"><div><p class="font-semibold">{member.name}</p><p class="text-sm text-wg-text-muted">{member.email} · {member.role}</p></div>{#if data.data.can_manage}<div class="flex flex-wrap items-center gap-2"><MutationForm action={`/api/teams/${data.data.id}/members/${member.id}`} method="PATCH" submitLabel={member.role === "admin" ? "Make member" : "Make admin"} submitVariant="secondary" onSuccess={reload}><Input name="role" type="hidden" value={member.role === "admin" ? "member" : "admin"} /></MutationForm><Button class="min-h-9" type="button" variant="quiet" aria-label={`Remove ${member.name}`} onclick={() => removeTeamEntry(`/api/teams/${data.data.id}/members/${member.id}`, member.name)}>Remove</Button></div>{/if}</article>{/each}</div></Card>
+ <div class="grid gap-6">{#if data.data.can_manage}<Card title="Pending invitations" description="Invitation links remain valid for seven days.">{#if data.data.invitations.length === 0}<EmptyDescription class="text-sm text-wg-text-muted">No pending invitations.</EmptyDescription>{:else}<div class="divide-y divide-wg-border">{#each data.data.invitations as invitation (invitation.id)}<div class="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"><span class="min-w-0 truncate text-sm">{invitation.email} · {invitation.role}</span><Button class="min-h-9" type="button" variant="quiet" aria-label={`Revoke invitation for ${invitation.email}`} onclick={() => removeTeamEntry(`/api/teams/${data.data.id}/invitations/${invitation.id}`, `the invitation for ${invitation.email}`)}>Revoke</Button></div>{/each}</div>{/if}</Card>{/if}<Card title="Leave team" description="You can leave unless you are the last administrator."><Button variant="danger" onclick={() => leaveOpen = true}>Leave team</Button></Card></div></div>
 </PageContainer>
 <Dialog bind:open={scheduleEditorOpen} title={editingScheduleId ? "Edit on-call schedule" : "Create on-call schedule"} description="Set the rotation, handoff and team members for this schedule." size="wide">
  <form class="grid gap-5" onsubmit={saveSchedule} aria-busy={savingSchedule}>

@@ -3,7 +3,6 @@
     import PageHeader from "#lib/components/PageHeader.svelte";
     import { Button as ActionLink } from "#lib/components/ui/button/index.ts";
     import { formatNumber } from "#lib/i18n/format.ts";
-    import Card from "#lib/components/Card.svelte";
     import EmptyState from "#lib/components/EmptyState.svelte";
     import StatusBadge from "#lib/components/StatusBadge.svelte";
     import Button from "#lib/components/Button.svelte";
@@ -30,24 +29,17 @@
     {#if teams.length === 0}
         <EmptyState title="No teams yet" description="Create a team to share monitoring ownership and collaborate with colleagues." />
     {:else}
-        <div class="grid grid-cols-[repeat(auto-fit,minmax(17rem,1fr))] gap-4">
+        <section class="overflow-visible rounded-xl border border-wg-border" aria-label="Teams">
             {#each teams as team (team.id)}
-                <Card title={team.name} description={team.description ?? "No description provided."}>
-                    {#snippet actions()}<StatusBadge tone={team.role === "admin" ? "healthy" : "neutral"} label={team.role === "admin" ? "Admin" : "Member"} />{/snippet}
-                    <dl class="m-0 grid grid-cols-2 gap-4">
-                        <div>
-                            <dt class="text-[0.8125rem] text-wg-text-muted">Members</dt>
-                            <dd class="mt-1 text-xl font-extrabold">{formatNumber(team.member_count)}</dd>
-                        </div>
-                        <div>
-                            <dt class="text-[0.8125rem] text-wg-text-muted">Monitorings</dt>
-                            <dd class="mt-1 text-xl font-extrabold">{formatNumber(team.monitoring_count)}</dd>
-                        </div>
-                    </dl>
-                    <ActionLink variant="link" class="mt-5 min-h-0 border-0 p-0 font-bold" href={`/teams/${team.id}`}>Open workspace →</ActionLink>
-                </Card>
+                <article class="grid gap-3 border-b border-wg-border px-4 py-4 last:border-b-0 sm:grid-cols-[minmax(0,1.8fr)_7rem_8rem_7rem_auto] sm:items-center sm:gap-4">
+                    <div class="min-w-0"><a class="font-semibold text-wg-text underline-offset-4 hover:underline" href={`/teams/${team.id}`}>{team.name}</a><p class="mt-1 truncate text-sm text-wg-text-muted">{team.description ?? "No description provided."}</p></div>
+                    <div class="flex items-center justify-between gap-2 sm:justify-start"><span class="text-sm text-wg-text-muted sm:hidden">Role</span><StatusBadge tone="neutral" label={team.role === "admin" ? "Admin" : "Member"} /></div>
+                    <p class="m-0 flex justify-between text-sm tabular-nums sm:justify-end"><span class="sm:hidden text-wg-text-muted">Members</span>{formatNumber(team.member_count)}</p>
+                    <p class="m-0 flex justify-between text-sm tabular-nums sm:justify-end"><span class="sm:hidden text-wg-text-muted">Monitorings</span>{formatNumber(team.monitoring_count)}</p>
+                    <ActionLink variant="link" class="min-h-9 justify-self-start border-0 p-0 font-semibold sm:justify-self-end" href={`/teams/${team.id}`}>Open workspace</ActionLink>
+                </article>
             {/each}
-        </div>
+        </section>
     {/if}
 </PageContainer>
 <Dialog bind:open={createOpen} title="Create team" description="You will become this team's first administrator.">
