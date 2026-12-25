@@ -83,6 +83,10 @@ existing [UI quality checklist](../ui-quality-checklist.md) remains mandatory
 for keyboard focus, dialogs, localization, responsiveness, and public-data
 isolation.
 
+Import `tv` from `tailwind-variants/lite`, also in components added through the
+shadcn CLI, and wrap the result in `cn()`. The default entry bundles a second
+class merger that `cn` already provides.
+
 ## Exception process
 
 An exception requires a linked GitHub issue, the failing budget, the measured

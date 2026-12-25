@@ -1,5 +1,5 @@
 <script lang="ts" module>
-	import { type VariantProps, tv } from "tailwind-variants";
+	import { type VariantProps, tv } from "tailwind-variants/lite";
 
 	export const badgeVariants = tv({
 		base: "inline-flex items-center gap-[0.4rem] rounded px-[0.6rem] py-[0.3rem] text-xs leading-none font-semibold",
