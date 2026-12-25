@@ -59,6 +59,23 @@ class MobileMonitoringDetailApiTest extends TestCase
             ->assertJsonPath('meta.sections.domain.state', 'current');
     }
 
+    public function test_mobile_monitoring_detail_reports_open_incident_only_while_one_is_unresolved(): void
+    {
+        Package::factory()->create();
+        $user = User::factory()->create();
+        $withoutIncident = Monitoring::factory()->for($user)->create();
+        $withOpenIncident = Monitoring::factory()->for($user)->create();
+        Incident::query()->create(['monitoring_id' => $withOpenIncident->id, 'down_at' => now()->subHour()]);
+        Sanctum::actingAs($user);
+
+        $this->getJson('/api/mobile/monitorings/' . $withoutIncident->id)
+            ->assertOk()
+            ->assertJsonPath('data.summary.open_incident', false);
+        $this->getJson('/api/mobile/monitorings/' . $withOpenIncident->id)
+            ->assertOk()
+            ->assertJsonPath('data.summary.open_incident', true);
+    }
+
     public function test_mobile_monitoring_detail_paginates_incidents_deterministically(): void
     {
         Date::setTestNow('2026-08-09 12:00:00');

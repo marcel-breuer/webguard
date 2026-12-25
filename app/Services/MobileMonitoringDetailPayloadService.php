@@ -148,7 +148,7 @@ final class MobileMonitoringDetailPayloadService
                 'consecutive_breaches' => $monitoring->performanceState->consecutive_breaches,
                 'degraded_at' => $monitoring->performanceState->degraded_at?->toIso8601String(),
             ] : null,
-            'open_incident' => $monitoring->latestIncident?->up_at === null,
+            'open_incident' => $monitoring->latestIncident !== null && $monitoring->latestIncident->up_at === null,
         ];
     }
 
