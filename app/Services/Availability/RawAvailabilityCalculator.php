@@ -9,6 +9,7 @@ use App\Models\Monitoring;
 use App\Support\MonitoringResponseHistory;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Enumerable;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -135,31 +136,33 @@ class RawAvailabilityCalculator
             /** @var array<string, object{monitoring_id:string,created_at:string,status:string|null,http_status_code:int|null,server_health_metrics:string|null,vital_values:string|null}> $responsesAtStart */
             $responsesAtStart = $atStart->get()->keyBy('monitoring_id')->all();
 
+            $incidentCounts = $this->availabilityIncidentCounter->countOverlappingSince($starts, $endDate);
+
             // No response precedes the tracking start, so the shared window start bounds every monitoring.
+            // Streamed and grouped so only one monitoring's rows are held as objects at a time.
             $responses = DB::table($table)
+                ->select($columns)
                 ->whereIn('monitoring_id', array_keys($starts))
                 ->whereBetween('created_at', [$startDate, $endDate])
                 ->orderBy('monitoring_id')
                 ->orderBy('created_at')
                 ->orderBy('id')
-                ->get($columns)
-                ->groupBy('monitoring_id');
-            $incidentCounts = $this->availabilityIncidentCounter->countOverlappingSince($starts, $endDate);
+                ->cursor()
+                ->chunkWhile(static fn (object $row, int $key, Enumerable $chunk): bool => $row->monitoring_id === $chunk->last()?->monitoring_id);
 
-            foreach ($starts as $id => $effectiveStartDate) {
+            $build = function (string $id, iterable $monitoringResponses) use ($starts, $tracked, $responsesAtStart, $incidentCounts, $trackingStarts, $startDate, $endDate): MonitoringAvailabilityPayload {
                 /** @var iterable<object{monitoring_id:string,created_at:string,status:string|null,http_status_code:int|null,server_health_metrics:string|null,vital_values:string|null}> $monitoringResponses */
-                $monitoringResponses = $responses->get($id, []);
                 $totals = $this->rawResponseAvailabilityAccumulator->accumulate(
                     $monitoringResponses,
                     collect([$id => $tracked[$id]]),
-                    $effectiveStartDate->getTimestamp(),
+                    $starts[$id]->getTimestamp(),
                     $endDate->getTimestamp(),
                     array_intersect_key($responsesAtStart, [$id => true]),
                     true,
                     true,
                 );
 
-                $results[$id] = $this->availabilityPayloadFactory->build(
+                return $this->availabilityPayloadFactory->build(
                     $startDate,
                     $endDate,
                     $trackingStarts[$id],
@@ -171,6 +174,17 @@ class RawAvailabilityCalculator
                     $totals['unknown_total'],
                     $incidentCounts[$id] ?? 0
                 );
+            };
+
+            $withoutResponses = $starts;
+            foreach ($responses as $rows) {
+                $id = (string) $rows->first()?->monitoring_id;
+                $results[$id] = $build($id, $rows);
+                unset($withoutResponses[$id]);
+            }
+
+            foreach (array_keys($withoutResponses) as $id) {
+                $results[$id] = $build($id, []);
             }
         }
 
