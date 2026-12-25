@@ -64,8 +64,8 @@
     }
 
     function axisLabel(value: string): string {
-        if (period === 1) return formatDateTime(value, "—", { hour: "numeric" });
-        if (period === 7) return formatDateTime(value, "—", { weekday: "short", hour: "numeric" });
+        if (period === 1) return formatDateTime(value, "—", { hour: "2-digit", minute: "2-digit" });
+        if (period === 7) return formatDateTime(value, "—", { weekday: "short", hour: "2-digit", minute: "2-digit" });
 
         return formatDateTime(value, "—", { month: "short", day: "numeric" });
     }
@@ -190,6 +190,8 @@
             return;
         }
 
+        // renderChart reads the points after an await, so they have to be tracked here.
+        void historyTelemetry;
         void renderChart();
     });
 
@@ -206,7 +208,13 @@
             throw new FirstPartyApiError(response.status, await response.json().catch(() => ({})));
         }
 
-        return await response.json() as ServerHealthTelemetry;
+        const telemetry = await response.json() as ServerHealthTelemetry;
+        if (requestedPeriod !== 1) return telemetry;
+
+        // The endpoint works on whole calendar days, so a one-day range also holds most of yesterday.
+        const start = Date.now() - 86_400_000;
+
+        return { ...telemetry, data: telemetry.data.filter((point) => new Date(point.checked_at).getTime() >= start) };
     }
 
     function telemetryError(exception: unknown): string {
@@ -308,7 +316,7 @@
             <div class="h-64 p-4 sm:h-72 sm:p-5" role="img" aria-label={text("Server health history, :count readings over :days days", { count: historyTelemetry.data.length, days: period })}><canvas bind:this={canvas}></canvas></div>
             <details class="group mx-3 mb-3 rounded-lg border border-wg-border p-3">
                 <summary class="flex min-h-10 cursor-pointer list-none items-center justify-between gap-3 font-semibold focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wg-focus"><span>{text("Show data table")}</span><ChevronDownIcon class="size-4 transition-transform group-open:rotate-180" aria-hidden="true" /></summary>
-                <table class="mt-3 w-full text-left text-sm"><caption class="sr-only">{text("Server health summary for the last :days days", { days: period })}</caption><thead><tr><th scope="col">{text("Metric")}</th><th scope="col">{text("Minimum")}</th><th scope="col">{text("Average")}</th><th scope="col">{text("Maximum")}</th><th scope="col">{text("Latest")}</th></tr></thead><tbody>{#each [{ label: "CPU (%)", key: "cpu_usage_percent" }, { label: "RAM (%)", key: "ram_usage_percent" }, { label: "Storage (%)", key: "storage_usage_percent" }, { label: "Load per CPU", key: "normalized_load" }] as metric}<tr><th scope="row">{metric.label}</th>{#each Object.values(metricSummary(metric.key as "cpu_usage_percent" | "ram_usage_percent" | "storage_usage_percent" | "normalized_load")) as value}<td class="font-mono tabular-nums">{value === null ? "—" : formatNumber(value, { maximumFractionDigits: 1 })}</td>{/each}</tr>{/each}</tbody></table>
+                <table class="mt-3 w-full text-left text-sm tabular-nums [&_td]:py-1.5 [&_th]:py-1.5 [&_th]:font-medium [&_tbody_tr]:border-t [&_tbody_tr]:border-wg-border"><caption class="sr-only">{text("Server health summary for the last :days days", { days: period })}</caption><thead><tr><th scope="col">{text("Metric")}</th><th scope="col">{text("Minimum")}</th><th scope="col">{text("Average")}</th><th scope="col">{text("Maximum")}</th><th scope="col">{text("Latest")}</th></tr></thead><tbody>{#each [{ label: "CPU (%)", key: "cpu_usage_percent" }, { label: "RAM (%)", key: "ram_usage_percent" }, { label: "Storage (%)", key: "storage_usage_percent" }, { label: "Load per CPU", key: "normalized_load" }] as metric}<tr><th scope="row">{metric.label}</th>{#each Object.values(metricSummary(metric.key as "cpu_usage_percent" | "ram_usage_percent" | "storage_usage_percent" | "normalized_load")) as value}<td class="font-mono tabular-nums">{value === null ? "—" : formatNumber(value, { maximumFractionDigits: 1 })}</td>{/each}</tr>{/each}</tbody></table>
             </details>
         {:else}
             <p class="p-4 text-sm leading-6 text-wg-text-muted">{loading ? text("Loading server-health telemetry…") : text("Server-health history will appear after the monitoring collects reports.")}</p>

@@ -152,10 +152,14 @@
         error = "";
 
         try {
-            await requestFirstPartyApi("/api/monitorings/bulk", {
+            const { data: results } = await requestFirstPartyApi<Array<{ id: string; success: boolean; message?: string }>>("/api/monitorings/bulk", {
                 method: "POST",
                 body: JSON.stringify({ monitoring_ids: [data.monitoring.id], action: data.monitoring.lifecycle_status === "paused" ? "resume" : "pause" }),
             });
+            if (!results.every((result) => result.success)) {
+                error = text(results.find((result) => !result.success)?.message ?? "The monitoring status could not be updated.");
+                return;
+            }
             await invalidateAll();
         } catch (exception) {
             error = exception instanceof FirstPartyApiError ? exception.message : text("The monitoring status could not be updated.");

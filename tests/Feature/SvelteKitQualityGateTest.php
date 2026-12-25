@@ -555,7 +555,7 @@ class SvelteKitQualityGateTest extends TestCase
         $this->assertStringContainsString('point.avg === null ? "—"', $analytics);
         $this->assertStringContainsString('{#if responseTimeDays === 1}', $analytics);
         $this->assertStringContainsString('grid-cols-2 gap-x-3 gap-y-4 xl:grid-cols-4', $analytics);
-        $this->assertStringContainsString('grid w-fit grid-cols-7 gap-0.5', $analytics);
+        $this->assertStringContainsString('grid max-w-40 grid-cols-7 gap-0.5', $analytics);
         $this->assertStringContainsString('<table class="w-full table-fixed text-left text-sm">', $analytics);
         $this->assertStringNotContainsString('Raw status', $analytics);
         $this->assertStringContainsString('No current location results are available.', $analytics);

@@ -17,7 +17,6 @@ class MonitoringResponseTimeService
 {
     public function getResponseTimes(Monitoring $monitoring, Carbon $startDate, Carbon $endDate, bool $loadAggregatedData = false): MonitoringResponseTimesPayload
     {
-        $startDate = $startDate->copy()->startOfDay();
         $endDate = $endDate->copy()->endOfDay();
 
         if ($loadAggregatedData) {

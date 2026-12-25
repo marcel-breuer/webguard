@@ -415,6 +415,33 @@ class InternalUiMonitoringApiTest extends TestCase
         ]))->assertUnprocessable();
     }
 
+    public function test_internal_ui_monitoring_detail_one_day_response_times_cover_the_last_24_hours(): void
+    {
+        Date::setTestNow('2026-08-22 12:30:00');
+
+        $user = User::factory()->create();
+        $monitoring = Monitoring::factory()->for($user)->create();
+
+        foreach ([1 => 100, 23 => 200, 30 => 900] as $hoursAgo => $responseTime) {
+            MonitoringResponse::query()->forceCreate([
+                'monitoring_id' => $monitoring->id,
+                'status' => MonitoringStatus::UP,
+                'http_status_code' => 200,
+                'response_time' => $responseTime,
+                'created_at' => now()->subHours($hoursAgo),
+                'updated_at' => now()->subHours($hoursAgo),
+            ]);
+        }
+
+        $this->actingAs($user)->getJson(route('app.monitorings.detail-data', [
+            'monitoring' => $monitoring,
+            'response_time_days' => 1,
+        ]))
+            ->assertOk()
+            ->assertJsonCount(2, 'data.response_times.data')
+            ->assertJsonPath('data.response_times.aggregated.max', 200);
+    }
+
     public function test_internal_ui_monitoring_detail_data_pages_incidents_and_switches_response_time_period(): void
     {
         Date::setTestNow('2026-08-22 12:00:00');
