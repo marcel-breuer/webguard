@@ -253,12 +253,12 @@
         }
     }
 
-    async function changeSummaryPeriod(event: Event): Promise<void> {
-        await loadSummaryTelemetry(Number((event.currentTarget as HTMLSelectElement).value) as TelemetryPeriod);
+    async function changeSummaryPeriod(value: string | string[]): Promise<void> {
+        await loadSummaryTelemetry(Number(value) as TelemetryPeriod);
     }
 
-    async function changeHistoryPeriod(event: Event): Promise<void> {
-        await loadHistoryTelemetry(Number((event.currentTarget as HTMLSelectElement).value) as TelemetryPeriod);
+    async function changeHistoryPeriod(value: string | string[]): Promise<void> {
+        await loadHistoryTelemetry(Number(value) as TelemetryPeriod);
     }
 
     onMount(() => {
@@ -300,7 +300,7 @@
                 <span class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-wg-surface-muted" aria-hidden="true"><span class="size-2.5 rounded-full bg-wg-text-tertiary ring-4 ring-wg-border"></span></span>
                 <div><p class="text-sm font-medium text-wg-text-muted">Live server metrics</p><h2 id="server-health-heading" class="mt-0.5 text-2xl font-semibold">Server health</h2></div>
             </div>
-            <div class="flex flex-wrap items-center gap-2"><Badge variant="neutral" class="w-fit rounded-full px-3 py-1.5 text-sm leading-normal font-medium" role="status" aria-live="polite">{latest ? `Last report ${timestamp(latest.checked_at)}` : "Waiting for the first server report"}</Badge><Select width="compact" density="compact" value={String(summaryPeriod)} onchange={changeSummaryPeriod} disabled={summaryLoading} class="font-semibold text-wg-text-muted" aria-label="Server health metrics period"><option value="1">Last 24 hours</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option></Select></div>
+            <div class="flex flex-wrap items-center gap-2"><Badge variant="neutral" class="w-fit rounded-full px-3 py-1.5 text-sm leading-normal font-medium" role="status" aria-live="polite">{latest ? `Last report ${timestamp(latest.checked_at)}` : "Waiting for the first server report"}</Badge><Select width="compact" density="compact" value={String(summaryPeriod)} onchange={(event) => changeSummaryPeriod(event.currentTarget.value)} disabled={summaryLoading} class="font-semibold text-wg-text-muted" aria-label="Server health metrics period"><option value="1">Last 24 hours</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option></Select></div>
         </div>
     </Surface>
 
@@ -317,7 +317,7 @@
         <Surface class="mt-4 p-6 text-sm leading-6 text-wg-text-muted">Server metrics will appear after the monitoring receives its first report.</Surface>
     {/if}
 
-    <div class="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><div><p class="text-sm font-medium text-wg-text-muted">Telemetry trend</p><h3 class="mt-0.5 text-xl font-semibold">Utilization history</h3></div><Select width="compact" density="compact" value={String(historyPeriod)} onchange={changeHistoryPeriod} disabled={historyLoading} class="font-medium text-wg-text-muted" aria-label="Server health history period"><option value="1">Last 24 hours</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option></Select></div>
+    <div class="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><div><p class="text-sm font-medium text-wg-text-muted">Telemetry trend</p><h3 class="mt-0.5 text-xl font-semibold">Utilization history</h3></div><Select width="compact" density="compact" value={String(historyPeriod)} onchange={(event) => changeHistoryPeriod(event.currentTarget.value)} disabled={historyLoading} class="font-medium text-wg-text-muted" aria-label="Server health history period"><option value="1">Last 24 hours</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option></Select></div>
     <Surface role="article" class="mt-3 overflow-hidden" aria-busy={historyLoading}>
         <div class="flex items-center justify-between gap-3 bg-wg-surface-muted/50 px-5 py-3 text-xs font-bold text-wg-text-muted"><span>CPU · RAM · Storage · Load</span><span class="flex items-center gap-2"><span class="size-2 rounded-full bg-wg-status-up-solid"></span>{historyLoading ? "Updating" : "Reported values"}</span></div>
         <Separator class="bg-wg-border" />

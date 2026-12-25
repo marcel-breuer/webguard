@@ -1,6 +1,7 @@
 <script lang="ts">
     import { page } from "$app/state";
     import AppShell from "#lib/components/AppShell.svelte";
+    import ConfirmDialogHost from "#lib/components/ConfirmDialogHost.svelte";
     import { requestFirstPartyApi } from "#lib/api/client.ts";
     import type { FirstPartySession } from "#lib/api/models.ts";
     import type { Snippet } from "svelte";
@@ -21,3 +22,4 @@
 <AppShell session={data.session} currentPath={page.url.pathname} onSignOut={signOut}>
     {@render children?.()}
 </AppShell>
+<ConfirmDialogHost />

@@ -37,6 +37,7 @@ const pairs = [
     ["Primary / button", "--wg-accent-contrast", "--wg-accent", 4.5],
     ["Healthy status", "--wg-status-up-foreground", "--wg-status-up", 4.5],
     ["Down status", "--wg-status-down-foreground", "--wg-status-down", 4.5],
+    ["Destructive confirm / button", "--wg-status-down-solid-foreground", "--wg-status-down-solid", 4.5],
     ["Degraded status", "--wg-status-degraded-foreground", "--wg-status-degraded", 4.5],
     ["Maintenance status", "--wg-status-maintenance-foreground", "--wg-status-maintenance", 4.5],
     ["Focus ring / canvas", "--wg-focus", "--wg-canvas", 3],

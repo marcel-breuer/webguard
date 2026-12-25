@@ -344,8 +344,8 @@
         }
     }
 
-    async function changeResponseTimePeriod(event: Event): Promise<void> {
-        const requestedDays = Number((event.currentTarget as HTMLSelectElement).value) as ResponseTimePeriod;
+    async function changeResponseTimePeriod(value: string | string[]): Promise<void> {
+        const requestedDays = Number(value) as ResponseTimePeriod;
         if (loadingResponseTimes || requestedDays === responseTimeDays) return;
 
         loadingResponseTimes = true;
@@ -457,7 +457,7 @@
 </section>
 
 <section class="mt-7" aria-labelledby="response-time-heading">
-    <div class="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between"><h2 id="response-time-heading" class="shrink-0 text-2xl font-extrabold">Response Time</h2><Select width="compact" density="compact" value={String(responseTimeDays)} onchange={changeResponseTimePeriod} disabled={loadingResponseTimes} class="font-semibold text-wg-text-muted" aria-label="Response time period"><option value="1">Daily</option><option value="7">Weekly</option><option value="30">Monthly</option></Select></div>
+    <div class="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between"><h2 id="response-time-heading" class="shrink-0 text-2xl font-extrabold">Response Time</h2><Select width="compact" density="compact" value={String(responseTimeDays)} onchange={(event) => changeResponseTimePeriod(event.currentTarget.value)} disabled={loadingResponseTimes} class="font-semibold text-wg-text-muted" aria-label="Response time period"><option value="1">Daily</option><option value="7">Weekly</option><option value="30">Monthly</option></Select></div>
     <Surface role="article" class="mt-3 p-4 sm:p-6">
         {#if points.length > 0}
             <div class="h-64 sm:h-96" aria-hidden="true"><canvas bind:this={responseTimeCanvas}></canvas></div>

@@ -1,6 +1,7 @@
 <script lang="ts">
     import PageContainer from "#lib/components/PageContainer.svelte";
     import PageHeader from "#lib/components/PageHeader.svelte";
+    import { requestConfirmation } from "#lib/confirmation.ts";
     import ChevronDownIcon from "@lucide/svelte/icons/chevron-down";
     import { Separator } from "#lib/components/ui/separator/index.ts";
     import { EmptyDescription } from "#lib/components/ui/empty/index.ts";
@@ -126,7 +127,7 @@
     }
 
     async function remove(): Promise<void> {
-        if (deleting || !window.confirm(`Delete ${data.monitoring.name}? This cannot be undone.`)) return;
+        if (deleting || !(await requestConfirmation({ title: "Delete monitoring?", description: "Monitoring :name will be permanently deleted.", confirmLabel: "Delete", replacements: { name: data.monitoring.name } }))) return;
 
         deleting = true;
         error = "";
@@ -142,9 +143,7 @@
     }
 
     async function resetResults(): Promise<void> {
-        const confirmation = translate("Reset all results for :name? This also removes its check history and incidents.", data.locale, data.messages)
-            .replace(":name", data.monitoring.name);
-        if (resettingResults || !window.confirm(confirmation)) return;
+        if (resettingResults || !(await requestConfirmation({ title: "Reset monitoring results?", description: "Reset all results for :name? This also removes its check history and incidents.", confirmLabel: "Reset results", replacements: { name: data.monitoring.name } }))) return;
 
         resettingResults = true;
         error = "";

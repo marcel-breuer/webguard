@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { requestConfirmation } from "#lib/confirmation.ts";
     import { Card as GlassCard } from "#lib/components/ui/card/index.ts";
     import { Field as FilterField, FieldLabel } from "#lib/components/ui/field/index.ts";
     import * as Alert from "#lib/components/ui/alert/index.ts";
@@ -95,7 +96,7 @@
         } catch (exception) { error = exception instanceof FirstPartyApiError ? exception.message : `The ${singular} could not be saved.`; } finally { saving = false; }
     }
     async function remove(item: Item): Promise<void> {
-        if (!globalThis.confirm(`Delete ${itemLabel(item)}? This cannot be undone.`)) return;
+        if (!(await requestConfirmation({ title: "Delete item?", description: "The :name will be permanently deleted.", confirmLabel: "Delete", replacements: { name: itemLabel(item) } }))) return;
         error = "";
         try { await requestFirstPartyApi(`${endpoint}/${item.id}`, { method: "DELETE" }); await invalidateAll(); }
         catch (exception) { error = exception instanceof FirstPartyApiError ? exception.message : `The ${singular} could not be deleted.`; }

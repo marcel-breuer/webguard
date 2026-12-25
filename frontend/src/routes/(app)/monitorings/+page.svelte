@@ -1,4 +1,6 @@
 <script lang="ts">
+    import CheckIcon from "@lucide/svelte/icons/check";
+    import XIcon from "@lucide/svelte/icons/x";
     import PageContainer from "#lib/components/PageContainer.svelte";
     import PageHeader from "#lib/components/PageHeader.svelte";
     import ChevronDownIcon from "@lucide/svelte/icons/chevron-down";
@@ -12,12 +14,15 @@
     import * as Table from "#lib/components/ui/table/index.ts";
     import * as Collapsible from "#lib/components/ui/collapsible/index.ts";
     import { Alert } from "#lib/components/ui/alert/index.ts";
+    import { Checkbox } from "#lib/components/ui/checkbox/index.ts";
+    import * as Popover from "#lib/components/ui/popover/index.ts";
     import { invalidateAll } from "$app/navigation";
     import { FirstPartyApiError, requestFirstPartyApi } from "#lib/api/client.ts";
     import { appRoutes } from "#lib/routes.ts";
     import { formatDateTime, formatNumber, formatPercentage } from "#lib/i18n/format.ts";
     import Button from "#lib/components/Button.svelte";
     import Dialog from "#lib/components/Dialog.svelte";
+    import { requestConfirmation } from "#lib/confirmation.ts";
     import EmptyState from "#lib/components/EmptyState.svelte";
     import Input from "#lib/components/Input.svelte";
     import MonitoringForm from "#lib/components/MonitoringForm.svelte";
@@ -68,6 +73,11 @@
     let bulkResults = $state<Array<{id:string;success:boolean;message?:string}>>([]);
     let bulkTagIds = $state<string[]>([]);
     let bulkGroupId = $state("");
+    let tagsPopoverOpen = $state(false);
+    let groupPopoverOpen = $state(false);
+    let tagsQuery = $state("");
+    let groupQuery = $state("");
+    let bulkBarCenter = $state<"viewport" | "expanded" | "collapsed">("viewport");
     type SavedView = { id: string; name: string; filters: Record<string, string> };
     let savedViews = $state<SavedView[]>([]);
     let savedViewName = $state("");
@@ -90,7 +100,23 @@
             .sort((left, right) => left.name.localeCompare(right.name)),
     );
     const visibleMonitorings = $derived(monitorings?.data ?? []);
-
+    $effect(() => {
+        if (typeof window === "undefined") return;
+        const shell = document.querySelector<HTMLElement>("#main-content")?.parentElement;
+        if (!shell) return;
+        const updateCenter = (): void => {
+            if (window.matchMedia("(max-width: 54rem)").matches) {
+                bulkBarCenter = "viewport";
+                return;
+            }
+            bulkBarCenter = Number.parseFloat(getComputedStyle(shell).paddingLeft) >= 200 ? "expanded" : "collapsed";
+        };
+        updateCenter();
+        const observer = new ResizeObserver(updateCenter);
+        observer.observe(shell);
+        window.addEventListener("resize", updateCenter);
+        return () => { observer.disconnect(); window.removeEventListener("resize", updateCenter); };
+    });
     $effect(() => {
         void requestFirstPartyApi<MonitoringTag[]>("/api/monitoring-tags").then((response) => { tags = response.data; }).catch(() => { tags = []; });
         void requestFirstPartyApi<SavedView[]>("/api/monitoring-saved-views").then((response) => { savedViews = response.data; }).catch(() => { savedViews = []; });
@@ -218,7 +244,6 @@
     function selectVisible(checked: boolean): void { selectedIds = checked ? [...new Set([...selectedIds, ...visibleMonitorings.map((item) => item.id)])] : selectedIds.filter((id) => !visibleMonitorings.some((item) => item.id === id)); }
     async function runBulk(action: string): Promise<void> {
         if (!selectedIds.length) return;
-        if (action === "delete" && !window.confirm(text("Delete the selected monitorings?"))) return;
         bulkAction = action; bulkError = ""; bulkResults = [];
         try {
             const body: Record<string, unknown> = { monitoring_ids: selectedIds, action };
@@ -230,6 +255,24 @@
             await invalidateAll();
         } catch (exception) { bulkError = exception instanceof FirstPartyApiError ? exception.message : text("Bulk action failed"); }
         finally { bulkAction = ""; }
+    }
+
+    async function confirmBulkDelete(): Promise<boolean> {
+        const names = visibleMonitorings.filter((monitoring) => selectedIds.includes(monitoring.id)).map((monitoring) => monitoring.name);
+        if (!selectedIds.length) return false;
+        const visibleNames = names.slice(0, 3).join(", ");
+        // The selection can span pages, so count every selected monitoring and not only the visible ones.
+        const unnamed = selectedIds.length - Math.min(names.length, 3);
+        const andMore = unnamed > 0 ? ` ${text("and :count more").replace(":count", String(unnamed))}` : "";
+        const confirmed = await requestConfirmation({
+            title: "Delete :count selected monitorings?",
+            description: "Selected monitorings: :names:andMore. This action cannot be undone.",
+            confirmLabel: "Delete",
+            replacements: { count: String(selectedIds.length), names: visibleNames, andMore },
+        });
+        if (!confirmed) return false;
+        await runBulk("delete");
+        return bulkError === "";
     }
 
     async function handleCreateSuccess(_monitoring: MonitoringMutationResult): Promise<void> {
@@ -331,18 +374,52 @@
         {/if}
     {:else}
         <div class="grid gap-5 xl:grid-cols-[minmax(0,1fr)_18rem] xl:items-start">
-                <Card.Root as="section" class="order-2 min-w-0 xl:order-1" aria-labelledby="active-monitorings-heading">
+                <Card.Root as="section" class={`order-2 min-w-0 xl:order-1 ${selectedIds.length ? "pb-32 sm:pb-20" : ""}`} aria-labelledby="active-monitorings-heading">
                 <Card.Header class="gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5"><div><Card.Title id="active-monitorings-heading" class="text-xl">Monitorings</Card.Title><Card.Description class="mt-1">Status, recent availability, response time, and last check.</Card.Description></div><p class="text-sm font-medium tabular-nums text-wg-text-muted" aria-live="polite">{text("Showing :shown of :total monitorings").replace(":shown", formatNumber(visibleMonitorings.length)).replace(":total", formatNumber(monitorings.meta.total))}</p></Card.Header>
                 {#if visibleMonitorings.length === 0}
                     <Empty.Root class="items-start gap-0 rounded-none border-0 p-6 text-left text-sm text-wg-text-muted md:p-6">No monitorings match the selected quick view and filters.</Empty.Root>
                 {:else}
-                    {#if selectedIds.length}<section class="sticky bottom-2 z-10 mb-3 flex flex-wrap items-center gap-2 rounded-lg border border-wg-border bg-wg-surface p-3 shadow-md" aria-label={text("Bulk actions")}><span aria-live="polite" class="mr-2 text-sm font-medium">{selectedIds.length} {text("selected")}</span><Button class="min-h-10" type="button" disabled={bulkAction !== ""} onclick={() => runBulk("pause")}>{text("Pause")}</Button><Button class="min-h-10" type="button" disabled={bulkAction !== ""} onclick={() => runBulk("resume")}>{text("Resume")}</Button><label class="grid min-w-40 gap-1 text-sm">{text("Set tags")}<Select class="min-h-10" options={tags.map((tag) => ({ value: tag.id, label: tag.name }))} multiple searchable bind:value={bulkTagIds} /></label><Button class="min-h-10" type="button" disabled={bulkAction !== ""} onclick={() => runBulk("set_tags")}>{text("Apply tags")}</Button><label class="grid min-w-40 gap-1 text-sm">{text("Move to group")}<Select class="min-h-10" bind:value={bulkGroupId}><option value="">{text("Choose group")}</option>{#each groupOptions as group}<option value={group.id}>{group.name}</option>{/each}</Select></label><Button class="min-h-10" type="button" disabled={bulkAction !== "" || !bulkGroupId} onclick={() => runBulk("move_to_group")}>{text("Move")}</Button><Button class="min-h-10" type="button" disabled={bulkAction !== ""} onclick={() => runBulk("delete")}>{text("Delete")}</Button></section>{/if}
+                    {#if selectedIds.length}
+                        <section class={`fixed bottom-3 z-40 flex w-[calc(100vw-1.5rem)] flex-wrap items-center gap-1.5 rounded-xl border border-wg-control-border bg-wg-surface p-2 shadow-lg sm:bottom-4 sm:w-max sm:flex-nowrap sm:max-w-[calc(100vw-2rem)] sm:gap-2 sm:p-2.5 ${bulkBarCenter === "expanded" ? "left-[calc(50%+7.5rem)]" : bulkBarCenter === "collapsed" ? "left-[calc(50%+2.75rem)]" : "left-1/2"} max-[54rem]:left-1/2 -translate-x-1/2`} aria-label={text("Bulk actions")}>
+                            <span aria-live="polite" class="flex-1 px-1 text-sm font-semibold whitespace-nowrap tabular-nums">{selectedIds.length} {text("selected")}</span>
+                            <div class="order-last flex w-full gap-1.5 overflow-x-auto p-0.5 sm:order-none sm:w-auto sm:gap-2 sm:overflow-visible">
+                            <Button variant="secondary" class="h-9 min-h-9 shrink-0 px-2.5 whitespace-nowrap" type="button" disabled={bulkAction !== ""} onclick={() => runBulk("pause")}>{text("Pause")}</Button>
+                            <Button variant="secondary" class="h-9 min-h-9 shrink-0 px-2.5 whitespace-nowrap" type="button" disabled={bulkAction !== ""} onclick={() => runBulk("resume")}>{text("Resume")}</Button>
+                            <Popover.Root bind:open={tagsPopoverOpen} onOpenChange={(value) => { tagsPopoverOpen = value; if (!value) tagsQuery = ""; }}>
+                                <Popover.Trigger variant="control" class="wg-control h-9 min-h-9 shrink-0 rounded-control border border-wg-control-border px-2.5 text-sm whitespace-nowrap font-medium hover:bg-wg-surface-muted disabled:pointer-events-none disabled:opacity-60" disabled={bulkAction !== ""}>{text("Tags")}</Popover.Trigger>
+                                <Popover.Content variant="default" class="w-64 p-3" side="top" sideOffset={8} portalProps={{ to: "#localized-app" }}>
+                                    <div class="grid gap-3"><p class="text-sm font-semibold">{text("Set tags")}</p>
+                                        {#if tags.length > 8}<Input bind:value={tagsQuery} aria-label={text("Search tags")} placeholder={text("Search tags")} class="min-h-9" />{/if}
+                                        {#if tags.length === 0}<p class="text-sm text-wg-text-muted">{text("No tags available.")}</p>
+                                        {:else if tags.filter((tag) => tag.name.toLocaleLowerCase().includes(tagsQuery.trim().toLocaleLowerCase())).length === 0}<p class="text-sm text-wg-text-muted">{text("No matching tags found.")}</p>
+                                        {:else}<div class="max-h-56 overflow-y-auto" role="group" aria-label={text("Tags")}>{#each tags.filter((tag) => tag.name.toLocaleLowerCase().includes(tagsQuery.trim().toLocaleLowerCase())) as tag (tag.id)}<button type="button" role="checkbox" aria-checked={bulkTagIds.includes(tag.id)} class="flex min-h-9 w-full items-center gap-2 rounded-md px-2 text-left text-sm hover:bg-wg-surface-muted focus-visible:outline-2 focus-visible:outline-wg-focus" onclick={() => { bulkTagIds = bulkTagIds.includes(tag.id) ? bulkTagIds.filter((id) => id !== tag.id) : [...bulkTagIds, tag.id]; }}><span class={`grid size-4 shrink-0 place-items-center rounded border ${bulkTagIds.includes(tag.id) ? "border-wg-accent bg-wg-accent text-wg-accent-contrast" : "border-wg-control-border"}`} aria-hidden="true">{#if bulkTagIds.includes(tag.id)}<CheckIcon class="size-3" />{/if}</span><span class="truncate">{tag.name}</span></button>{/each}</div>{/if}
+                                        <Button variant="secondary" class="h-9 min-h-9 w-full" type="button" disabled={bulkAction !== ""} onclick={() => { tagsPopoverOpen = false; void runBulk("set_tags"); }}>{text("Apply tags")}</Button>
+                                    </div>
+                                </Popover.Content>
+                            </Popover.Root>
+                            <Popover.Root bind:open={groupPopoverOpen} onOpenChange={(value) => { groupPopoverOpen = value; if (!value) groupQuery = ""; }}>
+                                <Popover.Trigger variant="control" class="wg-control h-9 min-h-9 shrink-0 rounded-control border border-wg-control-border px-2.5 text-sm whitespace-nowrap font-medium hover:bg-wg-surface-muted disabled:pointer-events-none disabled:opacity-60" disabled={bulkAction !== ""}>{text("Move to group")}</Popover.Trigger>
+                                <Popover.Content variant="default" class="w-64 p-3" side="top" sideOffset={8} portalProps={{ to: "#localized-app" }}>
+                                    <div class="grid gap-3"><p class="text-sm font-semibold">{text("Move to group")}</p>
+                                        {#if groupOptions.length > 8}<Input bind:value={groupQuery} aria-label={text("Search groups")} placeholder={text("Search groups")} class="min-h-9" />{/if}
+                                        {#if groupOptions.length === 0}<p class="text-sm text-wg-text-muted">{text("No groups available.")}</p>
+                                        {:else if groupOptions.filter((group) => group.name.toLocaleLowerCase().includes(groupQuery.trim().toLocaleLowerCase())).length === 0}<p class="text-sm text-wg-text-muted">{text("No matching groups found.")}</p>
+                                        {:else}<div class="max-h-56 overflow-y-auto" role="radiogroup" aria-label={text("Groups")}>{#each groupOptions.filter((group) => group.name.toLocaleLowerCase().includes(groupQuery.trim().toLocaleLowerCase())) as group (group.id)}<button type="button" role="radio" aria-checked={bulkGroupId === group.id} class="flex min-h-9 w-full items-center gap-2 rounded-md px-2 text-left text-sm hover:bg-wg-surface-muted focus-visible:outline-2 focus-visible:outline-wg-focus" onclick={() => (bulkGroupId = group.id)}><span class={`grid size-4 shrink-0 place-items-center rounded-full border ${bulkGroupId === group.id ? "border-wg-accent bg-wg-accent text-wg-accent-contrast" : "border-wg-control-border"}`} aria-hidden="true">{#if bulkGroupId === group.id}<span class="size-1.5 rounded-full bg-current"></span>{/if}</span><span class="truncate">{group.name}</span></button>{/each}</div>{/if}
+                                        <Button variant="secondary" class="h-9 min-h-9 w-full" type="button" disabled={bulkAction !== "" || !bulkGroupId} onclick={() => { groupPopoverOpen = false; void runBulk("move_to_group"); }}>{text("Move")}</Button>
+                                    </div>
+                                </Popover.Content>
+                            </Popover.Root>
+                            <Button variant="secondary" class="h-9 min-h-9 shrink-0 px-2.5 whitespace-nowrap text-wg-status-down-solid" type="button" disabled={bulkAction !== ""} onclick={() => void confirmBulkDelete()}>{text("Delete")}</Button>
+                            </div>
+                            <Button variant="quiet" class="grid size-9 min-h-9 shrink-0 place-items-center border-0 p-0" type="button" aria-label={text("Clear selection")} title={text("Clear selection")} onclick={() => (selectedIds = [])}><XIcon class="size-4" /></Button>
+                        </section>
+                    {/if}
                     {#if bulkError}<Alert variant="destructive" role="alert">{bulkError}</Alert>{/if}
                     {#if bulkResults.length}<ul class="mb-3 text-sm" aria-live="polite">{#each bulkResults as result (result.id)}<li class={result.success ? "text-wg-text" : "text-wg-status-down-foreground"}>{monitorings.data.find((item) => item.id === result.id)?.name ?? result.id}: {result.success ? text("Succeeded") : result.message ?? text("Failed")}</li>{/each}</ul>{/if}
                     <DataTable caption="Monitorings">
-                        <Table.Header><Table.Row><Table.Head scope="col"><input type="checkbox" aria-label={text("Select all monitorings on this page")} checked={visibleMonitorings.length > 0 && visibleMonitorings.every((item) => selectedIds.includes(item.id))} onchange={(event) => selectVisible(event.currentTarget.checked)} /></Table.Head><Table.Head scope="col">Name</Table.Head><Table.Head scope="col">Target and last check</Table.Head><Table.Head scope="col">24-hour uptime</Table.Head><Table.Head scope="col">Response time</Table.Head><Table.Head scope="col">Status</Table.Head></Table.Row></Table.Header>
-                        <Table.Body>{#each visibleMonitorings as monitoring (monitoring.id)}<Table.Row class="transition-colors hover:bg-wg-surface-muted/50">
-                            <Table.Cell><input type="checkbox" aria-label={`${text("Select")} ${monitoring.name}`} checked={selectedIds.includes(monitoring.id)} onchange={() => toggleSelected(monitoring.id)} /></Table.Cell><Table.Cell class="!p-0"><a class={`block h-full px-4 ${density === "compact" ? "py-2" : "py-3.5"} text-wg-text no-underline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-wg-focus`} href={`/monitorings/${monitoring.id}`}><div class="flex min-w-40 items-center gap-2"><Badge variant="dot" class={`size-2.5 ${statusTone(monitoring) === "healthy" ? "bg-wg-status-up-solid" : statusTone(monitoring) === "danger" ? "bg-wg-status-down-solid" : statusTone(monitoring) === "degraded" ? "bg-wg-status-degraded-solid" : "bg-wg-text-muted"}`} aria-hidden="true" /><span class="truncate font-bold transition-colors hover:text-wg-text">{monitoring.name}</span></div><div class="mt-2 flex flex-wrap items-center gap-2"><Badge variant="neutral" class="px-2 py-0.5">{monitoring.type ?? "Monitoring"}</Badge>{#each monitoring.tags ?? [] as tag}<Badge variant="neutral" class="px-2 py-0.5">{tag.name}</Badge>{/each}{#if monitoring.groups.length > 0}<span class="max-w-36 truncate text-xs text-wg-text-muted" title={monitoring.groups.map((group) => group.name).join(", ")}>{monitoring.groups.map((group) => group.name).join(", ")}</span>{/if}</div></a></Table.Cell>
+                        <Table.Header><Table.Row><Table.Head scope="col"><Checkbox aria-label={text("Select all monitorings on this page")} checked={visibleMonitorings.length > 0 && visibleMonitorings.every((item) => selectedIds.includes(item.id))} indeterminate={visibleMonitorings.some((item) => selectedIds.includes(item.id)) && !visibleMonitorings.every((item) => selectedIds.includes(item.id))} onchange={(event) => selectVisible(event.currentTarget.checked)} /></Table.Head><Table.Head scope="col">Name</Table.Head><Table.Head scope="col">Target and last check</Table.Head><Table.Head scope="col">24-hour uptime</Table.Head><Table.Head scope="col">Response time</Table.Head><Table.Head scope="col">Status</Table.Head></Table.Row></Table.Header>
+                        <Table.Body>{#each visibleMonitorings as monitoring (monitoring.id)}<Table.Row class={`${selectedIds.includes(monitoring.id) ? "bg-wg-surface-selected hover:bg-wg-surface-selected" : "hover:bg-wg-surface-muted/50"} transition-colors`}>
+                            <Table.Cell><Checkbox aria-label={`${text("Select")} ${monitoring.name}`} checked={selectedIds.includes(monitoring.id)} onchange={() => toggleSelected(monitoring.id)} /></Table.Cell><Table.Cell class="!p-0"><a class={`block h-full px-4 ${density === "compact" ? "py-2" : "py-3.5"} text-wg-text no-underline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-wg-focus`} href={`/monitorings/${monitoring.id}`}><div class="flex min-w-40 items-center gap-2"><Badge variant="dot" class={`size-2.5 ${statusTone(monitoring) === "healthy" ? "bg-wg-status-up-solid" : statusTone(monitoring) === "danger" ? "bg-wg-status-down-solid" : statusTone(monitoring) === "degraded" ? "bg-wg-status-degraded-solid" : "bg-wg-text-muted"}`} aria-hidden="true" /><span class="truncate font-bold transition-colors hover:text-wg-text">{monitoring.name}</span></div><div class="mt-2 flex flex-wrap items-center gap-2"><Badge variant="neutral" class="px-2 py-0.5">{monitoring.type ?? "Monitoring"}</Badge>{#each monitoring.tags ?? [] as tag}<Badge variant="neutral" class="px-2 py-0.5">{tag.name}</Badge>{/each}{#if monitoring.groups.length > 0}<span class="max-w-36 truncate text-xs text-wg-text-muted" title={monitoring.groups.map((group) => group.name).join(", ")}>{monitoring.groups.map((group) => group.name).join(", ")}</span>{/if}</div></a></Table.Cell>
                             <Table.Cell class="!p-0"><a class={`block h-full px-4 ${density === "compact" ? "py-2" : "py-3.5"} text-wg-text no-underline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-wg-focus`} href={`/monitorings/${monitoring.id}`} tabindex="-1" aria-hidden="true"><span class="block max-w-52 truncate text-sm" title={monitoring.target}>{monitoring.target}</span><p class="mt-1 text-xs text-wg-text-muted">{checkedAt(monitoring)}</p></a></Table.Cell>
                             <Table.Cell class="!p-0"><a class={`block h-full px-4 ${density === "compact" ? "py-2" : "py-3.5"} text-wg-text no-underline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-wg-focus`} href={`/monitorings/${monitoring.id}`} tabindex="-1" aria-hidden="true"><span class="text-sm font-medium tabular-nums">{uptimePercentage(monitoring)}</span><AvailabilityRibbon class="mt-2 min-w-36" points={ribbonPoints(monitoring)} ariaLabel={`${text("Last 24 hours availability")}: ${monitoring.name}`} /></a></Table.Cell>
                             <Table.Cell class="!p-0"><a class={`block h-full px-4 ${density === "compact" ? "py-2" : "py-3.5"} text-wg-text no-underline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-wg-focus`} href={`/monitorings/${monitoring.id}`} tabindex="-1" aria-hidden="true"><span class="whitespace-nowrap text-sm tabular-nums">{monitoring.latest_check?.response_time_ms === null || monitoring.latest_check === null ? "—" : `${formatNumber(Math.round(monitoring.latest_check.response_time_ms))} ms`}</span></a></Table.Cell>

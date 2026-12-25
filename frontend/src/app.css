@@ -16,6 +16,7 @@
     --color-wg-text-tertiary: var(--wg-text-tertiary);
     --color-wg-border: var(--wg-border);
     --color-wg-control-border: var(--wg-control-border);
+    --color-wg-surface-selected: var(--wg-surface-selected);
     --color-wg-accent: var(--wg-accent);
     --color-wg-accent-strong: var(--wg-accent-strong);
     --color-wg-accent-contrast: var(--wg-accent-contrast);
@@ -33,6 +34,7 @@
     --color-wg-status-maintenance-foreground: var(--wg-status-maintenance-foreground);
     --color-wg-status-up-solid: var(--wg-status-up-solid);
     --color-wg-status-down-solid: var(--wg-status-down-solid);
+    --color-wg-status-down-solid-foreground: var(--wg-status-down-solid-foreground);
     --color-wg-status-degraded-solid: var(--wg-status-degraded-solid);
     --color-wg-status-no-data-solid: var(--wg-status-no-data-solid);
     --shadow-wg-surface: var(--wg-shadow);
@@ -148,6 +150,7 @@
     --wg-status-down: #fbebea;
     --wg-status-down-foreground: #a32d29;
     --wg-status-down-solid: #d23b36;
+    --wg-status-down-solid-foreground: #ffffff;
     --wg-status-degraded: #f8f0dc;
     --wg-status-degraded-foreground: #76520a;
     --wg-status-degraded-solid: #c98a10;
@@ -210,6 +213,7 @@
     --wg-status-down: #321d20;
     --wg-status-down-foreground: #ff8c87;
     --wg-status-down-solid: #ff6f6a;
+    --wg-status-down-solid-foreground: #321d20;
     --wg-status-degraded: #332b1c;
     --wg-status-degraded-foreground: #f0ca6c;
     --wg-status-degraded-solid: #e9b949;
