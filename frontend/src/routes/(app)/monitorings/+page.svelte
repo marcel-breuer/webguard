@@ -8,6 +8,8 @@
     import CircleXIcon from "@lucide/svelte/icons/circle-x";
     import CircleHelpIcon from "@lucide/svelte/icons/circle-help";
     import TriangleAlertIcon from "@lucide/svelte/icons/triangle-alert";
+    import CirclePauseIcon from "@lucide/svelte/icons/circle-pause";
+    import WrenchIcon from "@lucide/svelte/icons/wrench";
     import PageContainer from "#lib/components/PageContainer.svelte";
     import PageHeader from "#lib/components/PageHeader.svelte";
     import ChevronDownIcon from "@lucide/svelte/icons/chevron-down";
@@ -94,6 +96,8 @@
     let density = $state<"comfortable" | "compact">("comfortable");
     $effect(() => { density = localStorage.getItem("monitorings-density") === "compact" ? "compact" : "comfortable"; });
     function setDensity(value: "comfortable" | "compact"): void { density = value; localStorage.setItem("monitorings-density", value); }
+    $effect(() => { groupingEnabled = localStorage.getItem("monitorings-grouping") !== "off"; });
+    function setGrouping(value: boolean): void { groupingEnabled = value; localStorage.setItem("monitorings-grouping", value ? "on" : "off"); }
     const text = (value: string): string => translate(value, page.data.locale, page.data.messages);
 
     const monitoringTypes = [
@@ -106,17 +110,18 @@
             .sort((left, right) => left.name.localeCompare(right.name)),
     );
     const visibleMonitorings = $derived(monitorings?.data ?? []);
+    const allVisibleSelected = $derived(visibleMonitorings.length > 0 && visibleMonitorings.every((item) => selectedIds.includes(item.id)));
     const monitoringSections = $derived.by(() => {
-        const attention = visibleMonitorings.filter((monitoring) => monitoringStatus(monitoring) === "down");
-        const remaining = visibleMonitorings.filter((monitoring) => monitoringStatus(monitoring) !== "down");
-        if (!groupingEnabled) return [{ name: "", items: [...attention, ...remaining] }];
-        const sections = attention.length ? [{ name: text("Needs attention"), items: attention }] : [];
+        const attention = visibleMonitorings.filter((monitoring) => statusTone(monitoring) === "danger");
+        const remaining = visibleMonitorings.filter((monitoring) => statusTone(monitoring) !== "danger");
+        if (!groupingEnabled) return [{ id: "all", name: "", items: [...attention, ...remaining] }];
+        const sections = attention.length ? [{ id: "attention", name: text("Needs attention"), items: attention }] : [];
         for (const group of groupOptions) {
             const items = remaining.filter((monitoring) => monitoring.groups[0]?.id === group.id);
-            if (items.length) sections.push({ name: group.name, items });
+            if (items.length) sections.push({ id: group.id, name: group.name, items });
         }
         const ungrouped = remaining.filter((monitoring) => monitoring.groups.length === 0);
-        if (ungrouped.length) sections.push({ name: text("Ungrouped"), items: ungrouped });
+        if (ungrouped.length) sections.push({ id: "ungrouped", name: text("Ungrouped"), items: ungrouped });
         return sections;
     });
     $effect(() => {
@@ -167,8 +172,13 @@
 
     function card(monitoring: MonitoringSummary) { return cards[monitoring.id]; }
     function monitoringStatus(monitoring: MonitoringSummary): "up" | "down" | "unknown" | null { return card(monitoring)?.status ?? monitoring.latest_check?.status ?? null; }
-    function statusTone(monitoring: MonitoringSummary): "healthy" | "degraded" | "danger" | "neutral" | "paused" {
+    function inMaintenance(monitoring: MonitoringSummary): boolean {
+        const { starts_at: start, ends_at: end } = monitoring.maintenance;
+        return start !== null && new Date(start).getTime() <= Date.now() && (end === null || new Date(end).getTime() >= Date.now());
+    }
+    function statusTone(monitoring: MonitoringSummary): "healthy" | "degraded" | "danger" | "neutral" | "paused" | "maintenance" {
         if (monitoring.lifecycle_status === "paused") return "paused";
+        if (inMaintenance(monitoring)) return "maintenance";
         if (monitoringStatus(monitoring) === "up") return "healthy";
         if (monitoringStatus(monitoring) === "down") return "danger";
         if (monitoringStatus(monitoring) === "unknown") return "degraded";
@@ -176,6 +186,7 @@
     }
     function statusLabel(monitoring: MonitoringSummary): string {
         if (monitoring.lifecycle_status === "paused") return "Paused";
+        if (inMaintenance(monitoring)) return "In maintenance";
         if (monitoring.latest_check === null) return "Waiting for results";
         return monitoringStatus(monitoring) === "up" ? "Operational" : monitoringStatus(monitoring) === "down" ? "Down" : "Unknown";
     }
@@ -249,6 +260,8 @@
         return text(":count h ago").replace(":count", String(Math.floor(seconds / 3600)));
     }
     function rowStatusIcon(monitoring: MonitoringSummary) {
+        if (statusTone(monitoring) === "paused") return CirclePauseIcon;
+        if (statusTone(monitoring) === "maintenance") return WrenchIcon;
         if (statusTone(monitoring) === "danger") return CircleXIcon;
         if (statusTone(monitoring) === "degraded") return TriangleAlertIcon;
         if (statusTone(monitoring) === "neutral") return CircleHelpIcon;
@@ -285,7 +298,8 @@
         return formatPercentage((uptime / total) * 100, 2);
     }
     function fleetHeadline(counts: { attention: number }, points: Array<{ uptime: number; downtime: number }>): string {
-        if (counts.attention > 0) return text(":count services need attention").replace(":count", formatNumber(counts.attention));
+        if (counts.attention === 1) return text("1 service needs attention");
+        if (counts.attention > 1) return text(":count services need attention").replace(":count", formatNumber(counts.attention));
         if (points.every((point) => point.uptime + point.downtime === 0)) return text("No fleet availability data");
         return text("All systems operational");
     }
@@ -318,11 +332,11 @@
 
     function toggleSelected(id: string): void { selectedIds = selectedIds.includes(id) ? selectedIds.filter((selected) => selected !== id) : [...selectedIds, id]; }
     function selectVisible(checked: boolean): void { selectedIds = checked ? [...new Set([...selectedIds, ...visibleMonitorings.map((item) => item.id)])] : selectedIds.filter((id) => !visibleMonitorings.some((item) => item.id === id)); }
-    async function runBulk(action: string): Promise<void> {
-        if (!selectedIds.length) return;
+    async function runBulk(action: string, ids: string[] = selectedIds): Promise<void> {
+        if (!ids.length) return;
         bulkAction = action; bulkError = ""; bulkResults = [];
         try {
-            const body: Record<string, unknown> = { monitoring_ids: selectedIds, action };
+            const body: Record<string, unknown> = { monitoring_ids: ids, action };
             if (action === "set_tags") body.tag_ids = bulkTagIds;
             if (action === "move_to_group") body.group_id = bulkGroupId;
             const result = await requestFirstPartyApi<Array<{id:string;success:boolean;message?:string}>>("/api/monitorings/bulk", { method: "POST", body: JSON.stringify(body) });
@@ -334,29 +348,28 @@
     }
 
     async function runRowAction(monitoring: MonitoringSummary, action: "pause" | "resume" | "delete"): Promise<void> {
-        selectedIds = [monitoring.id];
         if (action === "delete") {
-            await confirmBulkDelete();
+            await confirmBulkDelete([monitoring.id]);
             return;
         }
-        await runBulk(action);
+        await runBulk(action, [monitoring.id]);
     }
 
-    async function confirmBulkDelete(): Promise<boolean> {
-        const names = visibleMonitorings.filter((monitoring) => selectedIds.includes(monitoring.id)).map((monitoring) => monitoring.name);
-        if (!selectedIds.length) return false;
+    async function confirmBulkDelete(ids: string[] = selectedIds): Promise<boolean> {
+        const names = visibleMonitorings.filter((monitoring) => ids.includes(monitoring.id)).map((monitoring) => monitoring.name);
+        if (!ids.length) return false;
         const visibleNames = names.slice(0, 3).join(", ");
         // The selection can span pages, so count every selected monitoring and not only the visible ones.
-        const unnamed = selectedIds.length - Math.min(names.length, 3);
+        const unnamed = ids.length - Math.min(names.length, 3);
         const andMore = unnamed > 0 ? ` ${text("and :count more").replace(":count", String(unnamed))}` : "";
         const confirmed = await requestConfirmation({
             title: "Delete :count selected monitorings?",
             description: "Selected monitorings: :names:andMore. This action cannot be undone.",
             confirmLabel: "Delete",
-            replacements: { count: String(selectedIds.length), names: visibleNames, andMore },
+            replacements: { count: String(ids.length), names: visibleNames, andMore },
         });
         if (!confirmed) return false;
-        await runBulk("delete");
+        await runBulk("delete", ids);
         return bulkError === "";
     }
 
@@ -416,21 +429,21 @@
             {/each}
         </div>
         <div class="mt-2 flex items-center justify-between font-mono text-[11px] tabular-nums text-wg-text-muted"><span>{timeline[0] ? formatDateTime(timeline[0].date, "—") : "—"}</span><span>{timeline.at(-1) ? formatDateTime(timeline.at(-1)!.date, "—") : "—"}</span></div>
-        <div class="mt-2 flex flex-wrap items-center justify-between gap-2"><p class="text-xs text-wg-text-muted">{text("No data means no recorded checks for that hour.")}</p><nav class="flex items-center gap-3 text-xs"><a class="text-wg-text-muted underline-offset-2 hover:underline" href={appRoutes.incidents}>{text("Incidents")}{#if dashboard}<span class="ml-1 font-mono tabular-nums">{dashboard.recent_incidents.filter((incident) => !incident.resolved).length}</span>{/if}</a><a class="text-wg-text-muted underline-offset-2 hover:underline" href={appRoutes.statusPages}>{text("Status pages")}</a></nav></div>
+        <div class="mt-2 flex flex-wrap items-center justify-between gap-2"><p class="text-xs text-wg-text-muted">{#if timeline.some((point) => point.uptime + point.downtime + point.unknown === 0)}{text("No data means no recorded checks for that hour.")}{/if}</p><nav class="flex items-center gap-3 text-xs"><a class="text-wg-text-muted underline-offset-2 hover:underline" href={appRoutes.incidents}>{text("Incidents")}{#if dashboard}<span class="ml-1 font-mono tabular-nums">{dashboard.recent_incidents.filter((incident) => !incident.resolved).length}</span>{/if}</a><a class="text-wg-text-muted underline-offset-2 hover:underline" href={appRoutes.statusPages}>{text("Status pages")}</a></nav></div>
     </section>
 
-    <section class="mb-3 grid min-w-0 grid-cols-[minmax(0,1fr)_auto_auto] gap-2 lg:grid-cols-[auto_minmax(10rem,1fr)_auto_auto] lg:items-center" aria-label={text("Monitoring filters")}>
-        <div class="col-span-3 flex max-w-full flex-wrap gap-0.5 rounded-control border border-wg-border bg-wg-surface p-1 lg:col-span-1" role="group" aria-label={text("Quick views")}>
+    <section class="mb-3 grid min-w-0 grid-cols-2 gap-2 lg:grid-cols-[auto_minmax(10rem,1fr)_auto_auto] lg:items-center" aria-label={text("Monitoring filters")}>
+        <div class="col-span-2 flex max-w-full gap-0.5 overflow-x-auto rounded-control border border-wg-border bg-wg-surface p-1 lg:col-span-1" role="group" aria-label={text("Quick views")}>
             {#each [["all", "All", counts.all], ["attention", "Needs attention", counts.attention], ["paused", "Paused", counts.paused], ["maintenance", "Maintenance", counts.maintenance]] as [view, label, count]}
                 <button data-quick-view={view} type="button" aria-pressed={quickView === view} class={`flex min-h-8 shrink-0 items-center gap-1.5 rounded-md px-2 text-[11px] font-medium focus-visible:outline-2 focus-visible:outline-wg-focus sm:text-xs lg:px-2.5 ${quickView === view ? "bg-wg-surface-selected text-wg-text" : "text-wg-text-muted hover:bg-wg-surface-muted"}`} onkeydown={quickViewKeydown} onclick={() => setQuickView(view as QuickView)}>{text(String(label))}<span class="font-mono text-[11px] tabular-nums">{formatNumber(Number(count))}</span></button>
             {/each}
         </div>
-        <form class="relative min-w-0" onsubmit={(event) => { event.preventDefault(); applySearch(); }}>
+        <form class="relative col-span-2 min-w-0 lg:col-span-1" onsubmit={(event) => { event.preventDefault(); applySearch(); }}>
             <SearchIcon class="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-wg-text-muted" aria-hidden="true" />
             <Input aria-label={text("Search by name, target or port")} bind:value={searchText} placeholder={text("Name, target or port")} class="min-h-9 pl-9" />
         </form>
         <Popover.Root bind:open={filterOpen}>
-            <Popover.Trigger variant="control" class="wg-control flex min-h-9 items-center gap-2 rounded-control border border-wg-control-border px-3 text-sm font-medium hover:bg-wg-surface-muted"><SlidersHorizontalIcon class="size-4" />{text("Filter")}</Popover.Trigger>
+            <Popover.Trigger variant="control" class="wg-control flex min-h-9 items-center justify-center gap-2 rounded-control border border-wg-control-border px-3 text-sm font-medium hover:bg-wg-surface-muted"><SlidersHorizontalIcon class="size-4" />{text("Filter")}</Popover.Trigger>
             <Popover.Content variant="default" class="w-[min(22rem,calc(100vw-2rem))] p-4" align="end" portalProps={{ to: "#localized-app" }}>
                 <div class="grid gap-3"><h2 class="text-sm font-semibold">{text("Filters")}</h2>
                     <fieldset><legend class="mb-1 text-xs font-medium text-wg-text-muted">{text("Type")}</legend><div class="flex flex-wrap gap-1">{#each monitoringTypes as [type, label]}<button type="button" aria-pressed={selectedTypes.includes(type)} class={`min-h-8 rounded-control border px-2 text-xs ${selectedTypes.includes(type) ? "border-wg-accent bg-wg-surface-selected text-wg-text" : "border-wg-control-border text-wg-text-muted"}`} onclick={() => toggleType(type)}>{text(label)}</button>{/each}</div></fieldset>
@@ -441,11 +454,11 @@
             </Popover.Content>
         </Popover.Root>
         <Popover.Root bind:open={viewOpen}>
-            <Popover.Trigger variant="control" class="wg-control flex min-h-9 items-center gap-2 rounded-control border border-wg-control-border px-3 text-sm font-medium hover:bg-wg-surface-muted">{text("View")}<ChevronDownIcon class="size-4" /></Popover.Trigger>
+            <Popover.Trigger variant="control" class="wg-control flex min-h-9 items-center justify-center gap-2 rounded-control border border-wg-control-border px-3 text-sm font-medium hover:bg-wg-surface-muted">{text("View")}<ChevronDownIcon class="size-4" /></Popover.Trigger>
             <Popover.Content variant="default" class="w-72 p-3" align="end" portalProps={{ to: "#localized-app" }}>
                 <div class="grid gap-3"><label class="grid gap-1 text-xs text-wg-text-muted">{text("Sort")}<Select value={sortOrder} onchange={(event) => setSort(event.currentTarget.value as SortOrder)}><option value="name_asc">{text("Name (A–Z)")}</option><option value="name_desc">{text("Name (Z–A)")}</option><option value="status">{text("Status")}</option></Select></label>
                     <div class="flex items-center justify-between gap-3"><span class="text-sm">{text("Density")}</span><div class="flex gap-1">{#each ["comfortable", "compact"] as option}<button type="button" aria-pressed={density === option} class={`rounded-md px-2 py-1 text-xs ${density === option ? "bg-wg-surface-selected text-wg-text" : "text-wg-text-muted"}`} onclick={() => setDensity(option as "comfortable" | "compact")}>{text(option === "compact" ? "Compact" : "Comfortable")}</button>{/each}</div></div>
-                    <label class="flex items-center gap-2 text-sm"><input type="checkbox" bind:checked={groupingEnabled} class="accent-wg-accent" />{text("Group by monitoring group")}</label>
+                    <label class="flex items-center gap-2 text-sm"><Checkbox checked={groupingEnabled} onchange={(event) => setGrouping(event.currentTarget.checked)} />{text("Group by monitoring group")}</label>
                     <div class="border-t border-wg-border pt-3"><p class="mb-2 text-xs font-medium text-wg-text-muted">{text("Saved views")}</p><div class="flex gap-2"><Input aria-label={text("View name")} bind:value={savedViewName} maxlength={64} placeholder={text("View name")} class="min-h-8" /><Button class="min-h-8 px-2" type="button" disabled={!savedViewName.trim()} onclick={saveView}>{text("Save")}</Button></div>
                         {#if savedViews.length}<ul class="mt-2 grid gap-1">{#each savedViews as view (view.id)}<li class="flex items-center gap-1"><button type="button" class="min-h-8 min-w-0 flex-1 truncate rounded px-2 text-left text-sm hover:bg-wg-surface-muted" onclick={() => { applyView(view); viewOpen = false; }}>{view.name}</button><button type="button" class="min-h-8 rounded px-2 text-xs text-wg-text-muted hover:bg-wg-surface-muted" aria-label={`${text("Delete")} ${view.name}`} onclick={() => deleteView(view)}>{text("Delete")}</button></li>{/each}</ul>{/if}
                         {#if savedViewNotice}<p class="mt-2 text-xs" role="status">{savedViewNotice}</p>{/if}
@@ -455,9 +468,9 @@
         </Popover.Root>
     </section>
 
-    {#if searchText || selectedTypes.length || selectedGroup || selectedTag || lifecycleStatus || quickView !== "all"}
+    {#if data.filters.search || selectedTypes.length || selectedGroup || selectedTag || lifecycleStatus || quickView !== "all"}
         <div class="mb-3 flex flex-wrap items-center gap-1.5" aria-label={text("Active filters")}>
-            {#if searchText}<button type="button" class="rounded-md border border-wg-control-border bg-wg-surface-muted px-2 py-1 text-xs" onclick={() => removeFilter("search")}>{text("Search")}: {searchText} <span aria-hidden="true">×</span></button>{/if}
+            {#if data.filters.search}<button type="button" class="rounded-md border border-wg-control-border bg-wg-surface-muted px-2 py-1 text-xs" onclick={() => removeFilter("search")}>{text("Search")}: {data.filters.search} <span aria-hidden="true">×</span></button>{/if}
             {#if quickView !== "all"}<button type="button" class="rounded-md border border-wg-control-border bg-wg-surface-muted px-2 py-1 text-xs" onclick={() => removeFilter("quick_view")}>{text(quickView === "attention" ? "Needs attention" : quickView === "paused" ? "Paused" : "Maintenance")} ×</button>{/if}
             {#if selectedTypes.length}<button type="button" class="rounded-md border border-wg-control-border bg-wg-surface-muted px-2 py-1 text-xs" onclick={() => removeFilter("type")}>{selectedTypes.map(typeLabel).join(", ")} ×</button>{/if}
             {#if selectedGroup}<button type="button" class="rounded-md border border-wg-control-border bg-wg-surface-muted px-2 py-1 text-xs" onclick={() => removeFilter("group")}>{groupOptions.find((group) => group.id === selectedGroup)?.name ?? text("Group")} ×</button>{/if}
@@ -518,43 +531,44 @@
                     {/if}
                     {#if bulkError}<Alert variant="destructive" role="alert">{bulkError}</Alert>{/if}
                     {#if bulkResults.length}<ul class="mb-3 text-sm" aria-live="polite">{#each bulkResults as result (result.id)}<li class={result.success ? "text-wg-text" : "text-wg-status-down-foreground"}>{monitorings.data.find((item) => item.id === result.id)?.name ?? result.id}: {result.success ? text("Succeeded") : result.message ?? text("Failed")}</li>{/each}</ul>{/if}
-                    <div class="divide-y divide-wg-border min-[80rem]:hidden">
-                        {#each monitoringSections as section (section.name)}
+                    <div class="divide-y divide-wg-border border-t border-wg-border min-[80rem]:hidden">
+                        <label class="flex items-center gap-2 px-3 py-2 text-xs text-wg-text-muted"><Checkbox checked={allVisibleSelected} indeterminate={!allVisibleSelected && visibleMonitorings.some((item) => selectedIds.includes(item.id))} onchange={(event) => selectVisible(event.currentTarget.checked)} />{text("Select all monitorings on this page")}</label>
+                        {#each monitoringSections as section (section.id)}
                             {#if section.name}<div class="bg-wg-surface-muted px-3 py-1.5 text-xs font-medium text-wg-text-muted">{section.name}<span class="ml-2 font-mono tabular-nums">{section.items.length}</span></div>{/if}
                             {#each section.items as monitoring (monitoring.id)}
                                 {@const RowIcon = rowStatusIcon(monitoring)}
                                 <article class={`grid grid-cols-[auto_auto_minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 px-3 ${density === "compact" ? "py-2" : "py-3"} ${selectedIds.includes(monitoring.id) ? "bg-wg-surface-selected" : statusTone(monitoring) === "danger" ? "bg-wg-status-down/5" : "hover:bg-wg-surface-muted/50"}`}>
                                     <Checkbox aria-label={`${text("Select")} ${monitoring.name}`} checked={selectedIds.includes(monitoring.id)} onchange={() => toggleSelected(monitoring.id)} />
-                                    <RowIcon class={`size-4 ${statusTone(monitoring) === "healthy" ? "text-wg-status-up-solid" : statusTone(monitoring) === "danger" ? "text-wg-status-down-solid" : statusTone(monitoring) === "degraded" ? "text-wg-status-degraded-solid" : "text-wg-text-muted"}`} aria-hidden="true" />
-                                    <a class="min-w-0 text-wg-text no-underline focus-visible:outline-2 focus-visible:outline-wg-focus" href={`/monitorings/${monitoring.id}`}><span class="block truncate text-sm font-medium">{monitoring.name}</span><span class="block truncate text-xs text-wg-text-muted">{typeLabel(monitoring.type)}</span></a>
-                                    {#if monitoring.can_manage}<DropdownMenu.Root><DropdownMenu.Trigger class="grid size-8 place-items-center rounded-control text-wg-text-muted hover:bg-wg-surface-muted focus-visible:outline-2 focus-visible:outline-wg-focus" aria-label={`${text("Actions for")} ${monitoring.name}`}><MoreHorizontalIcon class="size-4" /></DropdownMenu.Trigger><DropdownMenu.Content portalProps={{ to: "#localized-app" }}><DropdownMenu.Item onclick={() => goto(`/monitorings/${monitoring.id}`)}>{text("Open")}</DropdownMenu.Item><DropdownMenu.Item onclick={() => goto(`/monitorings/${monitoring.id}/edit`)}>{text("Edit")}</DropdownMenu.Item><DropdownMenu.Item onclick={() => runRowAction(monitoring, monitoring.lifecycle_status === "paused" ? "resume" : "pause")}>{text(monitoring.lifecycle_status === "paused" ? "Resume" : "Pause")}</DropdownMenu.Item><DropdownMenu.Item variant="destructive" onclick={() => runRowAction(monitoring, "delete")}>{text("Delete")}</DropdownMenu.Item></DropdownMenu.Content></DropdownMenu.Root>{:else}<span></span>{/if}
-                                    <div class="col-start-3 col-end-5 grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2"><span class="truncate text-xs text-wg-text-muted">{monitoring.target}</span><span class="font-mono text-xs tabular-nums text-wg-text-muted">{uptimePercentage(monitoring)}</span><AvailabilityRibbon class="col-span-2 h-2" points={ribbonPoints(monitoring)} ariaLabel={`${text("Last 24 hours availability")}: ${monitoring.name}`} /><span class="truncate text-[11px] text-wg-text-muted">{relativeCheck(monitoring)}</span><span class="font-mono text-[11px] tabular-nums text-wg-text-muted">{monitoring.latest_check?.response_time_ms == null ? "—" : `${formatNumber(Math.round(monitoring.latest_check.response_time_ms))} ms`}</span></div>
+                                    <RowIcon class={`size-4 ${statusTone(monitoring) === "healthy" ? "text-wg-status-up-solid" : statusTone(monitoring) === "danger" ? "text-wg-status-down-solid" : statusTone(monitoring) === "degraded" ? "text-wg-status-degraded-solid" : "text-wg-text-muted"}`} aria-hidden="true" /><span class="sr-only">{text(statusLabel(monitoring))}</span>
+                                    <a class="min-w-0 text-wg-text no-underline focus-visible:outline-2 focus-visible:outline-wg-focus" href={`/monitorings/${monitoring.id}`}><span class="block truncate text-sm font-medium">{monitoring.name}</span><span class="block truncate text-xs text-wg-text-muted">{typeLabel(monitoring.type)}{#each monitoring.tags ?? [] as tag (tag.id)}{" · "}#{tag.name}{/each}</span></a>
+                                    {#if monitoring.can_manage}<DropdownMenu.Root><DropdownMenu.Trigger class="grid size-8 place-items-center rounded-control text-wg-text-muted hover:bg-wg-surface-muted focus-visible:outline-2 focus-visible:outline-wg-focus" aria-label={`${text("Actions for")} ${monitoring.name}`}><MoreHorizontalIcon class="size-4" /></DropdownMenu.Trigger><DropdownMenu.Content align="end" portalProps={{ to: "#localized-app" }}><DropdownMenu.Item onclick={() => goto(`/monitorings/${monitoring.id}`)}>{text("Open")}</DropdownMenu.Item><DropdownMenu.Item onclick={() => goto(`/monitorings/${monitoring.id}/edit`)}>{text("Edit")}</DropdownMenu.Item><DropdownMenu.Item onclick={() => runRowAction(monitoring, monitoring.lifecycle_status === "paused" ? "resume" : "pause")}>{text(monitoring.lifecycle_status === "paused" ? "Resume" : "Pause")}</DropdownMenu.Item><DropdownMenu.Item variant="destructive" onclick={() => runRowAction(monitoring, "delete")}>{text("Delete")}</DropdownMenu.Item></DropdownMenu.Content></DropdownMenu.Root>{:else}<span></span>{/if}
+                                    <div class="col-start-3 col-end-5 grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2"><span class="truncate text-xs text-wg-text-muted">{monitoring.target}</span><span class="font-mono text-xs tabular-nums text-wg-text-muted">{uptimePercentage(monitoring)}</span><AvailabilityRibbon class="col-span-2 h-2" points={ribbonPoints(monitoring)} ariaLabel={`${text("Last 24 hours availability")}: ${monitoring.name}`} /><span class="truncate text-[11px] text-wg-text-muted">{relativeCheck(monitoring)}</span><span class="text-right font-mono text-[11px] tabular-nums text-wg-text-muted">{monitoring.latest_check?.response_time_ms == null ? "—" : `${formatNumber(Math.round(monitoring.latest_check.response_time_ms))} ms`}</span></div>
                                 </article>
                             {/each}
                         {/each}
                     </div>
-                    <div class="hidden min-[80rem]:block">
+                    <div class="hidden border-t border-wg-border min-[80rem]:block [&_[data-slot=card]]:rounded-none [&_[data-slot=card]]:border-0">
                         <DataTable caption="Monitorings">
-                            <Table.Header><Table.Row><Table.Head scope="col"><Checkbox aria-label={text("Select all monitorings on this page")} checked={visibleMonitorings.length > 0 && visibleMonitorings.every((item) => selectedIds.includes(item.id))} indeterminate={visibleMonitorings.some((item) => selectedIds.includes(item.id)) && !visibleMonitorings.every((item) => selectedIds.includes(item.id))} onchange={(event) => selectVisible(event.currentTarget.checked)} /></Table.Head><Table.Head scope="col">{text("Name")}</Table.Head><Table.Head scope="col">{text("Last 24 hours")}</Table.Head><Table.Head scope="col" class="text-right">{text("Uptime")}</Table.Head><Table.Head scope="col" class="text-right">{text("Response")}</Table.Head><Table.Head scope="col" class="text-right">{text("Checked")}</Table.Head><Table.Head scope="col"></Table.Head></Table.Row></Table.Header>
-                            <Table.Body>{#each monitoringSections as section (section.name)}
+                            <Table.Header><Table.Row><Table.Head scope="col"><Checkbox aria-label={text("Select all monitorings on this page")} checked={allVisibleSelected} indeterminate={!allVisibleSelected && visibleMonitorings.some((item) => selectedIds.includes(item.id))} onchange={(event) => selectVisible(event.currentTarget.checked)} /></Table.Head><Table.Head scope="col">{text("Name")}</Table.Head><Table.Head scope="col">{text("Last 24 hours")}</Table.Head><Table.Head scope="col" class="text-right">{text("Uptime")}</Table.Head><Table.Head scope="col" class="text-right">{text("Response")}</Table.Head><Table.Head scope="col" class="text-right">{text("Checked")}</Table.Head><Table.Head scope="col"></Table.Head></Table.Row></Table.Header>
+                            <Table.Body>{#each monitoringSections as section (section.id)}
                                 {#if section.name}<Table.Row><Table.Cell colspan={7} class="bg-wg-surface-muted py-2 text-xs font-medium text-wg-text-muted">{section.name}<span class="ml-2 font-mono tabular-nums">{section.items.length}</span></Table.Cell></Table.Row>{/if}
                                 {#each section.items as monitoring (monitoring.id)}
                                     {@const RowIcon = rowStatusIcon(monitoring)}
                                     <Table.Row class={`${selectedIds.includes(monitoring.id) ? "bg-wg-surface-selected" : statusTone(monitoring) === "danger" ? "bg-wg-status-down/5" : "hover:bg-wg-surface-muted/50"} ${density === "compact" ? "[&>td]:py-2" : "[&>td]:py-3"}`}>
                                         <Table.Cell><Checkbox aria-label={`${text("Select")} ${monitoring.name}`} checked={selectedIds.includes(monitoring.id)} onchange={() => toggleSelected(monitoring.id)} /></Table.Cell>
-                                        <Table.Cell class="min-w-56"><a class="flex min-w-0 items-center gap-2 text-wg-text no-underline" href={`/monitorings/${monitoring.id}`}><RowIcon class={`size-4 shrink-0 ${statusTone(monitoring) === "healthy" ? "text-wg-status-up-solid" : statusTone(monitoring) === "danger" ? "text-wg-status-down-solid" : statusTone(monitoring) === "degraded" ? "text-wg-status-degraded-solid" : "text-wg-text-muted"}`} aria-hidden="true" /><span class="min-w-0"><span class="block truncate font-medium">{monitoring.name}</span><span class="block truncate text-xs text-wg-text-muted">{monitoring.target} · {typeLabel(monitoring.type)}</span></span></a></Table.Cell>
+                                        <Table.Cell class="min-w-56"><a class="flex min-w-0 items-center gap-2 text-wg-text no-underline" href={`/monitorings/${monitoring.id}`}><RowIcon class={`size-4 shrink-0 ${statusTone(monitoring) === "healthy" ? "text-wg-status-up-solid" : statusTone(monitoring) === "danger" ? "text-wg-status-down-solid" : statusTone(monitoring) === "degraded" ? "text-wg-status-degraded-solid" : "text-wg-text-muted"}`} aria-hidden="true" /><span class="sr-only">{text(statusLabel(monitoring))}</span><span class="min-w-0"><span class="block truncate font-medium">{monitoring.name}</span><span class="block truncate text-xs text-wg-text-muted">{monitoring.target} · {typeLabel(monitoring.type)}{#each monitoring.tags ?? [] as tag (tag.id)}{" · "}#{tag.name}{/each}</span></span></a></Table.Cell>
                                         <Table.Cell class="min-w-48"><AvailabilityRibbon points={ribbonPoints(monitoring)} ariaLabel={`${text("Last 24 hours availability")}: ${monitoring.name}`} /><span class="sr-only">{text("No data segments mean no recorded checks.")}</span></Table.Cell>
                                         <Table.Cell class="text-right font-mono text-xs tabular-nums">{uptimePercentage(monitoring)}</Table.Cell>
                                         <Table.Cell class="text-right font-mono text-xs tabular-nums">{monitoring.latest_check?.response_time_ms == null ? "—" : `${formatNumber(Math.round(monitoring.latest_check.response_time_ms))} ms`}</Table.Cell>
                                         <Table.Cell class="text-right font-mono text-xs tabular-nums text-wg-text-muted">{relativeCheck(monitoring)}</Table.Cell>
-                                        <Table.Cell class="text-right">{#if monitoring.can_manage}<DropdownMenu.Root><DropdownMenu.Trigger class="grid size-8 place-items-center rounded-control text-wg-text-muted hover:bg-wg-surface-muted focus-visible:outline-2 focus-visible:outline-wg-focus" aria-label={`${text("Actions for")} ${monitoring.name}`}><MoreHorizontalIcon class="size-4" /></DropdownMenu.Trigger><DropdownMenu.Content portalProps={{ to: "#localized-app" }}><DropdownMenu.Item onclick={() => goto(`/monitorings/${monitoring.id}`)}>{text("Open")}</DropdownMenu.Item><DropdownMenu.Item onclick={() => goto(`/monitorings/${monitoring.id}/edit`)}>{text("Edit")}</DropdownMenu.Item><DropdownMenu.Item onclick={() => runRowAction(monitoring, monitoring.lifecycle_status === "paused" ? "resume" : "pause")}>{text(monitoring.lifecycle_status === "paused" ? "Resume" : "Pause")}</DropdownMenu.Item><DropdownMenu.Item variant="destructive" onclick={() => runRowAction(monitoring, "delete")}>{text("Delete")}</DropdownMenu.Item></DropdownMenu.Content></DropdownMenu.Root>{/if}</Table.Cell>
+                                        <Table.Cell class="text-right">{#if monitoring.can_manage}<DropdownMenu.Root><DropdownMenu.Trigger class="grid size-8 place-items-center rounded-control text-wg-text-muted hover:bg-wg-surface-muted focus-visible:outline-2 focus-visible:outline-wg-focus" aria-label={`${text("Actions for")} ${monitoring.name}`}><MoreHorizontalIcon class="size-4" /></DropdownMenu.Trigger><DropdownMenu.Content align="end" portalProps={{ to: "#localized-app" }}><DropdownMenu.Item onclick={() => goto(`/monitorings/${monitoring.id}`)}>{text("Open")}</DropdownMenu.Item><DropdownMenu.Item onclick={() => goto(`/monitorings/${monitoring.id}/edit`)}>{text("Edit")}</DropdownMenu.Item><DropdownMenu.Item onclick={() => runRowAction(monitoring, monitoring.lifecycle_status === "paused" ? "resume" : "pause")}>{text(monitoring.lifecycle_status === "paused" ? "Resume" : "Pause")}</DropdownMenu.Item><DropdownMenu.Item variant="destructive" onclick={() => runRowAction(monitoring, "delete")}>{text("Delete")}</DropdownMenu.Item></DropdownMenu.Content></DropdownMenu.Root>{/if}</Table.Cell>
                                     </Table.Row>
                                 {/each}
                             {/each}</Table.Body>
                         </DataTable>
                     </div>
                 {/if}
-                <Separator class="bg-wg-border" /><div class="px-5 py-4 sm:px-6"><Pagination page={monitorings.meta.current_page} pages={monitorings.meta.last_page} href={paginationHref} /></div>
+                {#if monitorings.meta.last_page > 1}<Separator class="bg-wg-border" /><div class="px-5 py-4 sm:px-6"><Pagination page={monitorings.meta.current_page} pages={monitorings.meta.last_page} href={paginationHref} /></div>{/if}
             </Card.Root>
     {/if}
     {/if}
