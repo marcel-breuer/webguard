@@ -32,68 +32,70 @@ class ArchiveMonitoringResponsesCommand extends Command
         $deletedCount = 0;
         $chunkSize = 1000; // Process in chunks to manage memory
 
-        DB::transaction(function () use ($archiveCutoffDate, &$archivedCount, &$deletedCount, $chunkSize, $monitoringHealthEvaluator) {
-            MonitoringResponse::query()
-                ->with([
-                    'monitoring' => fn ($query) => $query
-                        ->withTrashed()
-                        ->select([
-                            'id',
-                            'type',
-                            'expected_http_statuses',
-                            'dns_expected_values',
-                            'server_health_cpu_threshold_percent',
-                            'server_health_ram_threshold_percent',
-                            'server_health_storage_threshold_percent',
-                            'server_health_load_threshold_per_cpu',
-                            'maintenance_from',
-                            'maintenance_until',
-                        ]),
-                ])
-                ->where('created_at', '<', $archiveCutoffDate)
-                ->chunkById($chunkSize, function ($responses) use (&$archivedCount, &$deletedCount, $monitoringHealthEvaluator) {
-                    $dataToArchive = $responses->map(function (MonitoringResponse $monitoringResponse) use ($monitoringHealthEvaluator): array {
-                        $status = $monitoringHealthEvaluator->availabilityFor($monitoringResponse->monitoring, $monitoringResponse)->value;
-                        $httpStatusCode = $monitoringResponse->http_status_code;
+        MonitoringResponse::query()
+            ->with([
+                'monitoring' => fn ($query) => $query
+                    ->withTrashed()
+                    ->select([
+                        'id',
+                        'type',
+                        'expected_http_statuses',
+                        'dns_expected_values',
+                        'server_health_cpu_threshold_percent',
+                        'server_health_ram_threshold_percent',
+                        'server_health_storage_threshold_percent',
+                        'server_health_load_threshold_per_cpu',
+                        'maintenance_from',
+                        'maintenance_until',
+                    ]),
+            ])
+            ->where('created_at', '<', $archiveCutoffDate)
+            ->chunkById($chunkSize, function ($responses) use (&$archivedCount, &$deletedCount, $monitoringHealthEvaluator) {
+                $dataToArchive = $responses->map(function (MonitoringResponse $monitoringResponse) use ($monitoringHealthEvaluator): array {
+                    $status = $monitoringHealthEvaluator->availabilityFor($monitoringResponse->monitoring, $monitoringResponse)->value;
+                    $httpStatusCode = $monitoringResponse->http_status_code;
 
-                        if ($this->isArchivedAsUnknown($monitoringResponse)) {
-                            $status = MonitoringStatus::UNKNOWN->value;
-                            $httpStatusCode = null;
-                        }
+                    if ($this->isArchivedAsUnknown($monitoringResponse)) {
+                        $status = MonitoringStatus::UNKNOWN->value;
+                        $httpStatusCode = null;
+                    }
 
-                        return [
-                            'id' => $monitoringResponse->id,
-                            'monitoring_id' => $monitoringResponse->monitoring_id,
-                            'location_code' => $monitoringResponse->location_code,
-                            'status' => $status,
-                            'http_status_code' => $httpStatusCode,
-                            'response_time' => $monitoringResponse->response_time,
-                            'check_interval_seconds' => $monitoringResponse->check_interval_seconds,
-                            'server_health_metrics' => $monitoringResponse->server_health_metrics !== null
-                                ? json_encode($monitoringResponse->server_health_metrics, JSON_THROW_ON_ERROR)
-                                : null,
-                            'server_health_report_id' => $monitoringResponse->server_health_report_id,
-                            'server_health_sampled_at' => $monitoringResponse->server_health_sampled_at,
-                            'vital_values' => $monitoringResponse->vital_values !== null
-                                ? json_encode($monitoringResponse->vital_values, JSON_THROW_ON_ERROR)
-                                : null,
-                            'observed_at' => $monitoringResponse->observed_at,
-                            'created_at' => $monitoringResponse->created_at,
-                            'updated_at' => $monitoringResponse->updated_at,
-                        ];
-                    })->all();
+                    return [
+                        'id' => $monitoringResponse->id,
+                        'monitoring_id' => $monitoringResponse->monitoring_id,
+                        'location_code' => $monitoringResponse->location_code,
+                        'status' => $status,
+                        'http_status_code' => $httpStatusCode,
+                        'response_time' => $monitoringResponse->response_time,
+                        'check_interval_seconds' => $monitoringResponse->check_interval_seconds,
+                        'server_health_metrics' => $monitoringResponse->server_health_metrics !== null
+                            ? json_encode($monitoringResponse->server_health_metrics, JSON_THROW_ON_ERROR)
+                            : null,
+                        'server_health_report_id' => $monitoringResponse->server_health_report_id,
+                        'server_health_sampled_at' => $monitoringResponse->server_health_sampled_at,
+                        'vital_values' => $monitoringResponse->vital_values !== null
+                            ? json_encode($monitoringResponse->vital_values, JSON_THROW_ON_ERROR)
+                            : null,
+                        'observed_at' => $monitoringResponse->observed_at,
+                        'created_at' => $monitoringResponse->created_at,
+                        'updated_at' => $monitoringResponse->updated_at,
+                    ];
+                })->all();
 
+                // One transaction per chunk: a row is always in exactly one of the two tables, and an
+                // interrupted run keeps its finished chunks for the next run to continue from.
+                DB::transaction(function () use ($responses, $dataToArchive): void {
                     // Insert into archive table
                     DB::table('monitoring_response_archived')->insert($dataToArchive);
-                    $archivedCount += count($dataToArchive);
 
                     // Delete from original table
                     MonitoringResponse::query()->whereIn('id', $responses->pluck('id'))->delete();
-                    $deletedCount += count($responses);
+                }, 3);
+                $archivedCount += count($dataToArchive);
+                $deletedCount += count($responses);
 
-                    $this->info("Archived {$archivedCount} and deleted {$deletedCount} responses so far...");
-                });
-        });
+                $this->info("Archived {$archivedCount} and deleted {$deletedCount} responses so far...");
+            });
 
         $this->info("Finished archiving. Total archived: {$archivedCount}, Total deleted: {$deletedCount}.");
 
