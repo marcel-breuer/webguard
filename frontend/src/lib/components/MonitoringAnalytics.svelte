@@ -154,30 +154,30 @@
     }
 
     function statusTone(status: RecentCheck["status"]): string {
-        return status === "up" ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300" : status === "down" ? "bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300" : "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-200";
+        return status === "up" ? "bg-wg-status-up text-wg-status-up-foreground" : status === "down" ? "bg-wg-status-down text-wg-status-down-foreground" : "bg-wg-status-degraded text-wg-status-degraded-foreground";
     }
 
     function timelineDotTone(status: RecentCheck["status"]): string {
         return status === "up"
-            ? "border-emerald-300 bg-emerald-50 text-emerald-600 dark:border-emerald-700 dark:bg-emerald-950 dark:text-emerald-300"
+            ? "border-wg-status-up bg-wg-status-up text-wg-status-up-foreground"
             : status === "down"
-                ? "border-red-300 bg-red-50 text-red-600 dark:border-red-700 dark:bg-red-950 dark:text-red-300"
-                : "border-amber-300 bg-amber-50 text-amber-600 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-300";
+                ? "border-wg-status-down bg-wg-status-down text-wg-status-down-foreground"
+                : "border-wg-status-degraded bg-wg-status-degraded text-wg-status-degraded-foreground";
     }
 
     function timelineConnectorTone(status: RecentCheck["status"]): string {
         return status === "up"
-            ? "bg-emerald-200 dark:bg-emerald-800"
+            ? "bg-wg-status-up"
             : status === "down"
-                ? "bg-red-200 dark:bg-red-800"
-                : "bg-amber-200 dark:bg-amber-800";
+                ? "bg-wg-status-down"
+                : "bg-wg-status-degraded";
     }
 
     function uptimeTone(uptime: number | null): string {
         if (uptime === null) return "bg-wg-surface-muted";
-        if (uptime >= 97.5) return "bg-emerald-500";
-        if (uptime >= 90) return "bg-amber-400";
-        return "bg-red-500";
+        if (uptime >= 97.5) return "bg-wg-status-up-solid";
+        if (uptime >= 90) return "bg-wg-status-degraded-solid";
+        return "bg-wg-status-down-solid";
     }
 
     function calendarOffset(value: string): number[] {
@@ -285,7 +285,7 @@
                 plugins: {
                     legend: { position: "top", labels: { color: muted, usePointStyle: true, pointStyle: "circle", boxWidth: 7, boxHeight: 7, padding: 20, font: { family: fontFamily, size: 12, weight: 600 } } },
                     tooltip: {
-                        backgroundColor: chartColor("--wg-text", "#172033"),
+                        backgroundColor: chartColor("--wg-text", "#1d1f2b"),
                         titleColor: "#ffffff",
                         bodyColor: "#ffffff",
                         padding: 12,
@@ -453,7 +453,7 @@
         </Tooltip.Provider>
     {:else}<p class="mt-3 text-sm leading-6 text-wg-text-muted">Daily availability will appear after a full monitoring day.</p>{/if}
     {#if uptimeCalendarError}<Alert variant="destructive" class="mt-3 text-sm font-bold">{uptimeCalendarError}</Alert>{/if}
-    <Surface role="article" class="mt-4 px-4 py-4 sm:px-6"><div class="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs text-wg-text-muted"><span class="inline-flex items-center gap-2"><span class="size-3 rounded-sm bg-emerald-500"></span>≥ 97.5 %</span><span class="inline-flex items-center gap-2"><span class="size-3 rounded-sm bg-amber-400"></span>≥ 90 % and &lt; 97.5 %</span><span class="inline-flex items-center gap-2"><span class="size-3 rounded-sm bg-red-500"></span>&lt; 90 %</span><span class="inline-flex items-center gap-2"><span class="size-3 rounded-sm bg-wg-surface-muted"></span>N/A</span></div></Surface>
+    <Surface role="article" class="mt-4 px-4 py-4 sm:px-6"><div class="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs text-wg-text-muted"><span class="inline-flex items-center gap-2"><span class="size-3 rounded-sm bg-wg-status-up-solid"></span>≥ 97.5 %</span><span class="inline-flex items-center gap-2"><span class="size-3 rounded-sm bg-wg-status-degraded-solid"></span>≥ 90 % and &lt; 97.5 %</span><span class="inline-flex items-center gap-2"><span class="size-3 rounded-sm bg-wg-status-down-solid"></span>&lt; 90 %</span><span class="inline-flex items-center gap-2"><span class="size-3 rounded-sm bg-wg-surface-muted"></span>N/A</span></div></Surface>
 </section>
 
 <section class="mt-7" aria-labelledby="response-time-heading">
@@ -485,7 +485,7 @@
                         {:else if !incident.up_at}<p class="mt-2 text-sm text-wg-text-muted">{localized("Waiting for acknowledgement")}</p>{/if}
                         {#if incident.escalation.step_count > 0}<p class="mt-1 text-sm text-wg-text-muted">{localized("Escalation step :step of :total", { step: incident.escalation.step, total: incident.escalation.step_count })}{#if incident.escalation.next_at} · {localized("Next at :time", { time: timestamp(incident.escalation.next_at) })}{/if}</p>{/if}
                         {#if incident.acknowledgement.can_acknowledge}<Button class="mt-3" type="button" disabled={acknowledgingIncidentId !== null} aria-busy={acknowledgingIncidentId === incident.id} onclick={() => void acknowledgeIncident(incident.id)}>{localized(acknowledgingIncidentId === incident.id ? "Acknowledging…" : "Acknowledge incident")}</Button>{/if}
-                        <a class="mt-2 inline-flex text-sm font-semibold text-wg-accent underline-offset-4 hover:underline" href={`/incidents/${encodeURIComponent(incident.id)}`}>{localized("Incident details")}</a>
+                        <a class="mt-2 inline-flex text-sm font-semibold text-wg-text underline-offset-4 hover:underline" href={`/incidents/${encodeURIComponent(incident.id)}`}>{localized("Incident details")}</a>
                         {#if incident.diagnosis || !incident.up_at}
                             <IncidentDiagnosisPanel incidentId={incident.id} diagnosis={incident.diagnosis} />
                         {/if}

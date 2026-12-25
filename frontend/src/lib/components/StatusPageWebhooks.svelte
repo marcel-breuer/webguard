@@ -177,7 +177,7 @@
             {#if webhooks.length >= MAX_WEBHOOKS}<span class="ml-3 text-sm text-wg-text-muted">{t("A status page may have at most five webhooks.")}</span>{/if}
         </div>
     {/if}
-    <div aria-live="polite" role="status">{#if message && !failed}<Alert variant="inline" class="text-sm font-medium text-green-700 dark:text-green-300">{message}</Alert>{/if}</div>
+    <div aria-live="polite" role="status">{#if message && !failed}<Alert variant="inline" class="text-sm font-medium text-wg-status-up-foreground text-wg-status-up-foreground">{message}</Alert>{/if}</div>
     {#if message && failed}<Alert variant="destructive" role="alert" class="text-sm font-medium">{message}</Alert>{/if}
 </div>
 

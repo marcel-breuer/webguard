@@ -43,8 +43,20 @@ class SvelteKitQualityGateTest extends TestCase
         $this->assertIsString($checkboxPrimitive);
         $this->assertStringContainsString('function toggleGroup', $checkbox);
         $this->assertStringContainsString('group = input.checked', $checkbox);
-        $this->assertSame(1, mb_substr_count($checkboxPrimitive, 'rounded-full'));
+        $this->assertStringContainsString('rounded-[5px]', $checkboxPrimitive);
         $this->assertStringNotContainsString('bind:group', $checkbox);
+    }
+
+    public function test_availability_ribbon_uses_accessible_solid_status_tokens(): void
+    {
+        $ribbon = file_get_contents(base_path('frontend/src/lib/components/AvailabilityRibbon.svelte'));
+
+        $this->assertIsString($ribbon);
+        $this->assertStringContainsString('role="img" aria-label={ariaLabel}', $ribbon);
+        $this->assertStringContainsString('bg-wg-status-up-solid', $ribbon);
+        $this->assertStringContainsString('bg-wg-status-down-solid', $ribbon);
+        $this->assertStringContainsString('bg-wg-status-degraded-solid', $ribbon);
+        $this->assertStringContainsString('bg-wg-status-no-data-solid', $ribbon);
     }
 
     public function test_monitoring_creation_uses_dialogs_instead_of_a_standalone_page(): void
@@ -174,7 +186,8 @@ class SvelteKitQualityGateTest extends TestCase
         $this->assertIsString($adminCrudTable);
         $this->assertIsString($adminApiPage);
         $this->assertStringContainsString('default: "border-wg-accent bg-wg-accent', $button);
-        $this->assertStringContainsString('outline: "border-wg-accent bg-transparent text-wg-accent', $button);
+        $this->assertStringContainsString('outline: "border-wg-control-border bg-wg-surface text-wg-text', $button);
+        $this->assertStringContainsString('destructive: "border-wg-control-border bg-wg-surface text-wg-text', $button);
         $this->assertStringContainsString('focus-visible:outline-wg-focus', $button);
         $this->assertStringContainsString('<Button type="submit">Apply</Button>', $adminCrudTable);
         $this->assertStringContainsString('<Button type="submit">Apply</Button>', $adminApiPage);

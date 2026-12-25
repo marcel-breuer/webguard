@@ -81,17 +81,17 @@
     }
 
     function cardTone(state: MetricState): string {
-        if (state === "critical") return "border-red-200 dark:border-red-900/70";
-        if (state === "warning") return "border-amber-200 dark:border-amber-900/70";
-        if (state === "healthy") return "border-emerald-200 dark:border-emerald-900/70";
+        if (state === "critical") return "border-wg-status-down border-wg-status-down/70";
+        if (state === "warning") return "border-wg-status-degraded border-wg-status-degraded/70";
+        if (state === "healthy") return "border-wg-status-up border-wg-status-up/70";
 
         return "border-wg-border";
     }
 
     function accentTone(state: MetricState): string {
-        if (state === "critical") return "bg-red-500";
-        if (state === "warning") return "bg-amber-500";
-        if (state === "healthy") return "bg-emerald-500";
+        if (state === "critical") return "bg-wg-status-down-solid";
+        if (state === "warning") return "bg-wg-status-degraded-solid";
+        if (state === "healthy") return "bg-wg-status-up-solid";
 
         return "bg-wg-text-muted";
     }
@@ -137,8 +137,8 @@
                 labels: historyTelemetry.data.map((point) => axisLabel(point.checked_at)),
                 datasets: [
                     { label: "CPU", data: historyTelemetry.data.map((point) => point.cpu_usage_percent), borderColor: chartColor("--wg-accent", "#7e22ce"), backgroundColor: chartColor("--wg-accent", "#7e22ce"), borderWidth: 2.5, pointRadius, pointHoverRadius: 4, tension: 0.35 },
-                    { label: "RAM", data: historyTelemetry.data.map((point) => point.ram_usage_percent), borderColor: chartColor("--wg-status-degraded-foreground", "#694500"), backgroundColor: chartColor("--wg-status-degraded-foreground", "#694500"), borderWidth: 2.5, pointRadius, pointHoverRadius: 4, tension: 0.35 },
-                    { label: "Storage", data: historyTelemetry.data.map((point) => point.storage_usage_percent), borderColor: chartColor("--wg-status-up-foreground", "#155b36"), backgroundColor: chartColor("--wg-status-up-foreground", "#155b36"), borderWidth: 2.5, pointRadius, pointHoverRadius: 4, tension: 0.35 },
+                    { label: "RAM", data: historyTelemetry.data.map((point) => point.ram_usage_percent), borderColor: chartColor("--wg-status-degraded-solid", "#c98a10"), backgroundColor: chartColor("--wg-status-degraded-solid", "#c98a10"), borderWidth: 2.5, pointRadius, pointHoverRadius: 4, tension: 0.35 },
+                    { label: "Storage", data: historyTelemetry.data.map((point) => point.storage_usage_percent), borderColor: chartColor("--wg-status-up-solid", "#2a9d68"), backgroundColor: chartColor("--wg-status-up-solid", "#2a9d68"), borderWidth: 2.5, pointRadius, pointHoverRadius: 4, tension: 0.35 },
                     { label: "Load", data: historyTelemetry.data.map((point) => point.normalized_load), borderColor: chartColor("--wg-text-muted", "#64748b"), backgroundColor: chartColor("--wg-text-muted", "#64748b"), borderWidth: 2, borderDash: [5, 4], pointRadius, pointHoverRadius: 4, tension: 0.35, yAxisID: "load" },
                 ],
             },
@@ -294,10 +294,10 @@
 
 <section class="mt-6" aria-labelledby="server-health-heading">
     <Surface class="relative overflow-hidden px-5 py-5 sm:px-6">
-        <div class="absolute inset-y-0 left-0 w-1 bg-wg-accent"></div>
+        <div class="absolute inset-y-0 left-0 w-1 bg-wg-border"></div>
         <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div class="flex items-center gap-3">
-                <span class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-wg-accent/10" aria-hidden="true"><span class="size-2.5 rounded-full bg-wg-accent ring-4 ring-wg-accent/15"></span></span>
+                <span class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-wg-surface-muted" aria-hidden="true"><span class="size-2.5 rounded-full bg-wg-text-tertiary ring-4 ring-wg-border"></span></span>
                 <div><p class="text-sm font-medium text-wg-text-muted">Live server metrics</p><h2 id="server-health-heading" class="mt-0.5 text-2xl font-semibold">Server health</h2></div>
             </div>
             <div class="flex flex-wrap items-center gap-2"><Badge variant="neutral" class="w-fit rounded-full px-3 py-1.5 text-sm leading-normal font-medium" role="status" aria-live="polite">{latest ? `Last report ${timestamp(latest.checked_at)}` : "Waiting for the first server report"}</Badge><Select width="compact" density="compact" value={String(summaryPeriod)} onchange={changeSummaryPeriod} disabled={summaryLoading} class="font-semibold text-wg-text-muted" aria-label="Server health metrics period"><option value="1">Last 24 hours</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option></Select></div>
@@ -319,7 +319,7 @@
 
     <div class="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><div><p class="text-sm font-medium text-wg-text-muted">Telemetry trend</p><h3 class="mt-0.5 text-xl font-semibold">Utilization history</h3></div><Select width="compact" density="compact" value={String(historyPeriod)} onchange={changeHistoryPeriod} disabled={historyLoading} class="font-medium text-wg-text-muted" aria-label="Server health history period"><option value="1">Last 24 hours</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option></Select></div>
     <Surface role="article" class="mt-3 overflow-hidden" aria-busy={historyLoading}>
-        <div class="flex items-center justify-between gap-3 bg-wg-surface-muted/50 px-5 py-3 text-xs font-bold text-wg-text-muted"><span>CPU · RAM · Storage · Load</span><span class="flex items-center gap-2"><span class="size-2 rounded-full bg-emerald-500"></span>{historyLoading ? "Updating" : "Reported values"}</span></div>
+        <div class="flex items-center justify-between gap-3 bg-wg-surface-muted/50 px-5 py-3 text-xs font-bold text-wg-text-muted"><span>CPU · RAM · Storage · Load</span><span class="flex items-center gap-2"><span class="size-2 rounded-full bg-wg-status-up-solid"></span>{historyLoading ? "Updating" : "Reported values"}</span></div>
         <Separator class="bg-wg-border" />
         {#if hasChartData}<div class="h-64 p-4 sm:h-96 sm:p-6" role="img" aria-label={`Server CPU, RAM, storage, and load history with ${historyTelemetry.data.length} readings over ${historyPeriod} days`}><canvas bind:this={canvas}></canvas></div>
         <details class="group mx-4 mb-4 rounded-lg border border-wg-border p-3"><summary class="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 font-semibold focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wg-focus"><span>Show data table</span><ChevronDownIcon class="size-4 transition-transform group-open:rotate-180" aria-hidden="true" /></summary><p class="sr-only">Server health values for the last {historyPeriod} days.</p><table class="mt-3 w-full text-left text-sm"><caption class="sr-only">Server health summary for the last {historyPeriod} days</caption><thead><tr><th scope="col">Metric</th><th scope="col">Minimum</th><th scope="col">Average</th><th scope="col">Maximum</th><th scope="col">Latest</th></tr></thead><tbody>{#each [{ label: "CPU (%)", key: "cpu_usage_percent" }, { label: "RAM (%)", key: "ram_usage_percent" }, { label: "Storage (%)", key: "storage_usage_percent" }, { label: "Load per CPU", key: "normalized_load" }] as metric}<tr><th scope="row">{metric.label}</th>{#each Object.values(metricSummary(metric.key as "cpu_usage_percent" | "ram_usage_percent" | "storage_usage_percent" | "normalized_load")) as value}<td>{value === null ? "—" : formatNumber(value, { maximumFractionDigits: 1 })}</td>{/each}</tr>{/each}</tbody></table></details>

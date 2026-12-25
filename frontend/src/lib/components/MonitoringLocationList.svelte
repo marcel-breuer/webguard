@@ -12,7 +12,7 @@
         {#each locations as location (location.code)}
             <li>
                 <Badge variant="neutral" class="gap-2 rounded-lg px-2.5 py-1 font-medium text-wg-text">
-                    <Badge variant="dot" class="size-1.5 bg-wg-accent" aria-hidden="true" />
+                    <Badge variant="dot" class="size-1.5 bg-wg-text-tertiary" aria-hidden="true" />
                     {location.name}
                 </Badge>
             </li>

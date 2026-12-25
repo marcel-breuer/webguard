@@ -44,7 +44,7 @@
     <label class="block text-sm font-medium">{text("Export file")}
         <input class="mt-1 block min-h-11 w-full rounded-md border border-wg-border bg-wg-surface px-3 py-2 text-sm file:mr-3 file:min-h-8 file:cursor-pointer file:rounded-md file:border-0 file:bg-wg-surface-muted file:px-3 file:text-sm file:font-medium" type="file" accept=".json,.csv,application/json,text/csv" disabled={busy} onchange={(event) => { file = event.currentTarget.files?.[0] ?? null; }} />
     </label>
-    {#if error}<p class="text-sm text-red-700" role="alert">{error}</p>{/if}
+    {#if error}<p class="text-sm text-wg-status-down-foreground" role="alert">{error}</p>{/if}
     {#if preview}
         <div aria-live="polite" class="space-y-3 rounded-lg border border-wg-border p-3">
             <h3 class="font-semibold">{text("Preview")}</h3>

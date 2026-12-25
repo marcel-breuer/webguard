@@ -30,9 +30,6 @@ function ratio(fg: string, bg: string): number {
     const [a, b] = [lum(fg), lum(bg)].sort((x, y) => y - x);
     return (a + 0.05) / (b + 0.05);
 }
-function composite(foreground: string, backdrop: string, opacity: number): string {
-    return `#${rgb(foreground).map((channel, index) => Math.round(channel * opacity + rgb(backdrop)[index] * (1 - opacity)).toString(16).padStart(2, "0")).join("")}`;
-}
 const pairs = [
     ["Body text / canvas", "--wg-text", "--wg-canvas", 4.5],
     ["Muted text / surface", "--wg-text-muted", "--wg-surface", 4.5],
@@ -50,11 +47,5 @@ for (const [label, fg, bg, minimum] of pairs) {
     const values = [lightTokens, darkTokens].map((theme) => ratio(resolve(fg, theme), resolve(bg, theme)));
     console.log(`| ${label} | ${values[0].toFixed(2)}:1 | ${values[1].toFixed(2)}:1 | ${minimum.toFixed(1)}:1 |`);
     if (values.some((value) => value < minimum)) failed = true;
-}
-for (const [label, theme, opacity] of [["Light glass / canvas", lightTokens, 0.56], ["Dark glass / canvas", darkTokens, 0.07]] as const) {
-    const surface = composite(resolve("--wg-glass-solid", theme), resolve("--wg-canvas", theme), opacity);
-    const value = ratio(resolve("--wg-text", theme), surface);
-    console.log(`| ${label} | ${value.toFixed(2)}:1 | — | 4.5:1 |`);
-    if (value < 4.5) failed = true;
 }
 if (failed) process.exitCode = 1;

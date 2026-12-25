@@ -193,8 +193,8 @@
     {#if showLegalLinks}
         <nav class="relative mt-8 flex flex-wrap justify-center gap-x-5 gap-y-2 pt-5 text-sm font-bold" aria-label="Legal links">
             <Separator class="absolute inset-x-0 top-0 bg-wg-border" />
-            <a class="text-wg-text-muted no-underline hover:text-wg-accent hover:underline" href={options.imprint_url} target="_blank" rel="noopener">Imprint</a>
-            <a class="text-wg-text-muted no-underline hover:text-wg-accent hover:underline" href={options.privacy_url} target="_blank" rel="noopener">Privacy Policy</a>
+            <a class="text-wg-text-muted no-underline hover:text-wg-text hover:underline" href={options.imprint_url} target="_blank" rel="noopener">Imprint</a>
+            <a class="text-wg-text-muted no-underline hover:text-wg-text hover:underline" href={options.privacy_url} target="_blank" rel="noopener">Privacy Policy</a>
         </nav>
     {/if}
 </GuestAuthLayout>

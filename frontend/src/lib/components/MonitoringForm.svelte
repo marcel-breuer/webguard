@@ -356,7 +356,7 @@
         </Collapsible.Root>
     {:else if presentation === "edit-modal"}
         <section class="grid gap-4 border-b border-wg-border pb-6">
-            {#if monitoring}<p class="text-sm font-bold text-wg-text-muted">Ownership <Badge variant="outline" class="ml-2 rounded-full bg-violet-50 px-2.5 py-1 text-xs font-extrabold text-wg-accent dark:bg-violet-950/50">{monitoring.ownership.type === "team" ? "Team" : "Private"}</Badge></p>{/if}
+            {#if monitoring}<p class="text-sm font-bold text-wg-text-muted">Ownership <Badge variant="outline" class="ml-2 rounded-full bg-wg-surface-muted px-2.5 py-1 text-xs font-extrabold text-wg-text">{monitoring.ownership.type === "team" ? "Team" : "Private"}</Badge></p>{/if}
             <h3 class="text-xl font-bold">Basics</h3>
             {@render basicFields()}
         </section>
@@ -378,7 +378,7 @@
             <Collapsible.Content forceMount class="data-[state=closed]:hidden">
                 <div class="grid gap-4 pb-6">
                     {@render publicStatusField()}
-                    <div class="text-sm leading-6 text-wg-text-muted">Publish this monitoring on a status page from <a class="font-bold text-wg-accent underline underline-offset-2" href="/status-pages">Status pages</a>.</div>
+                    <div class="text-sm leading-6 text-wg-text-muted">Publish this monitoring on a status page from <a class="font-bold text-wg-text underline underline-offset-2" href="/status-pages">Status pages</a>.</div>
                 </div>
             </Collapsible.Content>
         </Collapsible.Root>

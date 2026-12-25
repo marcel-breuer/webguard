@@ -11,8 +11,9 @@ surface, and motion tokens into Tailwind utilities. New and migrated Svelte
 components use those utilities instead of local style blocks or inline styles.
 The SvelteKit quality gate rejects both patterns in component and route files,
 so shared tokens stay in the Tailwind layer rather than drifting into routes.
-The tokens mirror the established WebGuard purple navigation and light/dark
-surface contrast without depending on the Laravel Vite pipeline. Appearance is
+The tokens use solid graphite surfaces, hairline borders, a restrained purple
+accent, and separate soft and solid status colors. Self-hosted Sen and IBM Plex
+Mono fonts are imported through Vite from the SvelteKit source tree. Appearance is
 applied in `app.html` before SvelteKit hydrates, then persisted by
 `AppearanceSelector.svelte` through `PATCH /api/appearance`.
 

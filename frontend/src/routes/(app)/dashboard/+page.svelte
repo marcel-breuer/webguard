@@ -15,6 +15,7 @@
     import EmptyState from "#lib/components/EmptyState.svelte";
     import Input from "#lib/components/Input.svelte";
     import FirstRunOnboarding from "#lib/components/FirstRunOnboarding.svelte";
+    import AvailabilityRibbon from "#lib/components/AvailabilityRibbon.svelte";
     import MonitoringForm from "#lib/components/MonitoringForm.svelte";
     import Pagination from "#lib/components/Pagination.svelte";
     import StatusBadge from "#lib/components/StatusBadge.svelte";
@@ -117,12 +118,19 @@
     }
 
     function statusDotClass(status: string): string {
-        if (status === "up") return "bg-emerald-500";
-        if (status === "down") return "bg-red-500";
-        if (status === "unknown") return "bg-amber-500";
+        if (status === "up") return "bg-wg-status-up-solid";
+        if (status === "down") return "bg-wg-status-down-solid";
+        if (status === "unknown") return "bg-wg-status-degraded-solid";
         if (status === "maintenance") return "bg-wg-status-maintenance-foreground";
 
         return "bg-slate-400";
+    }
+
+    function serviceRibbonPoint(status: string): "up" | "down" | "degraded" | "no-data" {
+        if (status === "up") return "up";
+        if (status === "down") return "down";
+        if (status === "unknown") return "degraded";
+        return "no-data";
     }
 
     function attentionStatusLabel(type: string): string {
@@ -137,7 +145,7 @@
     }
 
     function attentionBorderClass(type: string): string {
-        return type === "down" || type === "incident" ? "border-red-300 dark:border-red-900" : "border-amber-300 dark:border-amber-900";
+        return type === "down" || type === "incident" ? "border-wg-status-down border-wg-status-down" : "border-wg-status-degraded border-wg-status-degraded";
     }
 
     function dateTime(value: string | null): string {
@@ -200,7 +208,7 @@
                                                 <StatusBadge tone={attentionTone(item.type)} label={attentionStatusLabel(item.type)} />
                                             </div>
                                             <p class="mb-0 mt-1 text-sm text-wg-text-muted">{item.monitoring_target}</p>
-                                            <span class="mt-2 inline-block text-sm font-semibold text-wg-accent">View website details <span aria-hidden="true">→</span></span>
+                                            <span class="mt-2 inline-block text-sm font-semibold text-wg-text">View website details <span aria-hidden="true">→</span></span>
                                         </LinkButton>
                                     {:else}
                                         <div class="flex flex-wrap items-center justify-between gap-3">
@@ -222,8 +230,7 @@
 <main class="mx-auto w-[min(76rem,calc(100%_-_2rem))] py-6 sm:py-10">
     <header class="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-            <p class="m-0 text-sm font-medium text-wg-text-muted">WebGuard</p>
-            <h1 class="mt-2 text-[clamp(2rem,6vw,3rem)] leading-[1.1] font-semibold">Monitoring overview</h1>
+            <h1 class="text-[clamp(2rem,6vw,3rem)] leading-[1.1] font-semibold">Monitoring overview</h1>
             <p class="mt-3 max-w-2xl leading-6 text-wg-text-muted">Check which websites are working, which need attention, and when they were last checked.</p>
         </div>
         {#if dashboard?.capabilities.can_create_monitoring && dashboard.summary.total > 0 && !onboardingVisible}
@@ -330,6 +337,7 @@
                                         {#if service.open_incident}<StatusBadge tone="danger" label="Incident" />{/if}
                                     </div>
                                     <p class="mt-1 truncate text-sm text-wg-text-muted">{service.target} · {service.group}</p>
+                                    <AvailabilityRibbon class="mt-2 max-w-7" points={[serviceRibbonPoint(service.status)]} ariaLabel={`${translate("Current status:", data.locale, data.messages)} ${translate(statusLabel(service.status), data.locale, data.messages)} · ${service.name}`} />
                                 </div>
                                 <div class="shrink-0 text-sm text-wg-text-muted sm:text-right">
                                     <p>{service.response_time_ms === null ? "—" : `${formatNumber(Math.round(service.response_time_ms))} ms`}</p>
@@ -367,7 +375,7 @@
                 {:else}
                     <ul class="m-0 grid list-none gap-3 p-0">
                         {#each dashboard.recent_incidents as incident}
-                            <li><Surface variant="inset" class="rounded-xl border-wg-border bg-transparent p-3 shadow-none"><p class="font-bold">{incident.monitoring_name ?? "Monitoring"}</p><p class="mt-1 text-sm text-wg-text-muted">Started {dateTime(incident.down_at)} · {incident.resolved ? "Resolved incident" : "Open incident"}</p>{#if incident.monitoring_id}<a class="mt-2 inline-flex text-sm font-semibold text-wg-accent underline-offset-4 hover:underline" href={`/incidents/${encodeURIComponent(incident.id)}`}>{translate("Incident details", data.locale, data.messages)}</a>{/if}</Surface></li>
+                            <li><Surface variant="inset" class="rounded-xl border-wg-border bg-transparent p-3 shadow-none"><p class="font-bold">{incident.monitoring_name ?? "Monitoring"}</p><p class="mt-1 text-sm text-wg-text-muted">Started {dateTime(incident.down_at)} · {incident.resolved ? "Resolved incident" : "Open incident"}</p>{#if incident.monitoring_id}<a class="mt-2 inline-flex text-sm font-semibold text-wg-text underline-offset-4 hover:underline" href={`/incidents/${encodeURIComponent(incident.id)}`}>{translate("Incident details", data.locale, data.messages)}</a>{/if}</Surface></li>
                         {/each}
                     </ul>
                 {/if}
