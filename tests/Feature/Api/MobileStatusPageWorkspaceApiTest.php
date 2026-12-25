@@ -9,6 +9,8 @@ use App\Enums\IncidentUpdateStatus;
 use App\Enums\TeamRole;
 use App\Enums\UserRole;
 use App\Jobs\SendStatusPageAnnouncementNotifications;
+use App\Models\EscalationPolicy;
+use App\Models\EscalationPolicyStep;
 use App\Models\Incident;
 use App\Models\Monitoring;
 use App\Models\MonitoringGroup;
@@ -18,6 +20,7 @@ use App\Models\StatusPageSubscription;
 use App\Models\Team;
 use App\Models\TeamMembership;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Queue;
@@ -27,6 +30,49 @@ use Tests\TestCase;
 class MobileStatusPageWorkspaceApiTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_incident_workspace_list_eager_loads_resource_relations_for_multiple_incidents(): void
+    {
+        ['user' => $user, 'statusPage' => $statusPage, 'incident' => $firstIncident] = $this->workspace();
+        $acknowledger = User::factory()->create();
+        $team = Team::factory()->create(['created_by_user_id' => $user->id]);
+        $policy = EscalationPolicy::query()->create([
+            'team_id' => $team->id,
+            'name' => 'Incident response',
+            'repeat_count' => 1,
+        ]);
+        EscalationPolicyStep::query()->create([
+            'escalation_policy_id' => $policy->id,
+            'position' => 1,
+            'delay_minutes' => 5,
+            'target_type' => 'team_admins',
+        ]);
+        $firstIncident->update([
+            'acknowledged_at' => Date::now(),
+            'acknowledged_by' => $acknowledger->id,
+            'escalation_policy_id' => $policy->id,
+        ]);
+        Incident::query()->create([
+            'monitoring_id' => $firstIncident->monitoring_id,
+            'down_at' => Date::now()->subMinutes(10),
+            'acknowledged_at' => Date::now(),
+            'acknowledged_by' => $acknowledger->id,
+            'escalation_policy_id' => $policy->id,
+        ]);
+        $this->actingAsMobile($user);
+        $previousLazyLoadingPrevention = Model::preventsLazyLoading();
+        Model::preventLazyLoading();
+
+        try {
+            $this->getJson('/api/mobile/status-pages/' . $statusPage->id . '/incidents')
+                ->assertOk()
+                ->assertJsonCount(2, 'data')
+                ->assertJsonPath('data.0.acknowledgement.acknowledged_by', $acknowledger->name)
+                ->assertJsonPath('data.0.escalation.step_count', 1);
+        } finally {
+            Model::preventLazyLoading($previousLazyLoadingPrevention);
+        }
+    }
 
     public function test_owner_can_list_status_pages_and_change_publication_state(): void
     {
