@@ -48,6 +48,7 @@ class MonitoringListPollTest extends TestCase
         $direct = $make();
         $grouped = $make();
         $disabled = $make();
+        $directAndGroup = $make();
         $oneOff = $make(['maintenance_from' => now()->subHour()]);
 
         foreach ([['de-1', 30], ['de-1', 10], ['us-1', 1]] as [$location, $minutesAgo]) {
@@ -66,7 +67,8 @@ class MonitoringListPollTest extends TestCase
         ]);
 
         $group = MonitoringGroup::query()->create(['user_id' => $user->id, 'name' => 'Group']);
-        $group->monitorings()->attach($grouped->id);
+        $group->monitorings()->attach([$grouped->id, $directAndGroup->id]);
+        $window(['monitoring_id' => $directAndGroup->id], ['starts_at' => now()->addDay()]);
         $window(['monitoring_id' => $direct->id]);
         $window(['monitoring_group_id' => $group->id]);
         $window(['monitoring_id' => $disabled->id], ['enabled' => false]);
@@ -84,6 +86,7 @@ class MonitoringListPollTest extends TestCase
         $this->assertNull($rows[$direct->id]['last_response_at']);
         $this->assertTrue($rows[$direct->id]['maintenance_active']);
         $this->assertTrue($rows[$grouped->id]['maintenance_active']);
+        $this->assertTrue($rows[$directAndGroup->id]['maintenance_active']);
         $this->assertTrue($rows[$oneOff->id]['maintenance_active']);
         $this->assertFalse($rows[$disabled->id]['maintenance_active']);
         $this->assertFalse($rows[$multiLocation->id]['maintenance_active']);
