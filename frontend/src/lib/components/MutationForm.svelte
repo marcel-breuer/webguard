@@ -13,6 +13,7 @@
         successMessage?: string;
         submitAsJson?: boolean;
         submitDisabled?: boolean;
+        submitAlign?: "start" | "end" | "stretch";
         children?: Snippet;
         onSuccess?: (data: T) => void | Promise<void>;
     }
@@ -24,6 +25,7 @@
         successMessage = "Saved successfully.",
         submitAsJson = false,
         submitDisabled = false,
+        submitAlign = "stretch",
         children,
         onSuccess,
     }: Props = $props();
@@ -110,5 +112,5 @@
         {#if sessionRecovery}<ActionLink variant="link" class="min-h-0 justify-start border-0 p-0 font-bold tracking-normal text-wg-text no-underline" href="/login?expired=1">Sign in again</ActionLink>{/if}
     {/if}
 
-    <Button class="min-h-11" type="submit" disabled={submitDisabled} loading={submitting}>{submitLabel}</Button>
+    <Button class={`min-h-11 ${submitAlign === "stretch" ? "" : submitAlign === "end" ? "sm:justify-self-end" : "sm:justify-self-start"}`} type="submit" disabled={submitDisabled} loading={submitting}>{submitLabel}</Button>
 </form>
