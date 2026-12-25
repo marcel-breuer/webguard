@@ -8,6 +8,8 @@
     import * as Empty from "#lib/components/ui/empty/index.ts";
     import { Badge } from "#lib/components/ui/badge/index.ts";
     import { untrack } from "svelte";
+    import { page } from "$app/state";
+    import { translate } from "#lib/i18n/localize.ts";
     import Button from "#lib/components/Button.svelte";
     import Card from "#lib/components/Card.svelte";
     import Checkbox from "#lib/components/Checkbox.svelte";
@@ -35,6 +37,7 @@
     let disconnectTarget = $state<ConnectedApp | null>(null);
     let deleteOpen = $state(false);
     let revealedToken = $state<string | null>(null);
+    const t = (value: string): string => translate(value, page.data.locale, page.data.messages);
 
     $effect(() => {
         apiKeys = data.apiKeys;
@@ -51,18 +54,24 @@
 
 <svelte:head><title>Profile | WebGuard</title></svelte:head>
 
-<PageContainer width="narrow">
+<PageContainer width="wide">
     <PageHeader title="Profile settings" description="Manage your account details, credentials, and security settings." />
 
-    <div class="grid gap-6">
-        <Card title="Account information" description="Changing your email requires verification again.">
+    <nav class="mb-4 flex flex-wrap gap-2 border-b border-wg-border pb-3" aria-label={t("Profile sections")}>
+        {#each [["profile-account", "Account information"], ["profile-language", "Language and regional formats"], ["profile-password", "Password"], ["profile-api-keys", "API keys"], ["profile-apps", "Connected apps"], ["profile-alerts", "Notification settings"], ["profile-delete", "Delete account"]] as [id, label]}
+            <a class="rounded-md px-2.5 py-1.5 text-sm text-wg-text-muted no-underline hover:bg-wg-surface-selected hover:text-wg-text focus-visible:outline-2 focus-visible:outline-wg-focus" href={`#${id}`}>{t(label)}</a>
+        {/each}
+    </nav>
+
+    <div class="grid gap-4">
+        <Card titleId="profile-account" class="grid gap-0 border-0 bg-transparent shadow-none sm:grid-cols-[14rem_minmax(0,1fr)] sm:gap-6 [&_[data-slot=card-header]]:border-0 [&_[data-slot=card-header]]:sm:flex-col [&_[data-slot=card-header]]:sm:items-start [&_[data-slot=card-content]]:pt-0 sm:[&_[data-slot=card-content]]:py-5" title="Account information" description="Changing your email requires verification again.">
             <MutationForm action="/api/profile" method="PATCH" submitLabel="Save changes" successMessage="Profile saved. Refreshing your session…" onSuccess={refreshProfile}>
                 <Field label="Name" required><Input name="name" autocomplete="name" value={data.session.user.name} /></Field>
                 <Field label="Email" required><Input name="email" type="email" autocomplete="email" value={data.session.user.email} /></Field>
             </MutationForm>
         </Card>
 
-        <Card title="Language and regional formats" description="Choose the language and regional formats used throughout WebGuard.">
+        <Card titleId="profile-language" class="grid gap-0 border-0 border-t border-wg-border bg-transparent shadow-none sm:grid-cols-[14rem_minmax(0,1fr)] sm:gap-6 [&_[data-slot=card-header]]:border-0 [&_[data-slot=card-header]]:sm:flex-col [&_[data-slot=card-header]]:sm:items-start [&_[data-slot=card-content]]:pt-0 sm:[&_[data-slot=card-content]]:py-5" title="Language and regional formats" description="Choose the language and regional formats used throughout WebGuard.">
             <MutationForm action="/api/profile/preferences" method="PATCH" submitLabel="Save preferences" successMessage="Preferences saved. Refreshing your session…" onSuccess={refreshProfile}>
                 <Field label="Language" hint="Choose the language used throughout the interface.">
                     <Select name="locale" bind:value={preferredLocale} required>
@@ -81,7 +90,7 @@
             </MutationForm>
         </Card>
 
-        <Card title="Password" description="Use your current password to confirm this security-sensitive change.">
+        <Card titleId="profile-password" class="grid gap-0 border-0 border-t border-wg-border bg-transparent shadow-none sm:grid-cols-[14rem_minmax(0,1fr)] sm:gap-6 [&_[data-slot=card-header]]:border-0 [&_[data-slot=card-header]]:sm:flex-col [&_[data-slot=card-header]]:sm:items-start [&_[data-slot=card-content]]:pt-0 sm:[&_[data-slot=card-content]]:py-5" title="Password" description="Use your current password to confirm this security-sensitive change.">
             <MutationForm action="/api/profile/password" method="PUT" submitLabel="Update password" successMessage="Password updated.">
                 <Field label="Current password" required><Input name="current_password" type="password" autocomplete="current-password" /></Field>
                 <Field label="New password" required><Input name="password" type="password" autocomplete="new-password" /></Field>
@@ -89,21 +98,21 @@
             </MutationForm>
         </Card>
 
-        <Card title="API keys" description="Create scoped credentials for supported WebGuard integrations.">
+        <Card titleId="profile-api-keys" class="grid gap-0 border-0 border-t border-wg-border bg-transparent shadow-none sm:grid-cols-[14rem_minmax(0,1fr)] sm:gap-6 [&_[data-slot=card-header]]:border-0 [&_[data-slot=card-header]]:sm:flex-col [&_[data-slot=card-header]]:sm:items-start [&_[data-slot=card-content]]:pt-0 sm:[&_[data-slot=card-content]]:py-5" title="API keys" description="Create scoped credentials for supported WebGuard integrations.">
             {#snippet actions()}<Button onclick={() => (createOpen = true)}>Create API key</Button>{/snippet}
             {#if apiKeys.length === 0}<Empty.Root class="items-start border-0 p-0 text-left"><Empty.Description>No API keys have been created.</Empty.Description></Empty.Root>{:else}<Surface variant="inset" class="divide-y divide-wg-border overflow-visible rounded-xl border-wg-border bg-transparent shadow-none">{#each apiKeys as apiKey (apiKey.id)}<article class="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between"><div><p class="m-0 font-bold">{apiKey.name}</p><p class="mt-1 text-sm text-wg-text-muted">{apiKey.abilities.join(", ")} · {dateTime(apiKey.last_used_at)}</p></div>{#if apiKey.revoked_at}<Badge variant="secondary">Revoked</Badge>{:else}<Button variant="danger" onclick={() => (revokeTarget = apiKey)}>Revoke</Button>{/if}</article>{/each}</Surface>{/if}
         </Card>
 
-        <Card title="Connected apps" description="Applications you authorized to use WebGuard through MCP.">
+        <Card titleId="profile-apps" class="grid gap-0 border-0 border-t border-wg-border bg-transparent shadow-none sm:grid-cols-[14rem_minmax(0,1fr)] sm:gap-6 [&_[data-slot=card-header]]:border-0 [&_[data-slot=card-header]]:sm:flex-col [&_[data-slot=card-header]]:sm:items-start [&_[data-slot=card-content]]:pt-0 sm:[&_[data-slot=card-content]]:py-5" title="Connected apps" description="Applications you authorized to use WebGuard through MCP.">
             {#if connectedApps.length === 0}<Empty.Root class="items-start border-0 p-0 text-left"><Empty.Description>No applications are connected.</Empty.Description></Empty.Root>{:else}<Surface variant="inset" class="divide-y divide-wg-border overflow-visible rounded-xl border-wg-border bg-transparent shadow-none">{#each connectedApps as app (app.id)}<article class="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between"><div><p class="m-0 font-bold">{app.client_name ?? "Unknown application"}</p><p class="mt-1 text-sm text-wg-text-muted">{app.scopes.join(", ")} · {dateTime(app.last_used_at)}</p></div><Button variant="danger" onclick={() => (disconnectTarget = app)}>Disconnect</Button></article>{/each}</Surface>{/if}
         </Card>
 
-        <Card title="Notification settings" description="Configure alert channels, monitoring digests, and unread-message reminders.">
+        <Card titleId="profile-alerts" class="grid gap-0 border-0 border-t border-wg-border bg-transparent shadow-none sm:grid-cols-[14rem_minmax(0,1fr)] sm:gap-6 [&_[data-slot=card-header]]:border-0 [&_[data-slot=card-header]]:sm:flex-col [&_[data-slot=card-header]]:sm:items-start [&_[data-slot=card-content]]:pt-0 sm:[&_[data-slot=card-content]]:py-5" title="Notification settings" description="Configure alert channels, monitoring digests, and unread-message reminders.">
             {#snippet actions()}<UiButton variant="ghost" class="border-wg-border bg-wg-surface" href={appRoutes.profileNotifications}>Configure notifications</UiButton>{/snippet}
             <p class="m-0 text-sm leading-6 text-wg-text-muted">Send a test after changing a channel to verify its delivery configuration.</p>
         </Card>
 
-        <Card title="Delete account" description="Your login is disabled immediately and your account is removed through the existing deletion process.">
+        <Card titleId="profile-delete" class="grid gap-0 border-0 border-t border-wg-border bg-transparent shadow-none sm:grid-cols-[14rem_minmax(0,1fr)] sm:gap-6 [&_[data-slot=card-header]]:border-0 [&_[data-slot=card-header]]:sm:flex-col [&_[data-slot=card-header]]:sm:items-start [&_[data-slot=card-content]]:pt-0 sm:[&_[data-slot=card-content]]:py-5" title="Delete account" description="Your login is disabled immediately and your account is removed through the existing deletion process.">
             {#snippet actions()}<Button variant="danger" onclick={() => (deleteOpen = true)}>Delete account</Button>{/snippet}
             <p class="m-0 text-sm leading-6 text-wg-text-muted">This action cannot be undone.</p>
         </Card>

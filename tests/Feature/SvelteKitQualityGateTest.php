@@ -296,6 +296,19 @@ class SvelteKitQualityGateTest extends TestCase
         $this->assertStringContainsString('size-1.5 rounded-full bg-wg-accent', $appShell);
         $this->assertStringContainsString('webguard:notifications-count', $appShell);
         $this->assertStringContainsString('publishUnreadNotificationCount', $notificationInbox);
+        $this->assertStringContainsString('function groups()', $notificationInbox);
+        $this->assertStringContainsString('DropdownMenu.Item disabled={markingRead === entry.id}', $notificationInbox);
+        $this->assertStringContainsString('/^[A-Z][A-Z0-9_]*$/', $notificationInbox);
+
+        $adminCrudTable = file_get_contents(base_path('frontend/src/lib/components/AdminCrudTable.svelte'));
+        $this->assertIsString($adminCrudTable);
+        $this->assertStringContainsString('<DropdownMenu.Content', $adminCrudTable);
+        $this->assertStringContainsString('text-right font-mono tabular-nums', $adminCrudTable);
+
+        $serverInstances = file_get_contents(base_path('frontend/src/routes/(app)/admin/server-instances/+page.svelte'));
+        $this->assertIsString($serverInstances);
+        $this->assertStringContainsString('healthLabels', $serverInstances);
+        $this->assertStringContainsString('translate(label, page.data.locale, page.data.messages)', $serverInstances);
     }
 
     public function test_shared_accessibility_components_expose_error_target_and_chart_alternatives(): void

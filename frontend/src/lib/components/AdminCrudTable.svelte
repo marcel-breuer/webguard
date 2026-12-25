@@ -5,6 +5,9 @@
     import * as Alert from "#lib/components/ui/alert/index.ts";
     import { Button as ActionLink } from "#lib/components/ui/button/index.ts";
     import * as Table from "#lib/components/ui/table/index.ts";
+    import * as DropdownMenu from "#lib/components/ui/dropdown-menu/index.ts";
+    import { page } from "$app/state";
+    import { translate } from "#lib/i18n/localize.ts";
     import { invalidateAll } from "$app/navigation";
     import { FirstPartyApiError, requestFirstPartyApi } from "#lib/api/client.ts";
     import type { Pagination } from "#lib/api/admin.ts";
@@ -49,6 +52,7 @@
     let editing = $state<Item | null>(null);
     let error = $state("");
     let saving = $state(false);
+    const t = (value: string): string => translate(value, page.data.locale, page.data.messages);
 
     function openCreate(): void { editing = null; error = ""; dialogOpen = true; }
     function openEdit(item: Item): void { editing = item; error = ""; dialogOpen = true; }
@@ -115,7 +119,7 @@
     {#if error}<Alert.Root variant="destructive" class="mb-5 font-bold" role="alert"><Alert.Description>{error}</Alert.Description></Alert.Root>{/if}
 
     <GlassCard class="mb-5 overflow-visible p-5">
-        <form class="grid gap-4 sm:grid-cols-[minmax(0,1fr)_11rem_8rem_auto] sm:items-end" method="GET">
+        <form class="grid gap-3 sm:flex sm:items-end" method="GET">
 
             <FilterField>
                 <FieldLabel for={`${filterId}-search`} class="font-medium">Search</FieldLabel>
@@ -123,25 +127,25 @@
             </FilterField>
 
             {#each tableFilters as filter}
-                <FilterField>
+                <FilterField class="sm:w-40">
                     <FieldLabel for={`${filterId}-${filter.name}`} class="font-medium">{filter.label}</FieldLabel>
                     <Select id={`${filterId}-${filter.name}`} name={filter.name} value={filter.value}><option value="">All {filter.label.toLowerCase()}</option>{#each filter.options as option}<option value={option.value}>{option.label}</option>{/each}</Select>
                 </FilterField>
             {/each}
 
-            <FilterField>
+            <FilterField class="sm:w-28">
                 <FieldLabel for={`${filterId}-per_page`} class="font-medium">Rows</FieldLabel>
-                <Select id={`${filterId}-per_page`} name="per_page" value={String(query.perPage)}><option value="10">10</option><option value="25">25</option><option value="50">50</option><option value="100">100</option></Select>
+                <Select id={`${filterId}-per_page`} name="per_page" value={String(query.perPage)}><option value="10">10</option><option value="20">20</option><option value="25">25</option><option value="50">50</option><option value="100">100</option></Select>
             </FilterField>
 
-            <div class="flex gap-3"><Button type="submit">Apply</Button><ActionLink variant="outline" class="no-underline" href={pagePath}>Reset</ActionLink></div>
+            <div class="flex gap-2"><Button type="submit">Apply</Button><ActionLink variant="outline" class="no-underline" href={pagePath}>Reset</ActionLink></div>
 
             <input name="sort" type="hidden" value={query.sort} /><input name="direction" type="hidden" value={query.direction} />
 
         </form>
     </GlassCard>
 
-    {#if items.length === 0}<EmptyState title={`No ${title.toLowerCase()} match the selected filters`} description="Try a broader search or reset the table controls." />{:else}<DataTable caption={title}><Table.Header><Table.Row>{#each columns as column}<Table.Head aria-sort={column.sortKey && query.sort === column.sortKey ? query.direction === "asc" ? "ascending" : "descending" : "none"}>{#if column.sortKey}<a class="font-medium text-wg-text-muted no-underline hover:text-wg-text" href={sortHref(column.sortKey)}>{column.label}{sortLabel(column.sortKey)}</a>{:else}{column.label}{/if}</Table.Head>{/each}<Table.Head>Actions</Table.Head></Table.Row></Table.Header><Table.Body>{#each items as item (String(item.id))}<Table.Row>{#each columns as column}<Table.Cell>{format(column, item)}</Table.Cell>{/each}<Table.Cell><div class="flex flex-wrap gap-2 md:flex-nowrap"><Button class="min-h-10 px-3 py-1.5 text-sm" variant="secondary" type="button" aria-label={`Edit ${itemLabel(item)}`} onclick={() => openEdit(item)}>Edit</Button>{#each extraActions(item) as mutation}<Button class="min-h-10 px-3 py-1.5 text-sm" variant="secondary" type="button" aria-label={`${mutation.label} for ${itemLabel(item)}`} onclick={() => action(item, mutation)}>{mutation.label}</Button>{/each}<Button class="min-h-10 px-3 py-1.5 text-sm" variant="danger" type="button" aria-label={`Delete ${itemLabel(item)}`} onclick={() => remove(item)}>Delete</Button></div></Table.Cell></Table.Row>{/each}</Table.Body></DataTable>{/if}
+    {#if items.length === 0}<EmptyState title={`No ${title.toLowerCase()} match the selected filters`} description="Try a broader search or reset the table controls." />{:else}<DataTable caption={title}><Table.Header><Table.Row>{#each columns as column}<Table.Head class={["package_limit", "monitoring_limit", "price"].includes(column.key) ? "text-right tabular-nums" : ""} aria-sort={column.sortKey && query.sort === column.sortKey ? query.direction === "asc" ? "ascending" : "descending" : "none"}>{#if column.sortKey}<a class="font-medium text-wg-text-muted no-underline hover:text-wg-text" href={sortHref(column.sortKey)}>{column.label}{sortLabel(column.sortKey)}</a>{:else}{column.label}{/if}</Table.Head>{/each}<Table.Head class="w-12 text-right">Actions</Table.Head></Table.Row></Table.Header><Table.Body>{#each items as item (String(item.id))}<Table.Row>{#each columns as column}<Table.Cell class={ ["package_limit", "monitoring_limit", "price"].includes(column.key) ? "text-right font-mono tabular-nums" : "" }>{format(column, item)}</Table.Cell>{/each}<Table.Cell class="text-right"><DropdownMenu.Root><DropdownMenu.Trigger class="inline-flex size-9 items-center justify-center rounded-md text-wg-text-muted hover:bg-wg-surface-selected hover:text-wg-text focus-visible:outline-2 focus-visible:outline-wg-focus" aria-label={t("Actions for :name").replace(":name", itemLabel(item))}><span aria-hidden="true">···</span></DropdownMenu.Trigger><DropdownMenu.Content align="end" portalProps={{ to: "#localized-app" }} aria-label={t("Row actions")}><DropdownMenu.Item onSelect={() => openEdit(item)}>{t("Edit")}</DropdownMenu.Item>{#each extraActions(item) as mutation}<DropdownMenu.Item onSelect={() => action(item, mutation)}>{t(mutation.label)}</DropdownMenu.Item>{/each}<DropdownMenu.Separator /><DropdownMenu.Item variant="destructive" onSelect={() => remove(item)}>{t("Delete")}</DropdownMenu.Item></DropdownMenu.Content></DropdownMenu.Root></Table.Cell></Table.Row>{/each}</Table.Body></DataTable>{/if}
 
     <div class="mt-4 flex flex-col gap-3 text-sm text-wg-text-muted sm:flex-row sm:items-center sm:justify-between"><p>Showing {formatNumber(items.length)} of {formatNumber(pagination.total)} entries</p><PaginationControls page={pagination.current_page} pages={pagination.last_page} href={(page) => href({ page })} /></div>
 </section>
