@@ -9,7 +9,7 @@ use App\Models\Monitoring;
 use App\Support\MonitoringResponseHistory;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\DB; use stdClass;
 
 /**
  * Walks raw check responses and attributes the time between them to the status in effect.
@@ -108,21 +108,23 @@ class RawAvailabilityCalculator
 
         $responseModel = MonitoringResponseHistory::queryForEndDate($endDate)->getModel();
         $table = $responseModel->getTable();
-        $rankedAtStart = DB::table($table)
-            ->where(static function ($query) use ($startsById): void {
-                foreach ($startsById as $monitoringId => $timestamp) {
-                    $query->orWhere(static fn ($query) => $query
-                        ->where('monitoring_id', $monitoringId)
-                        ->where('created_at', '<=', Carbon::createFromTimestamp($timestamp, (string) config('app.timezone'))));
-                }
-            })
-            ->select(['monitoring_id', 'status', 'http_status_code', 'server_health_metrics', 'vital_values', 'created_at'])
-            ->selectRaw('ROW_NUMBER() OVER (PARTITION BY monitoring_id ORDER BY created_at DESC, id DESC) as response_rank');
+        // One indexed "latest row" lookup per monitoring. A window function would rank the whole history first.
+        // Chunked because SQLite caps the number of terms in a compound select.
         /** @var array<string, object{monitoring_id:string,created_at:string,status:string|null,http_status_code:int|null,server_health_metrics:string|null,vital_values:string|null}> $responsesAtStart */
-        $responsesAtStart = DB::query()->fromSub($rankedAtStart, 'ranked_responses')
-            ->where('response_rank', 1)
-            ->get()
-            ->keyBy(static fn (object $row): string => (string) $row->monitoring_id)
+        $responsesAtStart = collect($startsById)
+            ->map(static fn (int $timestamp, string $monitoringId) => DB::table($table)
+                ->where('monitoring_id', $monitoringId)
+                ->where('created_at', '<=', Carbon::createFromTimestamp($timestamp, (string) config('app.timezone')))
+                ->orderByDesc('created_at')
+                ->orderByDesc('id')
+                ->limit(1)
+                ->select(['monitoring_id', 'status', 'http_status_code', 'server_health_metrics', 'vital_values', 'created_at']))
+            ->chunk(100)
+            ->flatMap(static fn (Collection $lookups): Collection => $lookups->values()
+                ->slice(1)
+                ->reduce(static fn ($union, $lookup) => $union->unionAll($lookup), $lookups->first())
+                ->get())
+            ->keyBy(static fn (stdClass $row): string => (string) $row->monitoring_id)
             ->all();
 
         /** @var iterable<object{monitoring_id:string,created_at:string,status:string|null,http_status_code:int|null,server_health_metrics:string|null,vital_values:string|null}> $responses */
