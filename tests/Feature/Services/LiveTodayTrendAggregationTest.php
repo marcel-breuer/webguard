@@ -20,12 +20,16 @@ use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Random\Engine\Mt19937;
+use Random\Randomizer;
 use Tests\TestCase;
 
 /** Every result is compared with one uncached row-by-row pass over the whole day. */
 class LiveTodayTrendAggregationTest extends TestCase
 {
     private string $originalTimezone;
+
+    private Randomizer $random;
 
     protected function setUp(): void
     {
@@ -59,7 +63,8 @@ class LiveTodayTrendAggregationTest extends TestCase
     {
         config(['app.timezone' => $timezone]);
         date_default_timezone_set($timezone);
-        mt_srand(1308);
+        // Own engine: factories draw from the global one.
+        $this->random = new Randomizer(new Mt19937(1308));
         Date::setTestNow(Date::parse($day . ' 00:00:00'));
         $start = Date::today();
         $monitorings = $this->monitorings(8);
@@ -68,11 +73,11 @@ class LiveTodayTrendAggregationTest extends TestCase
 
         $offset = 0;
         while ($offset < 82000) {
-            $step = [1, 30, 61, 300, 2000, 7000][mt_rand(0, 5)];
+            $step = [1, 30, 61, 300, 2000, 7000][$this->random->getInt(0, 5)];
             foreach ($monitorings->take(7) as $monitoring) {
-                for ($index = mt_rand(0, 3); $index > 0; $index--) {
+                for ($index = $this->random->getInt(0, 3); $index > 0; $index--) {
                     // Ties, sub-minute spacing and gaps since the previous read.
-                    $this->randomResponse($monitoring, $start->copy()->addSeconds($offset + mt_rand(0, $step)));
+                    $this->randomResponse($monitoring, $start->copy()->addSeconds($offset + $this->random->getInt(0, $step)));
                 }
             }
             $offset += $step;
@@ -220,14 +225,14 @@ class LiveTodayTrendAggregationTest extends TestCase
         $this->response(
             $monitoring,
             $at,
-            ['up', 'down', 'unknown'][mt_rand(0, 2)],
-            [null, 200, 500][mt_rand(0, 2)],
-            [null, ['cpu_usage_percent' => mt_rand(0, 100)]][mt_rand(0, 1)],
+            ['up', 'down', 'unknown'][$this->random->getInt(0, 2)],
+            [null, 200, 500][$this->random->getInt(0, 2)],
+            [null, ['cpu_usage_percent' => $this->random->getInt(0, 100)]][$this->random->getInt(0, 1)],
             [
-                'transport_succeeded' => $flag[mt_rand(0, 2)],
-                'connection_succeeded' => $flag[mt_rand(0, 2)],
-                'heartbeat_received' => $flag[mt_rand(0, 2)],
-                'observed_values' => [['A'], ['b']][mt_rand(0, 1)],
+                'transport_succeeded' => $flag[$this->random->getInt(0, 2)],
+                'connection_succeeded' => $flag[$this->random->getInt(0, 2)],
+                'heartbeat_received' => $flag[$this->random->getInt(0, 2)],
+                'observed_values' => [['A'], ['b']][$this->random->getInt(0, 1)],
             ],
         );
     }
