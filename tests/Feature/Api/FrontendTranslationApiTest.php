@@ -38,6 +38,13 @@ class FrontendTranslationApiTest extends TestCase
             ->assertJsonPath('data.messages.Incident history', 'Vorfallsverlauf')
             ->assertJsonFragment(['No open incidents.' => 'Keine offenen Vorfälle.'])
             ->assertJsonPath('data.messages.Response', 'Antwortzeit')
+            ->assertJsonPath('data.messages.Availability', 'Verfügbarkeit')
+            ->assertJsonPath('data.messages.Medium', 'Mittel')
+            ->assertJsonPath('data.messages.High', 'Hoch')
+            ->assertJsonPath('data.messages.Degraded', 'Beeinträchtigt')
+            ->assertJsonPath('data.messages.Outage', 'Ausfall')
+            ->assertJsonPath('data.messages.Issue detected', 'Problem erkannt')
+            ->assertJsonPath('data.messages.Service recovered', 'Dienst wiederhergestellt')
             ->assertJsonPath('data.messages.Checked every :value minutes', 'Alle :value Minuten geprüft')
             ->assertJsonPath('data.messages.Heartbeat', 'Heartbeat')
             ->assertJsonMissingPath('data.messages.dynamic');

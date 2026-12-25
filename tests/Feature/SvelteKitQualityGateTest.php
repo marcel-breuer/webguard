@@ -36,7 +36,8 @@ class SvelteKitQualityGateTest extends TestCase
         $this->assertIsString($dashboard);
         $this->assertIsString($incidents);
         $this->assertStringContainsString('dashboard.attention.length === 0', $dashboard);
-        $this->assertStringContainsString('points={[serviceRibbonPoint(service.status)]}', $dashboard);
+        $this->assertStringNotContainsString('AvailabilityRibbon', $dashboard);
+        $this->assertStringNotContainsString('serviceRibbonPoint', $dashboard);
         $this->assertStringContainsString('dashboard?.capabilities.can_create_monitoring', $dashboard);
         $this->assertStringContainsString('dashboard?.capabilities.can_manage_maintenance', $dashboard);
         $this->assertStringContainsString('href={appRoutes.statusPages}', $dashboard);
@@ -49,6 +50,8 @@ class SvelteKitQualityGateTest extends TestCase
         $this->assertStringContainsString('name="severity"', $incidents);
         $this->assertStringContainsString('name="customer_impact"', $incidents);
         $this->assertStringContainsString('name="affected_service"', $incidents);
+        $this->assertStringContainsString('preserveAspectRatio="none"', $incidents);
+        $this->assertStringContainsString('DistributionColumn("By type"', $incidents);
         $this->assertStringNotContainsString('Monitoring groups', $incidents);
         $this->assertStringNotContainsString('Status pages</Card.Title>', $incidents);
     }

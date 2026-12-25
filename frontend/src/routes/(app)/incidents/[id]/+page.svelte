@@ -128,16 +128,15 @@
         <div class="grid gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(18rem,0.8fr)]">
             <div class="grid content-start gap-6">
                 <Card.Root as="section" class="p-5 sm:p-6" aria-labelledby="incident-timeline-heading">
-                    <Card.Header class="p-0 pl-32"><Card.Title id="incident-timeline-heading">{text("Incident timeline")}</Card.Title></Card.Header>
+                    <Card.Header class="p-0 sm:px-0"><Card.Title id="incident-timeline-heading">{text("Incident timeline")}</Card.Title></Card.Header>
                     {#if workspace.timeline.length === 0}
                         <EmptyDescription class="mt-4 text-sm text-wg-text-muted">{text("No timeline events have been recorded.")}</EmptyDescription>
                     {:else}
-                        <ol class="relative mt-5 grid gap-0 p-0 before:absolute before:top-2 before:bottom-2 before:left-[6.25rem] before:w-px before:bg-wg-border">
+                        <ol class="relative mt-5 grid gap-0 p-0 before:absolute before:top-2 before:bottom-2 before:left-[5px] before:w-px before:bg-wg-border">
                             {#each workspace.timeline as event, index (`${event.id ?? event.source_type}-${index}`)}
-                                <li class="relative grid list-none grid-cols-[5.5rem_1.5rem_minmax(0,1fr)] gap-2 pb-5 last:pb-0">
-                                    <time class="pt-0.5 text-right text-xs leading-5 tabular-nums text-wg-text-muted" datetime={event.occurred_at}>{formatDateTime(event.occurred_at, text("Not available"), { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}</time>
-                                    <span class={`relative z-10 mx-auto mt-1 size-2.5 rounded-full ring-4 ring-wg-surface ${timelineMarkerClass(event.source_type, event.title)}`} aria-hidden="true"></span>
-                                    <div class="min-w-0"><p class="m-0 font-semibold">{timelineTitle(event.title, event.source_type)}</p>
+                                <li class="relative list-none pb-5 pl-5 last:pb-0">
+                                    <span class={`absolute left-0 top-1 size-2.5 rounded-full ring-4 ring-wg-surface ${timelineMarkerClass(event.source_type, event.title)}`} aria-hidden="true"></span>
+                                    <div class="min-w-0"><div class="flex flex-wrap items-baseline gap-x-3 gap-y-1"><time class="whitespace-nowrap font-mono text-xs leading-5 tabular-nums text-wg-text-muted" datetime={event.occurred_at}>{formatDateTime(event.occurred_at, text("Not available"), { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}</time><p class="m-0 font-semibold">{timelineTitle(event.title, event.source_type)}</p></div>
                                         {#if event.description}<p class="mt-2 whitespace-pre-wrap text-sm leading-6 text-wg-text-muted">{event.description}</p>{/if}
                                     </div>
                                 </li>
@@ -147,7 +146,7 @@
                 </Card.Root>
 
                 <Card.Root as="section" class="p-5 sm:p-6" aria-labelledby="incident-on-call-heading">
-                    <Card.Header class="p-0"><Card.Title id="incident-on-call-heading">{text("On-call response")}</Card.Title></Card.Header>
+                    <Card.Header class="p-0 sm:px-0"><Card.Title id="incident-on-call-heading">{text("On-call response")}</Card.Title></Card.Header>
                     <div class="mt-4 flex flex-wrap items-center justify-between gap-4">
                         <div class="min-w-0">
                             {#if workspace.acknowledgement.acknowledged_at}<p class="m-0 font-semibold">{text("Acknowledged by :name").replace(":name", workspace.acknowledgement.acknowledged_by ?? text("a team member"))}</p><p class="mt-1 text-sm text-wg-text-muted">{timestamp(workspace.acknowledgement.acknowledged_at)}</p>
@@ -159,13 +158,13 @@
                 </Card.Root>
 
                 <Card.Root as="section" class="p-5 sm:p-6" aria-labelledby="incident-follow-ups-heading">
-                    <Card.Header class="p-0"><Card.Title id="incident-follow-ups-heading">{text("Follow-up tasks")}</Card.Title></Card.Header>
+                    <Card.Header class="p-0 sm:px-0"><Card.Title id="incident-follow-ups-heading">{text("Follow-up tasks")}</Card.Title></Card.Header>
                     {#if workspace.follow_ups.length === 0}
                         <EmptyDescription class="mt-4 text-sm text-wg-text-muted">{text("No follow-up tasks have been added.")}</EmptyDescription>
                     {:else}
-                        <ul class="mt-4 grid gap-3 p-0">
+                        <ul class="mt-4 divide-y divide-wg-border border-y border-wg-border p-0">
                             {#each workspace.follow_ups as task (task.id)}
-                                <li class="list-none rounded-xl border border-wg-border p-4">
+                                <li class="list-none py-3">
                                     <div class="flex flex-wrap items-start justify-between gap-3">
                                         <h3 class="m-0 font-semibold">{task.title}</h3>
                                         <span class="text-xs font-medium text-wg-text-muted">{followUpStatus(task.status)}</span>
@@ -185,7 +184,7 @@
 
             <aside class="grid content-start gap-6">
                 <Card.Root as="section" class="p-5 sm:p-6" aria-labelledby="incident-documentation-heading">
-                    <Card.Header class="p-0"><Card.Title id="incident-documentation-heading">{text("Incident documentation")}</Card.Title></Card.Header>
+                    <Card.Header class="p-0 sm:px-0"><Card.Title id="incident-documentation-heading">{text("Incident documentation")}</Card.Title></Card.Header>
                     {#if workspace.metadata.problem_description || workspace.metadata.resolution_description || workspace.updates.length > 0}
                         {#if workspace.metadata.problem_description}<div class="mt-4"><h3 class="text-sm font-semibold">{text("Problem description")}</h3><p class="mt-1 whitespace-pre-wrap text-sm leading-6 text-wg-text-muted">{workspace.metadata.problem_description}</p></div>{/if}
                         {#if workspace.metadata.resolution_description}<div class="mt-4"><h3 class="text-sm font-semibold">{text("Resolution")}</h3><p class="mt-1 whitespace-pre-wrap text-sm leading-6 text-wg-text-muted">{workspace.metadata.resolution_description}</p></div>{/if}

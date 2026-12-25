@@ -17,7 +17,6 @@
     import EmptyState from "#lib/components/EmptyState.svelte";
     import Input from "#lib/components/Input.svelte";
     import FirstRunOnboarding from "#lib/components/FirstRunOnboarding.svelte";
-    import AvailabilityRibbon from "#lib/components/AvailabilityRibbon.svelte";
     import MonitoringForm from "#lib/components/MonitoringForm.svelte";
     import Pagination from "#lib/components/Pagination.svelte";
     import StatusBadge from "#lib/components/StatusBadge.svelte";
@@ -115,14 +114,7 @@
         if (status === "unknown") return "bg-wg-status-degraded-solid";
         if (status === "maintenance") return "bg-wg-status-maintenance-foreground";
 
-        return "bg-slate-400";
-    }
-
-    function serviceRibbonPoint(status: string): "up" | "down" | "degraded" | "no-data" {
-        if (status === "up") return "up";
-        if (status === "down") return "down";
-        if (status === "unknown") return "degraded";
-        return "no-data";
+        return "bg-wg-status-no-data-solid";
     }
 
     function attentionStatusLabel(type: string): string {
@@ -250,66 +242,49 @@
         </section>
 
         <section aria-labelledby="services-heading">
-            <div class="mb-3 flex flex-wrap items-end justify-between gap-3">
-                <div><h2 id="services-heading" class="m-0 text-lg font-semibold">Your websites</h2><p class="mt-1 text-sm text-wg-text-muted">Current status and last check for each website.</p></div>
+            <div class="mb-3">
+                <h2 id="services-heading" class="m-0 text-lg font-semibold">Your websites</h2>
+                <p class="mt-1 text-sm text-wg-text-muted">Current status and last check for each website.</p>
+            </div>
+            <div class="mb-3 flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
+                <Field class="min-w-0 lg:w-80">
+                    <FieldLabel for="dashboard-website-search">Search websites</FieldLabel>
+                    <Input id="dashboard-website-search" bind:value={serviceQuery} type="search" placeholder="Search by name or address" />
+                </Field>
                 <div class="flex flex-wrap gap-2" role="group" aria-label="Website status filters">
                     {#each [["all", "All"], ["attention", "Needs attention"], ["maintenance", "Maintenance"], ["paused", "Paused"]] as [filter, label]}
                         <Button class={`min-h-9 rounded-full px-3 py-1 text-sm ${activeFilter === filter ? "" : "border-wg-border bg-wg-surface text-wg-text hover:bg-wg-surface-muted"}`} variant={activeFilter === filter ? "primary" : "secondary"} aria-pressed={activeFilter === filter} type="button" onclick={() => (activeFilter = filter as typeof activeFilter)}>{label}</Button>
                     {/each}
                 </div>
             </div>
-            <div class="mb-3 max-w-md">
-                    <Field class="min-w-0">
-                        <FieldLabel for="dashboard-website-search">Search websites</FieldLabel>
-                        <Input id="dashboard-website-search" bind:value={serviceQuery} type="search" placeholder="Search by name or address" />
-                    </Field>
-            </div>
                 <p class="sr-only" role="status" aria-live="polite">{formatNumber(services.length)} websites shown</p>
                 {#if services.length === 0}
                     <Empty.Root class="items-start border-y border-wg-border p-3 text-left [text-wrap:wrap]"><Empty.Description class="text-sm text-wg-text-muted">No websites match your search or filters.</Empty.Description></Empty.Root>
                 {:else}
                     <div class="divide-y divide-wg-border border-y border-wg-border">
-                        <div class="hidden grid-cols-[minmax(12rem,1.3fr)_minmax(8rem,1fr)_7rem_9rem] items-center gap-4 py-2 text-xs font-medium text-wg-text-muted sm:grid" aria-hidden="true"><span>Website</span><span>Status</span><span class="text-right">Response</span><span class="text-right">Last check</span></div>
+                        <div class="hidden grid-cols-[minmax(12rem,1.3fr)_minmax(8rem,1fr)_7rem_12rem] items-center gap-4 py-2 text-xs font-medium text-wg-text-muted sm:grid" aria-hidden="true"><span>Website</span><span>Status</span><span class="text-right">{translate("Response", data.locale, data.messages)}</span><span class="whitespace-nowrap text-right">{translate("Last check", data.locale, data.messages)}</span></div>
                         {#each services as service (service.id)}
-                            <a class="grid min-h-0 grid-cols-1 items-center gap-2 px-0 py-3 text-base leading-normal text-wg-text no-underline transition hover:bg-wg-surface-muted sm:grid-cols-[minmax(12rem,1.3fr)_minmax(8rem,1fr)_7rem_9rem] sm:gap-4" href={`/monitorings/${service.id}`}>
+                            <a class="grid min-h-0 grid-cols-1 items-center gap-2 px-0 py-3 text-base leading-normal text-wg-text no-underline transition-colors hover:bg-wg-surface-muted sm:grid-cols-[minmax(12rem,1.3fr)_minmax(8rem,1fr)_7rem_12rem] sm:gap-4" href={`/monitorings/${service.id}`}>
                                 <div class="min-w-0">
-                                    <div class="flex flex-wrap items-center gap-2">
+                                    <div class="flex min-w-0 flex-wrap items-center gap-2">
                                         <span class={`size-2.5 shrink-0 rounded-full ${statusDotClass(service.status)}`} aria-hidden="true"></span>
                                         <span class="sr-only">Current status: {statusLabel(service.status)}</span>
                                         <h3 class="truncate text-base font-bold">{service.name}</h3>
+                                        <StatusBadge class="sm:hidden" tone={statusTone(service.status)} label={statusLabel(service.status)} />
                                         {#if service.open_incident}<StatusBadge tone="danger" label="Incident" />{/if}
                                     </div>
                                     <p class="mt-1 truncate text-sm text-wg-text-muted">{service.target} · {service.group}</p>
                                 </div>
-                                <div class="grid min-w-0 grid-cols-[2rem_auto] items-center gap-2"><AvailabilityRibbon class="min-w-0" points={[serviceRibbonPoint(service.status)]} ariaLabel={`${translate("Current status:", data.locale, data.messages)} ${translate(statusLabel(service.status), data.locale, data.messages)} · ${service.name}`} /><StatusBadge tone={statusTone(service.status)} label={statusLabel(service.status)} /></div>
+                                <div class="hidden min-w-0 sm:block"><StatusBadge tone={statusTone(service.status)} label={statusLabel(service.status)} /></div>
                                 <div class="grid grid-cols-2 gap-2 sm:contents">
-                                    <div class="text-sm tabular-nums text-wg-text"><span class="mr-1 text-xs text-wg-text-muted sm:hidden">{translate("Response", data.locale, data.messages)}</span>{service.response_time_ms === null ? "—" : `${formatNumber(Math.round(service.response_time_ms))} ms`}</div>
-                                    <div class="text-right text-sm tabular-nums text-wg-text-muted sm:text-right"><span class="mr-1 text-xs sm:hidden">Last check</span>{dateTime(service.last_checked_at)}</div>
+                                    <div class="text-right text-sm tabular-nums text-wg-text"><span class="mr-1 text-xs text-wg-text-muted sm:hidden">{translate("Response", data.locale, data.messages)}</span>{service.response_time_ms === null ? "—" : `${formatNumber(Math.round(service.response_time_ms))} ms`}</div>
+                                    <div class="whitespace-nowrap text-right text-sm tabular-nums text-wg-text-muted"><span class="mr-1 text-xs sm:hidden">{translate("Last check", data.locale, data.messages)}</span><span class="sm:hidden">{service.last_checked_at ? formatDateTime(service.last_checked_at, "—", { hour: "2-digit", minute: "2-digit" }) : "—"}</span><span class="hidden sm:inline">{dateTime(service.last_checked_at)}</span></div>
                                 </div>
                             </a>
                         {/each}
                     </div>
                 {/if}
                 <div class="mt-4"><Pagination page={pagination.current_page} pages={pagination.last_page} href={paginationHref} /></div>
-        </section>
-
-        <section class="mt-6" aria-label="Maintenance">
-            <Card title="Maintenance" description="Scheduled and active maintenance windows.">
-                {#if dashboard.maintenance.length === 0}
-                    <Empty.Description class="text-sm text-wg-text-muted">No maintenance windows are scheduled.</Empty.Description>
-                {:else}
-                    <ul class="m-0 grid list-none gap-3 p-0">
-                        {#each dashboard.maintenance as maintenance}
-                            <li>
-                                <Surface variant="inset" class="rounded-xl border-wg-border bg-transparent p-3 shadow-none">
-                                    <div class="flex items-center justify-between gap-3"><p class="font-bold">{maintenance.monitoring_name}</p><StatusBadge tone="neutral" label={maintenance.status === "active" ? "Active" : "Upcoming"} /></div>
-                                    <p class="mt-1 text-sm text-wg-text-muted">Starts {dateTime(maintenance.starts_at)}</p>
-                                </Surface>
-                            </li>
-                        {/each}
-                    </ul>
-                {/if}
-            </Card>
         </section>
 
         {#if dashboard.on_call.on_call_now.length > 0 || dashboard.on_call.my_next_shift}
@@ -331,20 +306,41 @@
             </section>
         {/if}
 
-        <section class="mt-6">
-            <Card title="Recent incidents" description="Latest incidents for monitorings you can access.">
-                {#if dashboard.recent_incidents.length === 0}
-                    <Empty.Description class="text-sm text-wg-text-muted">No recent incidents.</Empty.Description>
+        <div class="mt-6 grid gap-6 lg:grid-cols-2">
+        <section aria-labelledby="maintenance-heading">
+            <h2 id="maintenance-heading" class="m-0 text-lg font-semibold">Maintenance</h2>
+            <p class="mt-1 text-sm text-wg-text-muted">Scheduled and active maintenance windows.</p>
+                {#if dashboard.maintenance.length === 0}
+                    <p class="m-0 border-y border-wg-border py-3 text-sm text-wg-text-muted">No maintenance windows are scheduled.</p>
                 {:else}
-                    <ul class="m-0 grid list-none gap-3 p-0">
-                        {#each dashboard.recent_incidents as incident}
-                            <li><Surface variant="inset" class="rounded-xl border-wg-border bg-transparent p-3 shadow-none"><p class="font-bold">{incident.monitoring_name ?? "Monitoring"}</p><p class="mt-1 text-sm text-wg-text-muted">Started {dateTime(incident.down_at)} · {incident.resolved ? "Resolved incident" : "Open incident"}</p>{#if incident.monitoring_id}<a class="mt-2 inline-flex text-sm font-semibold text-wg-text underline-offset-4 hover:underline" href={`/incidents/${encodeURIComponent(incident.id)}`}>{translate("Incident details", data.locale, data.messages)}</a>{/if}</Surface></li>
+                    <ul class="m-0 mt-3 divide-y divide-wg-border border-y border-wg-border p-0">
+                        {#each dashboard.maintenance as maintenance}
+                            <li class="flex flex-wrap items-center justify-between gap-3 py-3">
+                                <div><p class="m-0 font-semibold">{maintenance.monitoring_name}</p><p class="mt-1 text-sm text-wg-text-muted">{translate("Starts", data.locale, data.messages)} {dateTime(maintenance.starts_at)}</p></div>
+                                <StatusBadge tone="neutral" label={maintenance.status === "active" ? "Active" : "Upcoming"} />
+                            </li>
                         {/each}
                     </ul>
                 {/if}
-            </Card>
-
         </section>
+        <section aria-labelledby="recent-incidents-heading">
+            <h2 id="recent-incidents-heading" class="m-0 text-lg font-semibold">Recent incidents</h2>
+            <p class="mt-1 text-sm text-wg-text-muted">Latest incidents for monitorings you can access.</p>
+            {#if dashboard.recent_incidents.length === 0}
+                <p class="m-0 border-y border-wg-border py-3 text-sm text-wg-text-muted">No recent incidents.</p>
+            {:else}
+                <ul class="m-0 mt-3 divide-y divide-wg-border border-y border-wg-border p-0">
+                    {#each dashboard.recent_incidents as incident}
+                        <li class="list-none">
+                            {#if incident.monitoring_id}<a class="block py-3 text-wg-text no-underline hover:bg-wg-surface-muted" href={`/incidents/${encodeURIComponent(incident.id)}`}><p class="m-0 font-semibold">{incident.monitoring_name ?? "Monitoring"}</p><p class="mt-1 text-sm text-wg-text-muted">{translate("Started", data.locale, data.messages)} {dateTime(incident.down_at)} · {translate(incident.resolved ? "Resolved incident" : "Open incident", data.locale, data.messages)}</p></a>
+                            {:else}<div class="py-3"><p class="m-0 font-semibold">{incident.monitoring_name ?? "Monitoring"}</p><p class="mt-1 text-sm text-wg-text-muted">{translate("Started", data.locale, data.messages)} {dateTime(incident.down_at)} · {translate(incident.resolved ? "Resolved incident" : "Open incident", data.locale, data.messages)}</p></div>{/if}
+                        </li>
+                    {/each}
+                </ul>
+            {/if}
+        </section>
+        </div>
+
     {/if}
     {/if}
 </PageContainer>

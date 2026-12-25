@@ -8,12 +8,12 @@
     import { Badge } from "#lib/components/ui/badge/index.ts";
     export type StatusTone = "healthy" | "degraded" | "danger" | "neutral" | "paused" | "maintenance";
 
-    interface Props { tone?: StatusTone; label: string; }
-    let { tone = "neutral", label }: Props = $props();
+    interface Props { tone?: StatusTone; label: string; class?: string; }
+    let { tone = "neutral", label, class: className = "" }: Props = $props();
     const variants = { healthy: "healthy", degraded: "degraded", danger: "danger", neutral: "neutral", paused: "paused", maintenance: "neutral" } as const;
 </script>
 
-<Badge variant={variants[tone]} class="wg-status-badge" data-tone={tone}>
+<Badge variant={variants[tone]} class={`wg-status-badge w-fit justify-self-start ${className}`} data-tone={tone}>
     {#if tone === "healthy"}<CircleCheckIcon class="size-3.5" aria-hidden="true" />
     {:else if tone === "degraded"}<TriangleAlertIcon class="size-3.5" aria-hidden="true" />
     {:else if tone === "danger"}<CircleXIcon class="size-3.5" aria-hidden="true" />
