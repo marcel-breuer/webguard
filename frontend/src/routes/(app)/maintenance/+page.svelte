@@ -55,8 +55,14 @@
         scheduleError = "";
         message = "";
         try {
+            const body = new FormData(event.currentTarget as HTMLFormElement);
+            // A datetime-local value has no offset. The recurring start stays as entered: it belongs to recurring_timezone.
+            for (const name of ["maintenance_from", "maintenance_until"]) {
+                const value = body.get(name);
+                if (typeof value === "string" && value !== "") body.set(name, new Date(value).toISOString());
+            }
             const response = await requestFirstPartyApi<{ kind: string; updated_count?: number }>("/api/maintenance", {
-                body: new FormData(event.currentTarget as HTMLFormElement),
+                body,
                 headers: { "Idempotency-Key": crypto.randomUUID() },
                 method: "POST",
             });
