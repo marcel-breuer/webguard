@@ -50,6 +50,8 @@ class FrontendTranslationApiTest extends TestCase
             ->assertJsonPath('data.messages.weekly', 'wöchentlich')
             ->assertJsonPath('data.messages.No policy', 'Keine Richtlinie')
             ->assertJsonPath('data.messages.:count verified subscribers', ':count bestätigte Abonnenten')
+            ->assertJsonFragment(['Team updated.' => 'Team aktualisiert.'])
+            ->assertJsonPath('data.messages.Permanently delete team', 'Team endgültig löschen')
             ->assertJsonPath('data.messages.Heartbeat', 'Heartbeat')
             ->assertJsonMissingPath('data.messages.dynamic');
     }
