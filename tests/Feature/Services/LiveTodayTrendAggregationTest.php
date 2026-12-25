@@ -36,6 +36,8 @@ class LiveTodayTrendAggregationTest extends TestCase
         parent::setUp();
         $this->originalTimezone = date_default_timezone_get();
         Package::factory()->create(['monitoring_limit' => 100]);
+        // Own engine: factories draw from the global one.
+        $this->random = new Randomizer(new Mt19937(1308));
     }
 
     protected function tearDown(): void
@@ -63,8 +65,6 @@ class LiveTodayTrendAggregationTest extends TestCase
     {
         config(['app.timezone' => $timezone]);
         date_default_timezone_set($timezone);
-        // Own engine: factories draw from the global one.
-        $this->random = new Randomizer(new Mt19937(1308));
         Date::setTestNow(Date::parse($day . ' 00:00:00'));
         $start = Date::today();
         $monitorings = $this->monitorings(8);
