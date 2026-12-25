@@ -50,17 +50,42 @@ final class LiveTodayAvailability
         // Wall clock time repeats or skips on offset change days, so rows cannot be split by it then.
         $key = $cut->gt($start) && $start->getOffset() === $now->getOffset() ? $this->key($monitorings, $start) : null;
 
+        $split = null;
+
         if ($key !== null) {
             $state = rescue(static fn () => Cache::get($key)) ?? $state;
-
-            if ($cut->toDateTimeString() > $state['until']) {
-                $state = $this->advance($state, $monitoringsById, $start, '<', $cut->toDateTimeString());
-                $state['until'] = $cut->toDateTimeString();
-                rescue(static fn () => Cache::put($key, $state, $start->copy()->addDay()));
-            }
+            $split = max($state['until'], $cut->toDateTimeString());
         }
 
-        $state = $this->advance($state, $monitoringsById, $start, '<=', $now->toDateTimeString());
+        /** @var iterable<object{monitoring_id:string,created_at:string,status:string|null,http_status_code:int|null,server_health_metrics:string|null,vital_values:string|null}> $rows */
+        $rows = DB::table((new MonitoringResponse())->getTable())
+            ->whereIn('monitoring_id', $monitoringsById->keys()->all())
+            ->where('created_at', '>=', $state['until'])
+            ->where('created_at', '<=', $now->toDateTimeString())
+            ->orderBy('monitoring_id')
+            ->orderBy('created_at')
+            ->orderBy('id')
+            ->select(['monitoring_id', 'status', 'http_status_code', 'server_health_metrics', 'vital_values', 'created_at'])
+            ->cursor();
+        // Responses that may still be joined by late commits are counted, but not checkpointed.
+        $recent = [];
+        $settled = (static function () use ($rows, $split, &$recent) {
+            foreach ($rows as $row) {
+                if ($split !== null && $row->created_at >= $split) {
+                    $recent[] = $row;
+                } else {
+                    yield $row;
+                }
+            }
+        })();
+        $state = $this->advance($state, $monitoringsById, $start, $settled);
+
+        if ($split !== null && $split > $state['until']) {
+            $state['until'] = $split;
+            rescue(static fn () => Cache::put($key, $state, $start->copy()->addDay()));
+        }
+
+        $state = $this->advance($state, $monitoringsById, $start, $recent);
 
         // The segment from each latest response until now.
         $open = $this->rawResponseAvailabilityAccumulator->accumulate(
@@ -81,27 +106,21 @@ final class LiveTodayAvailability
     }
 
     /**
-     * Adds the segments closed by the responses from the state's end up to the given bound.
+     * Adds the segments closed by responses that follow the state's latest ones.
      *
      * @param  State  $state
      * @param  \Illuminate\Support\Collection<string, Monitoring>  $monitoringsById
+     * @param  iterable<object{monitoring_id:string,created_at:string,status:string|null,http_status_code:int|null,server_health_metrics:string|null,vital_values:string|null}>  $rows
      * @return State
      */
-    private function advance(array $state, $monitoringsById, Carbon $start, string $operator, string $bound): array
+    private function advance(array $state, $monitoringsById, Carbon $start, iterable $rows): array
     {
-        $rows = DB::table((new MonitoringResponse())->getTable())
-            ->whereIn('monitoring_id', $monitoringsById->keys()->all())
-            ->where('created_at', '>=', $state['until'])
-            ->where('created_at', $operator, $bound)
-            ->orderBy('monitoring_id')
-            ->orderBy('created_at')
-            ->orderBy('id')
-            ->select(['monitoring_id', 'status', 'http_status_code', 'server_health_metrics', 'vital_values', 'created_at'])
-            ->cursor();
         $last = $state['last'];
         $tracked = (static function () use ($rows, &$last) {
             foreach ($rows as $row) {
-                $last[(string) $row->monitoring_id] = (array) $row;
+                /** @var Row $values */
+                $values = (array) $row;
+                $last[$row->monitoring_id] = $values;
 
                 yield $row;
             }
