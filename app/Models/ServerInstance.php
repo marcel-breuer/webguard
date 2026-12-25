@@ -16,6 +16,7 @@ use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Hash;
 
@@ -45,6 +46,8 @@ class ServerInstance extends Model
 
     use HasUlids;
 
+    private const int VERIFIED_KEY_TTL_SECONDS = 86400;
+
     protected $keyType = 'string';
 
     /**
@@ -55,9 +58,34 @@ class ServerInstance extends Model
         return $this->hasMany(Monitoring::class, 'preferred_location', 'code');
     }
 
+    /**
+     * Cheap check for a key that already passed verifyApiKey(). Each hit extends the entry, so a scanner that
+     * keeps calling never falls back to bcrypt or to the failed-attempt limit.
+     */
+    public function wasRecentlyVerified(string $apiKey): bool
+    {
+        $cacheKey = $this->verifiedKeyCacheKey();
+        // A cache outage must not lock scanners out; bcrypt still decides then.
+        $cached = rescue(static fn (): mixed => Cache::get($cacheKey));
+
+        if (! is_string($cached) || ! hash_equals($cached, $this->apiKeyProof($apiKey))) {
+            return false;
+        }
+
+        rescue(static fn (): bool => Cache::touch($cacheKey, self::VERIFIED_KEY_TTL_SECONDS));
+
+        return true;
+    }
+
     public function verifyApiKey(string $apiKey): bool
     {
-        return Hash::check($apiKey, $this->api_key_hash);
+        if (! Hash::check($apiKey, $this->api_key_hash)) {
+            return false;
+        }
+
+        rescue(fn (): bool => Cache::put($this->verifiedKeyCacheKey(), $this->apiKeyProof($apiKey), self::VERIFIED_KEY_TTL_SECONDS));
+
+        return true;
     }
 
     public function recordSeen(?CarbonInterface $timestamp = null): void
@@ -127,5 +155,19 @@ class ServerInstance extends Model
             'last_seen_at' => 'datetime',
             'last_health_alerted_at' => 'datetime',
         ];
+    }
+
+    private function verifiedKeyCacheKey(): string
+    {
+        return 'instance-auth:' . $this->getKey();
+    }
+
+    /**
+     * Keys may be user-chosen, so the stored hash stays bcrypt and the cached proof is an HMAC under the app key.
+     * The stored hash is part of the message: a rotated key stops matching at once.
+     */
+    private function apiKeyProof(string $apiKey): string
+    {
+        return hash_hmac('sha256', $this->api_key_hash . "\0" . $apiKey, (string) config('app.key'));
     }
 }
