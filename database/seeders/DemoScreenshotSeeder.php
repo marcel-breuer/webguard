@@ -313,8 +313,11 @@ class DemoScreenshotSeeder extends Seeder
         $locationCodes = array_keys(self::LOCATIONS);
 
         foreach ($this->monitoringIds as $monitoringKey => $monitoringId) {
-            for ($sample = 0; $sample < 365; $sample++) {
-                $checkedAt = $now->copy()->subHours(6 * (365 - $sample));
+            // Hourly checks fill the 24-hour timelines; older days keep one check every six hours.
+            $hoursAgo = [...range(6 * 365, 48, 6), ...range(47, 1)];
+
+            foreach ($hoursAgo as $hours) {
+                $checkedAt = $now->copy()->subHours($hours);
 
                 foreach ($locationCodes as $locationCode) {
                     $status = $this->sampleStatus($monitoringKey, $locationCode, $checkedAt, $now);
@@ -427,6 +430,10 @@ class DemoScreenshotSeeder extends Seeder
         $regionalIncidentAt = $now->copy()->subDays(27);
         if ($key === 'campaign-hub' && in_array($location, ['de-1', 'demo-nl-1', 'demo-uk-1'], true)
             && $checkedAt->between($regionalIncidentAt, $regionalIncidentAt->copy()->addMinute())) {
+            return MonitoringStatus::DOWN;
+        }
+
+        if ($key === 'identity-gateway' && $location === 'demo-us-1' && $checkedAt->equalTo($now->copy()->subHours(9))) {
             return MonitoringStatus::DOWN;
         }
 

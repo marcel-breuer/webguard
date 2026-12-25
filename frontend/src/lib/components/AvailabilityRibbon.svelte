@@ -1,5 +1,5 @@
 <script lang="ts">
-    type AvailabilityState = "up" | "down" | "degraded" | "no-data";
+    import type { AvailabilityState } from "#lib/availability.ts";
 
     let {
         points,
