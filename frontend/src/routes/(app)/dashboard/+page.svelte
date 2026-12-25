@@ -277,7 +277,7 @@
                                 </div>
                                 <div class="hidden min-w-0 sm:block"><StatusBadge tone={statusTone(service.status)} label={statusLabel(service.status)} /></div>
                                 <div class="grid grid-cols-2 gap-2 sm:contents">
-                                    <div class="text-right text-sm tabular-nums text-wg-text"><span class="mr-1 text-xs text-wg-text-muted sm:hidden">{translate("Response", data.locale, data.messages)}</span>{service.response_time_ms === null ? "—" : `${formatNumber(Math.round(service.response_time_ms))} ms`}</div>
+                                    <div class="text-sm tabular-nums text-wg-text sm:text-right"><span class="mr-1 text-xs text-wg-text-muted sm:hidden">{translate("Response", data.locale, data.messages)}</span>{service.response_time_ms === null ? "—" : `${formatNumber(Math.round(service.response_time_ms))} ms`}</div>
                                     <div class="whitespace-nowrap text-right text-sm tabular-nums text-wg-text-muted"><span class="mr-1 text-xs sm:hidden">{translate("Last check", data.locale, data.messages)}</span><span class="sm:hidden">{service.last_checked_at ? formatDateTime(service.last_checked_at, "—", { hour: "2-digit", minute: "2-digit" }) : "—"}</span><span class="hidden sm:inline">{dateTime(service.last_checked_at)}</span></div>
                                 </div>
                             </a>

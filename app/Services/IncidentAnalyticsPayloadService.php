@@ -344,6 +344,7 @@ final class IncidentAnalyticsPayloadService
 
             $points->push([
                 'label' => $bucketStart->locale(app()->getLocale())->isoFormat('D. MMM'),
+                'date' => $bucketStart->toIso8601String(),
                 'count' => $count,
             ]);
         }

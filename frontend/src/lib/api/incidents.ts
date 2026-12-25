@@ -39,7 +39,7 @@ export interface IncidentAnalyticsFilters {
 
 export interface AnalyticsOption { value: string; label: string; }
 export interface AnalyticsDistribution { key: string; label: string; count: number; }
-export interface IncidentTrendPoint { label: string; count: number; x: number; y: number; }
+export interface IncidentTrendPoint { label: string; date: string; count: number; x: number; y: number; }
 export interface OperationalSummary { total: number; healthy: number; down: number; attention: number; state: "healthy" | "degraded" | "attention" | "new"; }
 
 export interface IncidentAnalyticsItem {

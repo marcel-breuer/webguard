@@ -83,23 +83,8 @@
         return analytics.filters.direction === "asc" ? " ↑" : " ↓";
     }
 
-    function trendLabel(label: string): string {
-        const match = /^(\d{1,2})\.\s+(.+)$/.exec(label);
-        if (!match) return label;
-
-        const day = Number(match[1]);
-        const monthLabel = match[2].replace(/\.$/, "").toLocaleLowerCase();
-        const locale = page.data.locale;
-        const month = Array.from({ length: 12 }, (_, index) => {
-            const monthName = new Intl.DateTimeFormat(locale, { month: "short" })
-                .format(new Date(2026, index, 1))
-                .replace(/\.$/, "")
-                .toLocaleLowerCase();
-
-            return monthName === monthLabel ? index : -1;
-        }).find((index) => index >= 0);
-
-        return month === undefined ? label : new Intl.DateTimeFormat(locale, { day: "numeric", month: "short" }).format(new Date(2026, month, day));
+    function trendLabel(date: string | undefined): string {
+        return date ? formatDateTime(date, "", { day: "numeric", month: "short" }) : "";
     }
 </script>
 
@@ -133,7 +118,7 @@
             <div><dt class="text-xs text-wg-text-muted">{text("Open incidents")}</dt><dd class="m-0 font-mono text-xl tabular-nums">{formatNumber(analytics.metrics.open)}</dd></div>
             <div><dt class="text-xs text-wg-text-muted">{text("Average MTTR")}</dt><dd class="m-0 font-mono text-xl tabular-nums">{analytics.metrics.mttr_minutes === null ? "n/a" : `${formatNumber(analytics.metrics.mttr_minutes)} min`}</dd></div>
         </dl>
-        <p class="mb-3 text-sm text-wg-text-muted">{pagination.total === 0 ? text("No incidents match the selected filters.") : `${formatNumber(pagination.from ?? 0)}–${formatNumber(pagination.to ?? 0)} of ${formatNumber(pagination.total)} ${text("incidents")}`}</p>
+        <p class="mb-3 text-sm text-wg-text-muted">{pagination.total === 0 ? text("No incidents match the selected filters.") : text(":from–:to of :total incidents").replace(":from", formatNumber(pagination.from ?? 0)).replace(":to", formatNumber(pagination.to ?? 0)).replace(":total", formatNumber(pagination.total))}</p>
         {#if resolvedIncidents.length === 0}<EmptyState title={text("No resolved incidents match the selected filters.")} description={text("Try a broader period or remove one of the filters.")} />{:else}
             <div class="mb-3 flex flex-wrap gap-x-4 gap-y-2 border-y border-wg-border py-2 text-xs md:hidden" aria-label={text("Sort incidents")}>
                 <a class="text-wg-text-muted underline-offset-4 hover:underline" href={sortHref("status")}>{text("Status")}{sortLabel("status")}</a>
@@ -153,10 +138,10 @@
 
     <section class="mt-6" aria-label="Incident metrics and trends">
         <div class="mt-6 grid gap-6 xl:grid-cols-[1.7fr_1fr]"><Card title={text("Incidents over time")} description={text("Last :days days").replace(":days", formatNumber(analytics.filters.days))}>
-            {#if analytics.metrics.total === 0}<EmptyDescription class="text-sm text-wg-text-muted">{text("No incidents were recorded in the selected period.")}</EmptyDescription>{:else}<svg class="h-56 w-full overflow-visible text-wg-accent" viewBox="0 0 100 86" preserveAspectRatio="none" aria-hidden="true"><line class="stroke-wg-border" x1="0" y1="20" x2="100" y2="20" stroke-dasharray="1 2" /><line class="stroke-wg-border" x1="0" y1="49" x2="100" y2="49" stroke-dasharray="1 2" /><line class="stroke-wg-border" x1="0" y1="78" x2="100" y2="78" /><polyline class="fill-wg-accent/10 stroke-none" points={`0,78 ${trendPoints} 100,78`} /><polyline class="fill-none stroke-current" points={trendPoints} stroke-width="1.3" vector-effect="non-scaling-stroke" stroke-linecap="round" stroke-linejoin="round" />{#each analytics.trend.points as point}<circle class="fill-current" cx={point.x} cy={point.y} r="1.5" />{/each}</svg><p class="sr-only">Incident counts from {trendLabel(analytics.trend.points[0]?.label ?? "")} to {trendLabel(analytics.trend.points.at(-1)?.label ?? "")}; {analytics.metrics.total} incidents in total.</p><div class="mt-1 flex justify-between gap-1 text-[10px] text-wg-text-muted">{#each analytics.trend.points as point, index}<span class="min-w-0 flex-1 text-center"><span class={index % 2 === 0 ? "whitespace-nowrap" : "hidden whitespace-nowrap sm:inline"}>{trendLabel(point.label)}</span></span>{/each}</div><details class="group mt-3 rounded-lg border border-wg-border p-3"><summary class="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 font-semibold focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wg-focus"><span>{text("Show chart data")}</span><ChevronDownIcon class="size-4 transition-transform group-open:rotate-180" aria-hidden="true" /></summary><Table.Root class="mt-2"><Table.Header><Table.Row><Table.Head scope="col">{text("Date")}</Table.Head><Table.Head scope="col">{text("Incidents")}</Table.Head></Table.Row></Table.Header><Table.Body>{#each analytics.trend.points as point}<Table.Row><Table.Cell>{trendLabel(point.label)}</Table.Cell><Table.Cell>{formatNumber(point.y)}</Table.Cell></Table.Row>{/each}</Table.Body></Table.Root></details>{/if}
+            {#if analytics.metrics.total === 0}<EmptyDescription class="text-sm text-wg-text-muted">{text("No incidents were recorded in the selected period.")}</EmptyDescription>{:else}<div class="px-5"><svg class="h-56 w-full overflow-visible text-wg-accent" viewBox="0 0 100 86" preserveAspectRatio="none" aria-hidden="true"><line class="stroke-wg-border" x1="0" y1="20" x2="100" y2="20" stroke-dasharray="1 2" /><line class="stroke-wg-border" x1="0" y1="49" x2="100" y2="49" stroke-dasharray="1 2" /><line class="stroke-wg-border" x1="0" y1="78" x2="100" y2="78" /><polyline class="fill-wg-accent/10 stroke-none" points={`0,78 ${trendPoints} 100,78`} /><polyline class="fill-none stroke-current" points={trendPoints} stroke-width="1.3" vector-effect="non-scaling-stroke" stroke-linecap="round" stroke-linejoin="round" />{#each analytics.trend.points as point}<path class="fill-none stroke-current" d={`M${point.x} ${point.y}h0`} stroke-width="7" stroke-linecap="round" vector-effect="non-scaling-stroke" />{/each}</svg><p class="sr-only">Incident counts from {trendLabel(analytics.trend.points[0]?.date)} to {trendLabel(analytics.trend.points.at(-1)?.date)}; {analytics.metrics.total} incidents in total.</p><div class="relative mt-1 h-4 text-[10px] text-wg-text-muted" aria-hidden="true">{#each analytics.trend.points as point, index}<span class={`absolute -translate-x-1/2 whitespace-nowrap ${index % 3 === 0 ? "" : "hidden sm:inline"}`} style:left={`${point.x}%`}>{trendLabel(point.date)}</span>{/each}</div></div><details class="group mt-3 rounded-lg border border-wg-border p-3"><summary class="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 font-semibold focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wg-focus"><span>{text("Show chart data")}</span><ChevronDownIcon class="size-4 transition-transform group-open:rotate-180" aria-hidden="true" /></summary><Table.Root class="mt-2"><Table.Header><Table.Row><Table.Head scope="col">{text("Date")}</Table.Head><Table.Head scope="col">{text("Incidents")}</Table.Head></Table.Row></Table.Header><Table.Body>{#each analytics.trend.points as point}<Table.Row><Table.Cell>{trendLabel(point.date)}</Table.Cell><Table.Cell>{formatNumber(point.count)}</Table.Cell></Table.Row>{/each}</Table.Body></Table.Root></details>{/if}
             {#if analytics.repeat_services.length === 0}<p class="mb-0 mt-4 border-t border-wg-border pt-3 text-sm text-wg-text-muted">{text("No recurring services in this period.")}</p>{:else}<div class="mt-4 border-t border-wg-border pt-3"><h3 class="m-0 text-sm font-semibold">{text("Recurring services")}</h3><dl class="divide-y divide-wg-border">{#each analytics.repeat_services as service}<div class="flex items-center justify-between gap-3 py-2 text-sm"><dt class="truncate text-wg-text-muted">{service.service}</dt><dd class="font-mono tabular-nums">{formatNumber(service.count)}</dd></div>{/each}</dl></div>{/if}
         </Card><Card title={text("Incident breakdown")}>
-            <div class="grid gap-4 md:grid-cols-3 md:divide-x md:divide-wg-border">
+            <div class="grid gap-5 md:grid-cols-3 xl:grid-cols-1">
                 {@render DistributionColumn("By type", analytics.distributions.by_type)}
                 {@render DistributionColumn("By severity", analytics.distributions.by_severity)}
                 {@render DistributionColumn("By customer impact", analytics.distributions.by_impact)}
@@ -167,5 +152,5 @@
 </PageContainer>
 
 {#snippet DistributionColumn(title: string, items: AnalyticsDistribution[])}
-    <section class="min-w-0 md:px-3 first:md:pl-0 last:md:pr-0"><h3 class="mb-2 mt-0 text-sm font-semibold">{text(title)}</h3>{#if items.length === 0}<p class="m-0 text-sm text-wg-text-muted">{text("No incidents match the selected filters.")}</p>{:else}<dl class="divide-y divide-wg-border">{#each items as item}<div class="flex items-center justify-between gap-3 py-2 text-sm"><dt class="text-wg-text-muted">{text(item.label)}</dt><dd class="font-mono tabular-nums">{formatNumber(item.count)}</dd></div>{/each}</dl>{/if}</section>
+    <section class="min-w-0"><h3 class="mb-2 mt-0 text-sm font-semibold">{text(title)}</h3>{#if items.length === 0}<p class="m-0 text-sm text-wg-text-muted">{text("No incidents match the selected filters.")}</p>{:else}<dl class="divide-y divide-wg-border">{#each items as item}<div class="flex items-center justify-between gap-3 py-2 text-sm"><dt class="text-wg-text-muted">{text(item.label)}</dt><dd class="font-mono tabular-nums">{formatNumber(item.count)}</dd></div>{/each}</dl>{/if}</section>
 {/snippet}
