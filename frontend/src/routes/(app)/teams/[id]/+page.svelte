@@ -14,7 +14,9 @@
     import { translate } from "#lib/i18n/localize.ts";
     import Button from "#lib/components/Button.svelte";
     import Card from "#lib/components/Card.svelte";
-    import RowActions from "#lib/components/RowActions.svelte";
+    import StatusBadge from "#lib/components/StatusBadge.svelte";
+    import * as DropdownMenu from "#lib/components/ui/dropdown-menu/index.ts";
+    import { MoreHorizontal } from "@lucide/svelte";
     import Dialog from "#lib/components/Dialog.svelte";
     import Field from "#lib/components/Field.svelte";
     import Input from "#lib/components/Input.svelte";
@@ -311,11 +313,24 @@
     function reload(): void { window.location.reload(); }
 
     async function removeTeamEntry(endpoint: string, label: string): Promise<void> {
-        if (!(await requestConfirmation({ title: "Remove item?", description: "Remove :name? This cannot be undone.", confirmLabel: "Remove", replacements: { name: label } }))) return;
+        if (!(await requestConfirmation({ title: text("Remove item?"), description: text("Remove :name? This cannot be undone."), confirmLabel: text("Remove"), replacements: { name: label } }))) return;
         teamActionError = "";
 
         try {
             await requestFirstPartyApi(endpoint, { method: "DELETE" });
+            reload();
+        } catch (error) {
+            teamActionError = error instanceof FirstPartyApiError ? error.message : text("The request could not be completed. Please try again.");
+        }
+    }
+
+    async function updateMemberRole(member: TeamWorkspace["members"][number]): Promise<void> {
+        teamActionError = "";
+        try {
+            await requestFirstPartyApi(`/api/teams/${data.data.id}/members/${member.id}`, {
+                method: "PATCH",
+                body: JSON.stringify({ role: member.role === "admin" ? "member" : "admin" }),
+            });
             reload();
         } catch (error) {
             teamActionError = error instanceof FirstPartyApiError ? error.message : text("The request could not be completed. Please try again.");
@@ -329,7 +344,7 @@
  <PageHeader title={data.data.name} description={data.data.description ?? undefined} back={{ href: appRoutes.teams, label: text("Teams") }}>
      {#snippet details()}<p class="m-0 text-[13px] leading-5 text-wg-text-muted">{formatNumber(data.data.monitoring_count)} monitorings</p>{/snippet}
      {#snippet actions()}
-         {#if data.data.can_manage}<Button class="min-h-9" onclick={() => inviteOpen = true}>Invite member</Button><RowActions label="Team actions"><Button variant="quiet" type="button" onclick={() => editOpen = true}>Edit team</Button><Button variant="quiet" type="button" onclick={() => deleteOpen = true}>Delete team</Button></RowActions>{/if}
+         {#if data.data.can_manage}<Button class="min-h-9" onclick={() => inviteOpen = true}>{text("Invite member")}</Button>{/if}<DropdownMenu.Root><DropdownMenu.Trigger class="flex size-9 shrink-0 items-center justify-center rounded-lg border border-wg-border text-wg-text-muted hover:bg-wg-surface-muted focus-visible:ring-2 focus-visible:ring-wg-focus" aria-label={text("Team actions")} title={text("Team actions")}><MoreHorizontal class="size-4" aria-hidden="true" /></DropdownMenu.Trigger><DropdownMenu.Content variant="raised" class="w-48 p-1.5 text-wg-text" align="end" sideOffset={8} portalProps={{ to: "#localized-app" }}>{#if data.data.can_manage}<DropdownMenu.Item class="cursor-pointer px-3 py-2" onSelect={() => (editOpen = true)}>{text("Edit team")}</DropdownMenu.Item><DropdownMenu.Separator /><DropdownMenu.Item variant="destructive" class="cursor-pointer px-3 py-2" onSelect={() => (deleteOpen = true)}>{text("Delete team")}</DropdownMenu.Item><DropdownMenu.Separator />{/if}<DropdownMenu.Item variant="destructive" class="cursor-pointer px-3 py-2" onSelect={() => (leaveOpen = true)}>{text("Leave team")}</DropdownMenu.Item></DropdownMenu.Content></DropdownMenu.Root>
      {/snippet}
  </PageHeader>
  <section class="mb-8 grid gap-5" aria-labelledby="on-call-heading">
@@ -407,54 +422,54 @@
   {/if}
  </section>
  {#if teamActionError}<Alert.Root variant="destructive" class="mb-5" role="alert"><Alert.Description>{teamActionError}</Alert.Description></Alert.Root>{/if}
- <div class="grid gap-6 lg:grid-cols-[1fr_0.8fr]"><Card title="Members" description="Roles determine who can manage this team."><div class="divide-y divide-wg-border">{#each data.data.members as member (member.id)}<article class="flex flex-col gap-3 py-4 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between"><div><p class="font-semibold">{member.name}</p><p class="text-sm text-wg-text-muted">{member.email} · {member.role}</p></div>{#if data.data.can_manage}<div class="flex flex-wrap items-center gap-2"><MutationForm action={`/api/teams/${data.data.id}/members/${member.id}`} method="PATCH" submitLabel={member.role === "admin" ? "Make member" : "Make admin"} submitVariant="secondary" onSuccess={reload}><Input name="role" type="hidden" value={member.role === "admin" ? "member" : "admin"} /></MutationForm><Button class="min-h-9" type="button" variant="quiet" aria-label={`Remove ${member.name}`} onclick={() => removeTeamEntry(`/api/teams/${data.data.id}/members/${member.id}`, member.name)}>Remove</Button></div>{/if}</article>{/each}</div></Card>
- <div class="grid gap-6">{#if data.data.can_manage}<Card title="Pending invitations" description="Invitation links remain valid for seven days.">{#if data.data.invitations.length === 0}<EmptyDescription class="text-sm text-wg-text-muted">No pending invitations.</EmptyDescription>{:else}<div class="divide-y divide-wg-border">{#each data.data.invitations as invitation (invitation.id)}<div class="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"><span class="min-w-0 truncate text-sm">{invitation.email} · {invitation.role}</span><Button class="min-h-9" type="button" variant="quiet" aria-label={`Revoke invitation for ${invitation.email}`} onclick={() => removeTeamEntry(`/api/teams/${data.data.id}/invitations/${invitation.id}`, `the invitation for ${invitation.email}`)}>Revoke</Button></div>{/each}</div>{/if}</Card>{/if}<Card title="Leave team" description="You can leave unless you are the last administrator."><Button variant="danger" onclick={() => leaveOpen = true}>Leave team</Button></Card></div></div>
+ <div class="grid min-w-0 gap-6"><Card class="min-w-0" title={text("Members")} description={text("Roles determine who can manage this team.")}><div class="divide-y divide-wg-border">{#each data.data.members as member (member.id)}<article class="flex min-w-0 items-center justify-between gap-3 py-4 first:pt-0 last:pb-0"><div class="min-w-0"><p class="font-semibold">{member.name}</p><p class="truncate text-sm text-wg-text-muted">{member.email}</p></div><div class="flex shrink-0 items-center gap-2"><StatusBadge tone="neutral" label={text(member.role === "admin" ? "Admin" : "Member")} />{#if data.data.can_manage}<DropdownMenu.Root><DropdownMenu.Trigger class="flex size-9 items-center justify-center rounded-lg border border-wg-border text-wg-text-muted hover:bg-wg-surface-muted focus-visible:ring-2 focus-visible:ring-wg-focus" aria-label={text("Actions for :name").replace(":name", member.name)} title={text("Actions for :name").replace(":name", member.name)}><MoreHorizontal class="size-4" aria-hidden="true" /></DropdownMenu.Trigger><DropdownMenu.Content variant="raised" class="w-48 p-1.5 text-wg-text" align="end" sideOffset={8} portalProps={{ to: "#localized-app" }}><DropdownMenu.Item class="cursor-pointer px-3 py-2" onSelect={() => void updateMemberRole(member)}>{text(member.role === "admin" ? "Make member" : "Make admin")}</DropdownMenu.Item><DropdownMenu.Separator /><DropdownMenu.Item variant="destructive" class="cursor-pointer px-3 py-2" onSelect={() => void removeTeamEntry(`/api/teams/${data.data.id}/members/${member.id}`, member.name)}>{text("Remove")}</DropdownMenu.Item></DropdownMenu.Content></DropdownMenu.Root>{/if}</div></article>{/each}</div></Card>
+ {#if data.data.can_manage}<Card class="min-w-0" title={text("Pending invitations")} description={text("Invitation links remain valid for seven days.")}>{#if data.data.invitations.length === 0}<EmptyDescription class="text-sm text-wg-text-muted">{text("No pending invitations.")}</EmptyDescription>{:else}<div class="divide-y divide-wg-border">{#each data.data.invitations as invitation (invitation.id)}<div class="flex min-w-0 items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"><span class="min-w-0 truncate text-sm">{invitation.email} · {text(invitation.role === "admin" ? "Admin" : "Member")}</span><Button class="min-h-9" type="button" variant="quiet" aria-label={text("Revoke invitation for :email").replace(":email", invitation.email)} onclick={() => removeTeamEntry(`/api/teams/${data.data.id}/invitations/${invitation.id}`, text("the invitation for :email").replace(":email", invitation.email))}>{text("Revoke")}</Button></div>{/each}</div>{/if}</Card>{/if}</div>
 </PageContainer>
-<Dialog bind:open={scheduleEditorOpen} title={editingScheduleId ? "Edit on-call schedule" : "Create on-call schedule"} description="Set the rotation, handoff and team members for this schedule." size="wide">
+<Dialog bind:open={scheduleEditorOpen} title={text(editingScheduleId ? "Edit on-call schedule" : "Create on-call schedule")} description={text("Set the rotation, handoff and team members for this schedule.")} size="wide">
  <form class="grid gap-5" onsubmit={saveSchedule} aria-busy={savingSchedule}>
-  <div class="grid gap-4 sm:grid-cols-2"><Field label="Schedule name" required><Input bind:value={scheduleName} required maxlength={120} /></Field><Field label="Timezone" hint="Use an IANA timezone such as Europe/Berlin." required><Input bind:value={scheduleTimezone} required placeholder="Europe/Berlin" /></Field></div>
+  <div class="grid gap-4 sm:grid-cols-2"><Field label={text("Schedule name")} required><Input bind:value={scheduleName} required maxlength={120} /></Field><Field label={text("Timezone")} hint={text("Use an IANA timezone such as Europe/Berlin.")} required><Input bind:value={scheduleTimezone} required placeholder="Europe/Berlin" /></Field></div>
   {#each scheduleLayers as layer, index (index)}
     <fieldset class="grid gap-4 rounded-xl border border-wg-border p-4">
     <legend class="text-sm font-bold">{text("Layer :number").replace(":number", String(index + 1))}</legend>
-    <div class="flex items-center justify-end gap-3">{#if scheduleLayers.length > 1}<Button variant="quiet" type="button" onclick={() => scheduleLayers = scheduleLayers.filter((_, layerIndex) => layerIndex !== index)}>Remove layer</Button>{/if}</div>
-    <div class="grid gap-4 sm:grid-cols-2"><Field label="Layer name" required><Input value={layer.name} oninput={(event) => updateLayer(index, { name: event.currentTarget.value })} required maxlength={120} /></Field><Field label="Rotation" required><Select value={layer.rotation_type} onchange={(event) => updateLayer(index, { rotation_type: event.currentTarget.value as ScheduleLayerInput["rotation_type"] })}><option value="daily">Daily</option><option value="weekly">Weekly</option><option value="custom">Custom days</option></Select></Field></div>
-    {#if layer.rotation_type === "custom"}<Field label="Rotation length in days" required><Input type="number" min={1} max={365} value={layer.rotation_days ?? 7} oninput={(event) => updateLayer(index, { rotation_days: Number(event.currentTarget.value) })} required /></Field>{/if}
-    <div class="grid gap-4 sm:grid-cols-2"><Field label="Handoff time" required><Input type="time" value={layer.handoff_time} oninput={(event) => updateLayer(index, { handoff_time: event.currentTarget.value })} required /></Field><Field label="Rotation starts" required><Input type="date" value={layer.start_date} oninput={(event) => updateLayer(index, { start_date: event.currentTarget.value })} required /></Field></div>
-    <Field label="Active weekdays" hint="Leave empty to cover every day."><Select options={daysOfWeek} multiple bind:value={layer.weekdays} placeholder="Every day" /></Field>
-    <div class="grid gap-4 sm:grid-cols-2"><Field label="Daily window starts"><Input type="time" value={layer.starts_at} oninput={(event) => updateLayer(index, { starts_at: event.currentTarget.value })} /></Field><Field label="Daily window ends"><Input type="time" value={layer.ends_at} oninput={(event) => updateLayer(index, { ends_at: event.currentTarget.value })} /></Field></div>
-    <Field label="Participants" hint="Participants rotate in the selected order." required><Select options={data.data.members.map((member) => ({ value: member.user_id, label: member.name }))} multiple searchable bind:value={layer.participants} placeholder="Select team members" searchPlaceholder="Search team members" noOptionsLabel="No team members available." noResultsLabel="No matching members found." /></Field>
+    <div class="flex items-center justify-end gap-3">{#if scheduleLayers.length > 1}<Button variant="quiet" type="button" onclick={() => scheduleLayers = scheduleLayers.filter((_, layerIndex) => layerIndex !== index)}>{text("Remove layer")}</Button>{/if}</div>
+    <div class="grid gap-4 sm:grid-cols-2"><Field label={text("Layer name")} required><Input value={layer.name} oninput={(event) => updateLayer(index, { name: event.currentTarget.value })} required maxlength={120} /></Field><Field label={text("Rotation")} required><Select value={layer.rotation_type} onchange={(event) => updateLayer(index, { rotation_type: event.currentTarget.value as ScheduleLayerInput["rotation_type"] })}><option value="daily">{text("Daily")}</option><option value="weekly">{text("Weekly")}</option><option value="custom">{text("Custom days")}</option></Select></Field></div>
+    {#if layer.rotation_type === "custom"}<Field label={text("Rotation length in days")} required><Input type="number" min={1} max={365} value={layer.rotation_days ?? 7} oninput={(event) => updateLayer(index, { rotation_days: Number(event.currentTarget.value) })} required /></Field>{/if}
+    <div class="grid gap-4 sm:grid-cols-2"><Field label={text("Handoff time")} required><Input type="time" value={layer.handoff_time} oninput={(event) => updateLayer(index, { handoff_time: event.currentTarget.value })} required /></Field><Field label={text("Rotation starts")} required><Input type="date" value={layer.start_date} oninput={(event) => updateLayer(index, { start_date: event.currentTarget.value })} required /></Field></div>
+    <Field label={text("Active weekdays")} hint={text("Leave empty to cover every day.")}><Select options={daysOfWeek} multiple bind:value={layer.weekdays} placeholder={text("Every day")} /></Field>
+    <div class="grid gap-4 sm:grid-cols-2"><Field label={text("Daily window starts")}><Input type="time" value={layer.starts_at} oninput={(event) => updateLayer(index, { starts_at: event.currentTarget.value })} /></Field><Field label={text("Daily window ends")}><Input type="time" value={layer.ends_at} oninput={(event) => updateLayer(index, { ends_at: event.currentTarget.value })} /></Field></div>
+    <Field label={text("Participants")} hint={text("Participants rotate in the selected order.")} required><Select options={data.data.members.map((member) => ({ value: member.user_id, label: member.name }))} multiple searchable bind:value={layer.participants} placeholder={text("Select team members")} searchPlaceholder={text("Search team members")} noOptionsLabel={text("No team members available.")} noResultsLabel={text("No matching members found.")} /></Field>
    </fieldset>
   {/each}
-  <Button variant="secondary" type="button" onclick={() => scheduleLayers = [...scheduleLayers, { ...emptyLayer(), name: `Layer ${scheduleLayers.length + 1}` }]}>Add layer</Button>
+  <Button variant="secondary" type="button" onclick={() => scheduleLayers = [...scheduleLayers, { ...emptyLayer(), name: `Layer ${scheduleLayers.length + 1}` }]}>{text("Add layer")}</Button>
   {#if scheduleError}<p class="text-sm text-wg-danger" role="alert">{scheduleError}</p>{/if}
-  <div class="flex justify-end gap-3"><Button variant="secondary" type="button" onclick={() => scheduleEditorOpen = false}>Cancel</Button><Button type="submit" loading={savingSchedule}>{editingScheduleId ? "Save schedule" : "Create schedule"}</Button></div>
+  <div class="flex justify-end gap-3"><Button variant="secondary" type="button" onclick={() => scheduleEditorOpen = false}>{text("Cancel")}</Button><Button type="submit" loading={savingSchedule}>{text(editingScheduleId ? "Save schedule" : "Create schedule")}</Button></div>
  </form>
 </Dialog>
-<Dialog bind:open={overrideOpen} title="Temporary takeover" description="Assign the selected team member to cover this time window.">
+<Dialog bind:open={overrideOpen} title={text("Temporary takeover")} description={text("Assign the selected team member to cover this time window.")}>
  <form class="grid gap-4" onsubmit={saveOverride} aria-busy={savingOverride}>
-  <Field label="Team member" required><Select options={data.data.members.map((member) => ({ value: member.user_id, label: member.name }))} bind:value={overrideUserId} placeholder="Select a team member" required /></Field>
-  <Field label="Starts at" required><Input type="datetime-local" bind:value={overrideStartsAt} required /></Field>
-  <Field label="Ends at" required><Input type="datetime-local" bind:value={overrideEndsAt} required /></Field>
+  <Field label={text("Team member")} required><Select options={data.data.members.map((member) => ({ value: member.user_id, label: member.name }))} bind:value={overrideUserId} placeholder={text("Select a team member")} required /></Field>
+  <Field label={text("Starts at")} required><Input type="datetime-local" bind:value={overrideStartsAt} required /></Field>
+  <Field label={text("Ends at")} required><Input type="datetime-local" bind:value={overrideEndsAt} required /></Field>
   {#if overrideError}<p class="text-sm text-wg-danger" role="alert">{overrideError}</p>{/if}
-  <div class="flex justify-end gap-3"><Button variant="secondary" type="button" onclick={() => overrideOpen = false}>Cancel</Button><Button type="submit" loading={savingOverride}>Assign temporary coverage</Button></div>
+  <div class="flex justify-end gap-3"><Button variant="secondary" type="button" onclick={() => overrideOpen = false}>{text("Cancel")}</Button><Button type="submit" loading={savingOverride}>{text("Assign temporary coverage")}</Button></div>
  </form>
 </Dialog>
-<Dialog bind:open={policyEditorOpen} title={editingPolicyId ? "Edit escalation policy" : "Create escalation policy"} description="Set the ordered targets, delays and repeat count." size="wide">
+<Dialog bind:open={policyEditorOpen} title={text(editingPolicyId ? "Edit escalation policy" : "Create escalation policy")} description={text("Set the ordered targets, delays and repeat count.")} size="wide">
  <form class="grid gap-5" onsubmit={savePolicy} aria-busy={savingPolicy}>
-  <div class="grid gap-4 sm:grid-cols-2"><Field label="Policy name" required><Input bind:value={policyName} required maxlength={120} /></Field><Field label="Repeat count" hint="The steps run once, then repeat this many times." required><Input type="number" min={0} max={100} bind:value={policyRepeatCount} required /></Field></div>
+  <div class="grid gap-4 sm:grid-cols-2"><Field label={text("Policy name")} required><Input bind:value={policyName} required maxlength={120} /></Field><Field label={text("Repeat count")} hint={text("The steps run once, then repeat this many times.")} required><Input type="number" min={0} max={100} bind:value={policyRepeatCount} required /></Field></div>
   {#each policySteps as step, index (`policy-step-${index}`)}
    <fieldset class="grid gap-4 rounded-xl border border-wg-border p-4">
     <legend class="text-sm font-bold">{text("Step :number").replace(":number", String(index + 1))}</legend>
-    <div class="flex items-center justify-end gap-3">{#if policySteps.length > 1}<Button variant="quiet" type="button" onclick={() => policySteps = policySteps.filter((_, stepIndex) => stepIndex !== index)}>Remove step</Button>{/if}</div>
-    <div class="grid gap-4 sm:grid-cols-2"><Field label="Delay in minutes" required><Input type="number" min={0} max={10080} value={step.delay_minutes} oninput={(event) => updatePolicyStep(index, { delay_minutes: Number(event.currentTarget.value) })} required /></Field><Field label="Target type" required><Select value={step.target_type} onchange={(event) => updatePolicyStep(index, { target_type: event.currentTarget.value as EscalationStepInput["target_type"] })}><option value="on_call">On-call schedule</option><option value="user">Team member</option><option value="team_admins">Team administrators</option><option value="team_channel">Team channel</option></Select></Field></div>
-    {#if step.target_type === "user"}<Field label="Team member" required><Select options={data.data.members.map((member) => ({ value: member.user_id, label: member.name }))} bind:value={step.target_user_id} placeholder="Select a team member" required /></Field>
-    {:else if step.target_type === "on_call"}<Field label="On-call schedule" required><Select options={schedules.map((schedule) => ({ value: schedule.id, label: schedule.name }))} bind:value={step.target_schedule_id} placeholder="Select a schedule" required /></Field>
-    {:else if step.target_type === "team_channel"}<Field label="Notification channel" required><Select options={channelOptions} bind:value={step.channel} required /></Field>{/if}
+    <div class="flex items-center justify-end gap-3">{#if policySteps.length > 1}<Button variant="quiet" type="button" onclick={() => policySteps = policySteps.filter((_, stepIndex) => stepIndex !== index)}>{text("Remove step")}</Button>{/if}</div>
+    <div class="grid gap-4 sm:grid-cols-2"><Field label={text("Delay in minutes")} required><Input type="number" min={0} max={10080} value={step.delay_minutes} oninput={(event) => updatePolicyStep(index, { delay_minutes: Number(event.currentTarget.value) })} required /></Field><Field label={text("Target type")} required><Select value={step.target_type} onchange={(event) => updatePolicyStep(index, { target_type: event.currentTarget.value as EscalationStepInput["target_type"] })}><option value="on_call">{text("On-call schedule")}</option><option value="user">{text("Team member")}</option><option value="team_admins">{text("Team administrators")}</option><option value="team_channel">{text("Team channel")}</option></Select></Field></div>
+    {#if step.target_type === "user"}<Field label={text("Team member")} required><Select options={data.data.members.map((member) => ({ value: member.user_id, label: member.name }))} bind:value={step.target_user_id} placeholder={text("Select a team member")} required /></Field>
+    {:else if step.target_type === "on_call"}<Field label={text("On-call schedule")} required><Select options={schedules.map((schedule) => ({ value: schedule.id, label: schedule.name }))} bind:value={step.target_schedule_id} placeholder={text("Select a schedule")} required /></Field>
+    {:else if step.target_type === "team_channel"}<Field label={text("Notification channel")} required><Select options={channelOptions} bind:value={step.channel} required /></Field>{/if}
    </fieldset>
   {/each}
-  <Button variant="secondary" type="button" onclick={() => policySteps = [...policySteps, emptyEscalationStep()]}>Add step</Button>
+  <Button variant="secondary" type="button" onclick={() => policySteps = [...policySteps, emptyEscalationStep()]}>{text("Add step")}</Button>
   {#if policyError}<p class="text-sm text-wg-danger" role="alert">{policyError}</p>{/if}
-  <div class="flex justify-end gap-3"><Button variant="secondary" type="button" onclick={() => policyEditorOpen = false}>Cancel</Button><Button type="submit" loading={savingPolicy}>{editingPolicyId ? "Save policy" : "Create policy"}</Button></div>
+  <div class="flex justify-end gap-3"><Button variant="secondary" type="button" onclick={() => policyEditorOpen = false}>{text("Cancel")}</Button><Button type="submit" loading={savingPolicy}>{text(editingPolicyId ? "Save policy" : "Create policy")}</Button></div>
  </form>
 </Dialog>
 <Dialog bind:open={editOpen} title="Edit team" description="Update the information shown to all team members."><MutationForm action={`/api/teams/${data.data.id}`} method="PATCH" submitLabel="Save team" successMessage="Team updated." onSuccess={reload}><Field label="Name" required><Input name="name" value={data.data.name} /></Field><Field label="Description"><Textarea class="min-h-28" name="description" value={data.data.description ?? ""} /></Field></MutationForm></Dialog>

@@ -1,11 +1,13 @@
 <script lang="ts">
     import PageContainer from "#lib/components/PageContainer.svelte";
     import PageHeader from "#lib/components/PageHeader.svelte";
-    import { Button as ActionLink } from "#lib/components/ui/button/index.ts";
+    import { page } from "$app/state";
+    import { translate } from "#lib/i18n/localize.ts";
     import { formatNumber } from "#lib/i18n/format.ts";
     import EmptyState from "#lib/components/EmptyState.svelte";
     import StatusBadge from "#lib/components/StatusBadge.svelte";
     import Button from "#lib/components/Button.svelte";
+    import { ChevronRight } from "@lucide/svelte";
     import Dialog from "#lib/components/Dialog.svelte";
     import Field from "#lib/components/Field.svelte";
     import Input from "#lib/components/Input.svelte";
@@ -18,33 +20,34 @@
     const teams = $derived(data.data.teams);
     let createOpen = $state(false);
 
+    function text(value: string): string { return translate(value, page.data.locale, page.data.messages); }
+
     function refreshTeams(): void { window.location.reload(); }
 </script>
 
-<svelte:head><title>Teams | WebGuard</title></svelte:head>
+<svelte:head><title>{text("Teams")} | WebGuard</title></svelte:head>
 <PageContainer width="wide">
-    <PageHeader title="Teams" description="Manage the monitorings and members you collaborate with.">
-        {#snippet actions()}<Button class="min-h-9 w-full sm:w-auto" onclick={() => (createOpen = true)}>Create team</Button>{/snippet}
+    <PageHeader title={text("Teams")} description={text("Manage the monitorings and members you collaborate with.")}>
+        {#snippet actions()}<Button class="min-h-9 w-full sm:w-auto" onclick={() => (createOpen = true)}>{text("Create team")}</Button>{/snippet}
     </PageHeader>
     {#if teams.length === 0}
-        <EmptyState title="No teams yet" description="Create a team to share monitoring ownership and collaborate with colleagues." />
+        <EmptyState title={text("No teams yet")} description={text("Create a team to share monitoring ownership and collaborate with colleagues.")} />
     {:else}
         <section class="overflow-visible rounded-xl border border-wg-border" aria-label="Teams">
+            <div class="hidden grid-cols-[minmax(0,1.8fr)_7rem_8rem_8rem_2.25rem] gap-4 border-b border-wg-border px-4 py-3 text-xs text-wg-text-muted sm:grid"><span>{text("Team")}</span><span>{text("Role")}</span><span class="text-right">{text("Members")}</span><span class="text-right">{text("Monitorings")}</span><span></span></div>
             {#each teams as team (team.id)}
-                <article class="grid gap-3 border-b border-wg-border px-4 py-4 last:border-b-0 sm:grid-cols-[minmax(0,1.8fr)_7rem_8rem_7rem_auto] sm:items-center sm:gap-4">
+                <article class="grid grid-cols-[minmax(0,1fr)_2.25rem] gap-x-3 gap-y-2 border-b border-wg-border px-4 py-3 last:border-b-0 sm:grid-cols-[minmax(0,1.8fr)_7rem_8rem_8rem_2.25rem] sm:items-center sm:gap-4 sm:py-4">
                     <div class="min-w-0"><a class="font-semibold text-wg-text underline-offset-4 hover:underline" href={`/teams/${team.id}`}>{team.name}</a><p class="mt-1 truncate text-sm text-wg-text-muted">{team.description ?? "No description provided."}</p></div>
-                    <div class="flex items-center justify-between gap-2 sm:justify-start"><span class="text-sm text-wg-text-muted sm:hidden">Role</span><StatusBadge tone="neutral" label={team.role === "admin" ? "Admin" : "Member"} /></div>
-                    <p class="m-0 flex justify-between text-sm tabular-nums sm:justify-end"><span class="sm:hidden text-wg-text-muted">Members</span>{formatNumber(team.member_count)}</p>
-                    <p class="m-0 flex justify-between text-sm tabular-nums sm:justify-end"><span class="sm:hidden text-wg-text-muted">Monitorings</span>{formatNumber(team.monitoring_count)}</p>
-                    <ActionLink variant="link" class="min-h-9 justify-self-start border-0 p-0 font-semibold sm:justify-self-end" href={`/teams/${team.id}`}>Open workspace</ActionLink>
+                    <a class="col-start-2 row-start-1 flex size-9 items-center justify-center rounded-lg text-wg-text-muted hover:bg-wg-surface-muted focus-visible:ring-2 focus-visible:ring-wg-focus sm:col-start-5" href={`/teams/${team.id}`} aria-label={text("Open :team").replace(":team", team.name)}><ChevronRight class="size-4" aria-hidden="true" /></a>
+                    <div class="col-span-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-wg-text-muted sm:col-span-3 sm:col-start-2"><StatusBadge tone="neutral" label={text(team.role === "admin" ? "Admin" : "Member")} /><span>{text(":count members").replace(":count", formatNumber(team.member_count))}</span><span>{text(":count monitorings").replace(":count", formatNumber(team.monitoring_count))}</span></div>
                 </article>
             {/each}
         </section>
     {/if}
 </PageContainer>
-<Dialog bind:open={createOpen} title="Create team" description="You will become this team's first administrator.">
-    <MutationForm action="/api/teams" submitLabel="Create team" successMessage="Team created. Refreshing…" onSuccess={refreshTeams}>
-        <Field label="Name" required><Input name="name" autocomplete="organization" /></Field>
-        <Field label="Description"><Textarea name="description" rows={3} /></Field>
+<Dialog bind:open={createOpen} title={text("Create team")} description={text("You will become this team's first administrator.")}>
+    <MutationForm action="/api/teams" submitLabel={text("Create team")} successMessage={text("Team created. Refreshing…")} onSuccess={refreshTeams}>
+        <Field label={text("Name")} required><Input name="name" autocomplete="organization" /></Field>
+        <Field label={text("Description")}><Textarea name="description" rows={3} /></Field>
     </MutationForm>
 </Dialog>

@@ -46,6 +46,10 @@ class FrontendTranslationApiTest extends TestCase
             ->assertJsonPath('data.messages.Issue detected', 'Problem erkannt')
             ->assertJsonPath('data.messages.Service recovered', 'Dienst wiederhergestellt')
             ->assertJsonPath('data.messages.Checked every :value minutes', 'Alle :value Minuten geprüft')
+            ->assertJsonPath('data.messages.Upcoming', 'Bevorstehend')
+            ->assertJsonPath('data.messages.weekly', 'wöchentlich')
+            ->assertJsonPath('data.messages.No policy', 'Keine Richtlinie')
+            ->assertJsonPath('data.messages.:count verified subscribers', ':count bestätigte Abonnenten')
             ->assertJsonPath('data.messages.Heartbeat', 'Heartbeat')
             ->assertJsonMissingPath('data.messages.dynamic');
     }
