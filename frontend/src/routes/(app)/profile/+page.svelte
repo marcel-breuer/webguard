@@ -61,7 +61,7 @@
 <PageContainer width="wide">
     <PageHeader title="Profile settings" description="Manage your account details, credentials, and security settings." />
 
-    <nav class="sticky top-0 z-20 -mx-4 mb-4 flex gap-2 overflow-x-auto border-b border-wg-border bg-wg-surface px-4 pb-3 sm:top-16 sm:mx-0 sm:rounded-md sm:px-2" aria-label={t("Profile sections")}>
+    <nav class="sticky top-0 z-20 -mx-4 mb-4 flex gap-2 overflow-x-auto border-b border-wg-border bg-wg-surface px-4 py-2 sm:mx-0 sm:rounded-md sm:px-2" aria-label={t("Profile sections")}>
         {#each [["profile-account", "Account information"], ["profile-language", "Language and regional formats"], ["profile-password", "Password"], ["profile-api-keys", "API keys"], ["profile-apps", "Connected apps"], ["profile-alerts", "Notification settings"], ["profile-delete", "Delete account"]] as [id, label]}
             <a class="shrink-0 rounded-md px-2.5 py-1.5 text-sm text-wg-text-muted no-underline hover:bg-wg-surface-selected hover:text-wg-text focus-visible:outline-2 focus-visible:outline-wg-focus" href={`#${id}`}>{t(label)}</a>
         {/each}
@@ -86,7 +86,6 @@
                         <option value="de">Deutsch</option>
                     </Select>
                 </Field>
-                </div>
                 <Field label="Number, date and time format" hint="Choose how numbers, currencies, dates and times are displayed. This can differ from the interface language.">
                     <Select name="format_locale" bind:value={preferredFormatLocale}>
                         <option value="">Use language default</option>
@@ -95,6 +94,7 @@
                         <option value="en-US">English (United States) · 1,234.56</option>
                     </Select>
                 </Field>
+                </div>
             </MutationForm>
         </SettingsSection>
 
@@ -114,7 +114,7 @@
         </SettingsSection>
 
         <SettingsSection id="profile-apps" title="Connected apps" description="Applications you authorized to use WebGuard through MCP.">
-            {#if connectedApps.length === 0}<Empty.Root class="items-start border-0 p-0 text-left"><Empty.Description>No applications are connected.</Empty.Description></Empty.Root>{:else}<Surface variant="inset" class="divide-y divide-wg-border overflow-visible rounded-xl border-wg-border bg-transparent shadow-none">{#each connectedApps as app (app.id)}<article class="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between"><div><p class="m-0 font-bold">{app.client_name ?? "Unknown application"}</p><p class="mt-1 text-sm text-wg-text-muted">{app.scopes.join(", ")} · {dateTime(app.last_used_at)}</p></div><Button variant="danger" onclick={() => (disconnectTarget = app)}>Disconnect</Button></article>{/each}</Surface>{/if}
+            {#if connectedApps.length === 0}<Empty.Root class="items-start border-0 p-0 text-left"><Empty.Description>{t("No applications are connected.")}</Empty.Description></Empty.Root>{:else}<Surface variant="inset" class="divide-y divide-wg-border overflow-visible rounded-xl border-wg-border bg-transparent shadow-none">{#each connectedApps as app (app.id)}<article class="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between"><div><p class="m-0 font-bold">{app.client_name ?? "Unknown application"}</p><p class="mt-1 text-sm text-wg-text-muted">{app.scopes.join(", ")} · {dateTime(app.last_used_at)}</p></div><Button variant="danger" onclick={() => (disconnectTarget = app)}>Disconnect</Button></article>{/each}</Surface>{/if}
         </SettingsSection>
 
         <SettingsSection id="profile-alerts" title="Notification settings" description="Configure alert channels, monitoring digests, and unread-message reminders.">

@@ -51,8 +51,7 @@
     <h1 class="sr-only">{t("Authorize application")}</h1>
     <div class="mx-auto w-full max-w-[34rem]">
     {#if data.request}
-        <Card title={t("Allow :application to access WebGuard?").replace(":application", data.request.client.name)} description={t("This application wants to connect to your account through MCP. You can revoke access at any time in your profile.")}>
-            <p class="-mt-2 mb-4 text-sm text-wg-text-muted">{data.request.client.name}</p>
+        <Card title={t("Allow :application to access WebGuard?").replace(":application", () => data.request?.client.name ?? "")} description={t("This application wants to connect to your account through MCP. You can revoke access at any time in your profile.")}>
             <fieldset class="m-0 grid gap-3 border-0 p-0">
                 <legend class="mb-3 text-sm font-bold text-wg-text">{t("Permissions")}</legend>
                 {#each data.request.scopes as item (item.scope)}

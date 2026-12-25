@@ -6,6 +6,7 @@
     import { Alert } from "#lib/components/ui/alert/index.ts";
     import { FirstPartyApiError, requestFirstPartyApi } from "#lib/api/client.ts";
     import { formatDateTime, formatLocale, formatNumber } from "#lib/i18n/format.ts";
+    import { goto } from "$app/navigation";
     import { page } from "$app/state";
     import { translate } from "#lib/i18n/localize.ts";
     import Button from "#lib/components/Button.svelte";
@@ -221,7 +222,7 @@
                         <h2 class="m-0 border-b border-wg-border px-4 py-2.5 text-xs font-semibold text-wg-text-muted">{group.label}</h2>
                         {#each group.entries as entry (entry.id)}
                             <article class={`grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 border-b border-wg-border px-3 py-3 last:border-b-0 sm:px-4 ${entry.read ? "" : "bg-wg-surface-muted"}`}>
-                                <span class={`mt-0.5 size-1.5 shrink-0 rounded-full ${entry.read ? "bg-transparent" : "bg-wg-text"}`} aria-label={entry.read ? translate("Read", page.data.locale, page.data.messages) : translate("Unread", page.data.locale, page.data.messages)}></span>
+                                <span class={`mt-0.5 size-1.5 shrink-0 rounded-full ${entry.read ? "bg-transparent" : "bg-wg-text"}`} role="img" aria-label={entry.read ? translate("Read", page.data.locale, page.data.messages) : translate("Unread", page.data.locale, page.data.messages)}></span>
                                 <div class="col-start-2 row-start-1 min-w-0">
                                     <div class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
                                         <StatusBadge tone={tone(entry)} label={eventLabel(entry)} />
@@ -237,7 +238,7 @@
                                     <DropdownMenu.Trigger class="col-start-3 row-start-1 flex size-9 items-center justify-center rounded-md text-wg-text-muted hover:bg-wg-surface-selected hover:text-wg-text focus-visible:outline-2 focus-visible:outline-wg-focus" aria-label={translate("Notification actions", page.data.locale, page.data.messages)}><MoreHorizontalIcon class="size-4" aria-hidden="true" /></DropdownMenu.Trigger>
                                     <DropdownMenu.Content align="end" portalProps={{ to: "#localized-app" }} aria-label={translate("Notification actions", page.data.locale, page.data.messages)}>
                                         {#if !entry.read}<DropdownMenu.Item disabled={markingRead === entry.id} onSelect={() => markRead(entry)}>{translate("Mark as read", page.data.locale, page.data.messages)}</DropdownMenu.Item>{/if}
-                                        <DropdownMenu.Item onSelect={() => window.location.assign(`/monitorings/${entry.monitoring.id}`)}>{translate("Open monitoring", page.data.locale, page.data.messages)}</DropdownMenu.Item>
+                                        <DropdownMenu.Item onSelect={() => goto(`/monitorings/${entry.monitoring.id}`)}>{translate("Open monitoring", page.data.locale, page.data.messages)}</DropdownMenu.Item>
                                     </DropdownMenu.Content>
                                 </DropdownMenu.Root>
                             </article>

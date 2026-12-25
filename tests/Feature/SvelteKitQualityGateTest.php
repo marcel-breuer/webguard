@@ -287,7 +287,7 @@ class SvelteKitQualityGateTest extends TestCase
         $this->assertStringContainsString('{hasTechnicalMessage(entry) ? entry.monitoring.name : entry.message}', $notificationInbox);
         $this->assertStringContainsString('const byDay = new Map', $notificationInbox);
         $this->assertStringContainsString('{" · "}', $notificationInbox);
-        $this->assertStringContainsString('window.location.assign(`/monitorings/${entry.monitoring.id}`)', $notificationInbox);
+        $this->assertStringContainsString('goto(`/monitorings/${entry.monitoring.id}`)', $notificationInbox);
         $this->assertStringContainsString('target="_blank" rel="noopener noreferrer"', $notificationInbox);
 
         $appShell = file_get_contents(base_path('frontend/src/lib/components/AppShell.svelte'));
