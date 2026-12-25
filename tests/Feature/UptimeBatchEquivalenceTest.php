@@ -11,7 +11,10 @@ use App\Models\MonitoringResponse;
 use App\Models\Package;
 use App\Models\User;
 use App\Services\MonitoringAvailabilityService;
+use App\Services\MonitoringStatsCache;
+use App\Services\PrometheusMetricsService;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Date;
 use Tests\TestCase;
 
@@ -73,6 +76,13 @@ class UptimeBatchEquivalenceTest extends TestCase
         $monitorings[] = $late;
         $monitorings[] = $make();
 
+        // response codes decide up or down too
+        $coded = $make();
+        foreach ([[30, 'up', 500], [20, 'up', 200], [10, null, 503], [5, null, null]] as [$hours, $status, $code]) {
+            MonitoringResponse::factory()->create(['monitoring_id' => $coded->id, 'status' => $status ?? 'unknown', 'http_status_code' => $code, 'created_at' => $now->copy()->subHours($hours)]);
+        }
+        $monitorings[] = $coded;
+
         $collection = Monitoring::query()->whereKey(array_map(fn (Monitoring $m) => $m->id, $monitorings))->orderBy('id')->get();
         $service = resolve(MonitoringAvailabilityService::class);
         $batched = $service->getUptimeDowntimesForRangesMany($collection, [1, 7, 30]);
@@ -81,5 +91,19 @@ class UptimeBatchEquivalenceTest extends TestCase
             $single = $service->getUptimeDowntimesForRanges($m, [1, 7, 30]);
             $this->assertSame(serialize($single), serialize($batched[$m->id]), (string) array_search($m->id, array_map(fn ($x) => $x->id, $monitorings), true));
         }
+
+        // The scrape must leave the same entry in the cache it shares with the REST uptime summary, and reuse it.
+        $this->app['env'] = 'production';
+        $cache = resolve(MonitoringStatsCache::class);
+        $metrics = resolve(PrometheusMetricsService::class);
+        $first = $metrics->render($user, false);
+
+        foreach ($collection as $m) {
+            $key = $cache->uptimeSummaryKey($m, collect([1, 7, 30]), Date::now()->endOfDay());
+            $this->assertEquals($service->getUptimeDowntimesForRanges($m, [1, 7, 30]), $cache->get($m, $key));
+        }
+
+        Cache::forget(sprintf('metrics:prometheus:user:%s:text', $user->getKey()));
+        $this->assertSame($first, $metrics->render($user, false));
     }
 }

@@ -229,10 +229,11 @@ final class PrometheusMetricsService
             }
         }
 
-        if ($missing !== []) {
-            $computed = $this->monitoringAvailabilityService->getUptimeDowntimesForRangesMany(collect(array_values($missing)), $days->all());
+        // Stored chunk by chunk, so a result arriving meanwhile can only be overwritten by a briefly older entry.
+        foreach (array_chunk($missing, 100, true) as $chunk) {
+            $computed = $this->monitoringAvailabilityService->getUptimeDowntimesForRangesMany(collect(array_values($chunk)), $days->all());
 
-            foreach ($missing as $key => $monitoring) {
+            foreach ($chunk as $key => $monitoring) {
                 $availability[(string) $monitoring->id] = $computed[(string) $monitoring->id] ?? [];
                 $this->monitoringStatsCache->put($monitoring, $key, $availability[(string) $monitoring->id]);
             }
