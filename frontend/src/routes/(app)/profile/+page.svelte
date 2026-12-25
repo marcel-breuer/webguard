@@ -1,4 +1,6 @@
 <script lang="ts">
+    import PageContainer from "#lib/components/PageContainer.svelte";
+    import PageHeader from "#lib/components/PageHeader.svelte";
     import { Card as Surface } from "#lib/components/ui/card/index.ts";
     import { FieldLegend, FieldSet } from "#lib/components/ui/field/index.ts";
     import { Label } from "#lib/components/ui/label/index.ts";
@@ -49,8 +51,8 @@
 
 <svelte:head><title>Profile | WebGuard</title></svelte:head>
 
-<main class="mx-auto w-[min(52rem,calc(100%_-_2rem))] py-6 sm:py-12">
-    <header class="mb-8"><p class="m-0 text-sm font-semibold text-wg-text-muted">Account</p><h1 class="mt-2 text-[clamp(2rem,6vw,3rem)] leading-[1.1] font-bold">Profile settings</h1><span class="mt-3 block max-w-2xl leading-6 text-wg-text-muted">Manage your account details, credentials, and security settings.</span></header>
+<PageContainer width="narrow">
+    <PageHeader title="Profile settings" description="Manage your account details, credentials, and security settings." />
 
     <div class="grid gap-6">
         <Card title="Account information" description="Changing your email requires verification again.">
@@ -106,7 +108,7 @@
             <p class="m-0 text-sm leading-6 text-wg-text-muted">This action cannot be undone.</p>
         </Card>
     </div>
-</main>
+</PageContainer>
 
 <Dialog bind:open={createOpen} title="Create API key" description="Copy the key immediately. It will only be shown once.">
     <MutationForm action="/api/profile/api-keys" submitLabel="Create API key" successMessage="API key created." onSuccess={revealCreatedApiKey}>

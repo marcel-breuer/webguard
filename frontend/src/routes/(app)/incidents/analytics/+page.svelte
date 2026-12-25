@@ -1,4 +1,6 @@
 <script lang="ts">
+    import PageContainer from "#lib/components/PageContainer.svelte";
+    import PageHeader from "#lib/components/PageHeader.svelte";
     import { EmptyDescription } from "#lib/components/ui/empty/index.ts";
     import { page } from "$app/state";
     import { Button as LinkButton } from "#lib/components/ui/button/index.ts";
@@ -88,11 +90,8 @@
 
 <svelte:head><title>Service operations | WebGuard</title></svelte:head>
 
-<main class="mx-auto w-[min(76rem,calc(100%_-_2rem))] py-6 sm:py-10">
-    <header class="mb-8 max-w-3xl">
-        <h1 class="mt-2 text-[clamp(2rem,6vw,3rem)] leading-[1.1] font-semibold">Service operations</h1>
-        <p class="mt-3 leading-6 text-wg-text-muted">Keep system health, monitoring groups, status pages, and incident patterns in one operational view.</p>
-    </header>
+<PageContainer width="wide">
+    <PageHeader title="Service operations" description="Keep system health, monitoring groups, status pages, and incident patterns in one operational view." />
 
     <Surface as="section" class="p-5 sm:p-7" aria-labelledby="health-heading">
         <div class="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
@@ -143,7 +142,7 @@
                 <div class="-mx-2 overflow-x-auto px-2 focus-visible:rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wg-focus" role="region" aria-label="Incidents in selected period" tabindex="0"><Table.Root class="w-full min-w-190 border-collapse text-left text-sm"><Table.Header class="border-b border-wg-border text-wg-text-muted"><Table.Row><Table.Head class="px-3 py-3 font-bold"><a class="text-wg-text-muted no-underline hover:text-wg-text focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wg-focus" href={sortHref("status")}>Status{sortLabel("status")}</a></Table.Head><Table.Head class="px-3 py-3 font-bold">Monitoring</Table.Head><Table.Head class="px-3 py-3 font-bold"><a class="text-wg-text-muted no-underline hover:text-wg-text focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wg-focus" href={sortHref("affected_service")}>Affected service{sortLabel("affected_service")}</a></Table.Head><Table.Head class="px-3 py-3 font-bold"><a class="text-wg-text-muted no-underline hover:text-wg-text focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wg-focus" href={sortHref("down_at")}>Started{sortLabel("down_at")}</a></Table.Head><Table.Head class="px-3 py-3 font-bold"><a class="text-wg-text-muted no-underline hover:text-wg-text focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wg-focus" href={sortHref("up_at")}>Resolved{sortLabel("up_at")}</a></Table.Head><Table.Head class="px-3 py-3 font-bold">Duration</Table.Head><Table.Head class="px-3 py-3 font-bold">Details</Table.Head></Table.Row></Table.Header><Table.Body class="divide-y divide-wg-border">{#each analytics.incidents as incident (incident.id)}<Table.Row><Table.Cell class="px-3 py-4"><StatusBadge tone={incident.status === "open" ? "danger" : "healthy"} label={incident.status === "open" ? "Open incident" : "Resolved incident"} /></Table.Cell><Table.Cell class="px-3 py-4"><a class="font-bold text-wg-text no-underline hover:text-wg-text" href={`/monitorings/${incident.monitoring_id}`}>{incident.monitoring_name}</a></Table.Cell><Table.Cell class="px-3 py-4 text-wg-text-muted">{incident.affected_service}</Table.Cell><Table.Cell class="px-3 py-4 text-wg-text-muted">{dateTime(incident.down_at)}</Table.Cell><Table.Cell class="px-3 py-4 text-wg-text-muted">{dateTime(incident.up_at)}</Table.Cell><Table.Cell class="px-3 py-4 font-bold tabular-nums">{duration(incident)}</Table.Cell><Table.Cell class="px-3 py-4"><a class="font-semibold text-wg-text underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wg-focus" href={`/incidents/${encodeURIComponent(incident.id)}`}>{translate("Incident details", page.data.locale, page.data.messages)}</a></Table.Cell></Table.Row>{/each}</Table.Body></Table.Root></div><div class="mt-5"><Pagination page={pagination.current_page} pages={pagination.last_page} href={paginationHref} /></div>{/if}
         </Card></section>
     </section>
-</main>
+</PageContainer>
 
 {#snippet DistributionCard(title: string, items: AnalyticsDistribution[])}
     <Card {title}>{#if items.length === 0}<EmptyDescription class="text-sm text-wg-text-muted">No incidents match the selected filters.</EmptyDescription>{:else}<dl class="divide-y divide-wg-border">{#each items as item}<div class="flex items-center justify-between gap-3 py-2 text-sm"><dt class="text-wg-text-muted">{item.label}</dt><dd class="font-extrabold">{formatNumber(item.count)}</dd></div>{/each}</dl>{/if}</Card>

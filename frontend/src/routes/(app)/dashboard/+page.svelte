@@ -1,4 +1,6 @@
 <script lang="ts">
+    import PageContainer from "#lib/components/PageContainer.svelte";
+    import PageHeader from "#lib/components/PageHeader.svelte";
     import { Button as LinkButton } from "#lib/components/ui/button/index.ts";
     import * as Empty from "#lib/components/ui/empty/index.ts";
     import { Card as Surface } from "#lib/components/ui/card/index.ts";
@@ -227,16 +229,12 @@
 
 <svelte:head><title>Dashboard | WebGuard</title></svelte:head>
 
-<main class="mx-auto w-[min(76rem,calc(100%_-_2rem))] py-6 sm:py-10">
-    <header class="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-            <h1 class="text-[clamp(2rem,6vw,3rem)] leading-[1.1] font-semibold">Monitoring overview</h1>
-            <p class="mt-3 max-w-2xl leading-6 text-wg-text-muted">Check which websites are working, which need attention, and when they were last checked.</p>
-        </div>
-        {#if dashboard?.capabilities.can_create_monitoring && dashboard.summary.total > 0 && !onboardingVisible}
-            <Button type="button" loading={createLoading} onclick={openCreateModal}>Add your website</Button>
-        {/if}
-    </header>
+<PageContainer width="wide">
+    <PageHeader title="Monitoring overview" description="Check which websites are working, which need attention, and when they were last checked.">
+        {#snippet actions()}
+            {#if dashboard?.capabilities.can_create_monitoring && dashboard.summary.total > 0 && !onboardingVisible}<Button class="min-h-9" type="button" loading={createLoading} onclick={openCreateModal}>Add your website</Button>{/if}
+        {/snippet}
+    </PageHeader>
 
     {#if createError}<Alert variant="destructive" class="mb-6 text-sm font-bold">{createError}</Alert>{/if}
 
@@ -384,7 +382,7 @@
         </section>
     {/if}
     {/if}
-</main>
+</PageContainer>
 
 <Dialog bind:open={createOpen} onclose={handleCreateDialogClose} title={createdMonitoring ? (createdMonitoring.lifecycle_status === "active" ? "Website monitoring started" : "Website saved") : "Add your website"} description={createdMonitoring ? (createdMonitoring.lifecycle_status === "active" ? "WebGuard is checking your website. The first results may take a few minutes." : "Monitoring is paused. Start it from the website details page to receive checks.") : "Enter a website address to start a standard availability check."} size="wide">
     {#if createdMonitoring}

@@ -1,4 +1,6 @@
 <script lang="ts">
+    import PageContainer from "#lib/components/PageContainer.svelte";
+    import PageHeader from "#lib/components/PageHeader.svelte";
     import { onMount } from "svelte";
     import { page } from "$app/state";
     import { EmptyDescription } from "#lib/components/ui/empty/index.ts";
@@ -101,7 +103,7 @@
 
 <svelte:head><title>{text("Incident details")} | WebGuard</title></svelte:head>
 
-<main class="mx-auto w-[min(76rem,calc(100%_-_2rem))] pb-[calc(6rem+env(safe-area-inset-bottom))] py-6 sm:py-10 md:pb-10">
+<PageContainer width="wide" class="pb-[calc(6rem+env(safe-area-inset-bottom))] md:pb-10">
     {#if loading}
         <Card.Root class="p-6 text-sm text-wg-text-muted" role="status" aria-live="polite">{text("Loading incident details…")}</Card.Root>
     {:else if errorMessage}
@@ -110,18 +112,10 @@
             <Button class="mt-4" type="button" onclick={() => void loadIncident()}>{text("Try again")}</Button>
         </Card.Root>
     {:else if workspace}
-        <header class="mb-7 border-b border-wg-border pb-6">
-            <a class="text-sm font-semibold text-wg-text underline-offset-4 hover:underline" href={`/monitorings/${encodeURIComponent(workspace.monitoring.id)}`}>{text("Back to monitoring")}</a>
-            <div class="mt-4 flex flex-wrap items-center gap-3">
-                <StatusBadge tone={workspace.lifecycle.state === "open" ? "danger" : "healthy"} label={text(workspace.lifecycle.state === "open" ? "Open incident" : "Resolved incident")} />
-                <p class="m-0 text-sm text-wg-text-muted">{text("Started :time").replace(":time", timestamp(workspace.lifecycle.opened_at))}</p>
-            </div>
-            <h1 class="mt-2 text-[clamp(2rem,5vw,2.75rem)] leading-tight font-semibold">{workspace.monitoring.name}</h1>
-            <p class="mt-2 break-all text-sm text-wg-text-muted">{workspace.monitoring.target}</p>
-            {#if workspace.lifecycle.resolved_at}
-                <p class="mt-2 text-sm text-wg-text-muted">{text("Resolved :time").replace(":time", timestamp(workspace.lifecycle.resolved_at))}</p>
-            {/if}
-        </header>
+        <PageHeader title={workspace.monitoring.name} description={workspace.monitoring.target} back={{ href: `/monitorings/${encodeURIComponent(workspace.monitoring.id)}`, label: text("Back to monitoring") }}>
+            {#snippet meta()}<StatusBadge tone={workspace!.lifecycle.state === "open" ? "danger" : "healthy"} label={text(workspace!.lifecycle.state === "open" ? "Open incident" : "Resolved incident")} />{/snippet}
+            {#snippet details()}<p class="m-0 text-[13px] leading-5 text-wg-text-muted">{text("Started :time").replace(":time", timestamp(workspace!.lifecycle.opened_at))}{#if workspace!.lifecycle.resolved_at}{" · "}{text("Resolved :time").replace(":time", timestamp(workspace!.lifecycle.resolved_at))}{/if}</p>{/snippet}
+        </PageHeader>
 
         <div class="grid gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(18rem,0.8fr)]">
             <div class="grid content-start gap-6">
@@ -197,7 +191,7 @@
             </aside>
         </div>
     {/if}
-</main>
+</PageContainer>
 
 {#if workspace}
     <nav aria-label={text("Incident response actions")} class="fixed inset-x-0 bottom-0 z-40 border-t border-wg-border bg-wg-surface/95 px-3 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))]  md:hidden motion-reduce:">

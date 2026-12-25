@@ -1,4 +1,6 @@
 <script lang="ts">
+    import PageContainer from "#lib/components/PageContainer.svelte";
+    import PageHeader from "#lib/components/PageHeader.svelte";
     import ChevronDown from "@lucide/svelte/icons/chevron-down";
     import * as Collapsible from "#lib/components/ui/collapsible/index.ts";
     import { Card as GlassCard } from "#lib/components/ui/card/index.ts";
@@ -46,8 +48,8 @@
 </script>
 
 <svelte:head><title>Activity logs | WebGuard</title></svelte:head>
-<main class="mx-auto w-[min(78rem,calc(100%_-_2rem))] py-6 sm:py-12">
-    <header class="mb-8"><p class="m-0 text-sm font-semibold text-wg-text-muted">Administration</p><h1 class="mt-2 text-[clamp(2rem,6vw,3rem)] leading-[1.1] font-bold">Activity logs</h1><p class="mt-3 max-w-2xl leading-6 text-wg-text-muted">Review privileged and operational events for auditability.</p></header>
+<PageContainer width="wide">
+    <PageHeader title="Activity logs" description="Review privileged and operational events for auditability." />
     <GlassCard class="mb-5 overflow-visible p-5">
         <form class="grid gap-4 sm:grid-cols-[minmax(0,1fr)_14rem_8rem_auto] sm:items-end" method="GET">
             <FilterField>
@@ -67,4 +69,4 @@
         </form>
     </GlassCard>
     {#if logs.items.length === 0}<GlassCard class="p-6"><p class="text-wg-text-muted">No activity matches the selected filters.</p></GlassCard>{:else}<DataTable caption="Activity logs"><Table.Header><Table.Row><Table.Head>Actor</Table.Head><Table.Head aria-sort={filters.sort === "description" ? filters.direction === "asc" ? "ascending" : "descending" : "none"}><a class="font-bold text-wg-text-muted no-underline hover:text-wg-text" href={sortHref("description")}>Description{sortLabel("description")}</a></Table.Head><Table.Head aria-sort={filters.sort === "event" ? filters.direction === "asc" ? "ascending" : "descending" : "none"}><a class="font-bold text-wg-text-muted no-underline hover:text-wg-text" href={sortHref("event")}>Event{sortLabel("event")}</a></Table.Head><Table.Head>Subject</Table.Head><Table.Head>Changes</Table.Head><Table.Head aria-sort={filters.sort === "created_at" ? filters.direction === "asc" ? "ascending" : "descending" : "none"}><a class="font-bold text-wg-text-muted no-underline hover:text-wg-text" href={sortHref("created_at")}>Time{sortLabel("created_at")}</a></Table.Head></Table.Row></Table.Header><Table.Body>{#each logs.items as log (log.id)}<Table.Row><Table.Cell>{log.actor ?? "System"}</Table.Cell><Table.Cell>{log.description}{#if log.log_name === "mcp"} <Badge variant="secondary">via MCP{mcpTool(log) ? ` · ${mcpTool(log)}` : ""}</Badge>{/if}</Table.Cell><Table.Cell>{log.event ?? log.log_name ?? "—"}</Table.Cell><Table.Cell>{log.subject_id ?? "—"}</Table.Cell><Table.Cell class="min-w-56">{#if Object.keys(log.changes).length > 0}<Collapsible.Root><Collapsible.Trigger class="group flex min-h-6 cursor-pointer items-center gap-1 font-semibold text-wg-text hover:text-wg-text">Show changes<ChevronDown class="size-4 transition-transform group-data-[state=open]:rotate-180" aria-hidden="true" /></Collapsible.Trigger><Collapsible.Content><pre class="mt-3 max-h-72 overflow-auto rounded-lg bg-wg-surface-muted p-3 text-xs leading-5 text-wg-text">{changes(log)}</pre></Collapsible.Content></Collapsible.Root>{:else}<span class="text-wg-text-muted">No changes</span>{/if}</Table.Cell><Table.Cell class="whitespace-nowrap">{date(log.created_at)}</Table.Cell></Table.Row>{/each}</Table.Body></DataTable><div class="mt-4 flex flex-col gap-3 text-sm text-wg-text-muted sm:flex-row sm:items-center sm:justify-between"><p>Showing {formatNumber(logs.items.length)} of {formatNumber(logs.pagination.total)} entries</p><Pagination page={logs.pagination.current_page} pages={logs.pagination.last_page} href={(page) => href({ page })} /></div>{/if}
-</main>
+</PageContainer>

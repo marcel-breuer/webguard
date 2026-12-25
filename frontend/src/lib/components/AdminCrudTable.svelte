@@ -15,6 +15,7 @@
     import Field from "#lib/components/Field.svelte";
     import Input from "#lib/components/Input.svelte";
     import PaginationControls from "#lib/components/Pagination.svelte";
+    import PageHeader from "#lib/components/PageHeader.svelte";
     import Select from "#lib/components/Select.svelte";
     import { formatNumber } from "#lib/i18n/format.ts";
 
@@ -107,7 +108,9 @@
 </script>
 
 <section>
-    <header class="mb-8 flex flex-col items-start justify-between gap-4 sm:flex-row"><div><p class="m-0 text-sm font-medium text-wg-text-muted">Administration</p><h1 class="mt-2 text-[clamp(1.75rem,6vw,2.25rem)] leading-tight font-semibold">{title}</h1><p class="mt-3 text-sm leading-6 text-wg-text-muted">{description}</p></div><Button onclick={openCreate}>Create {singular}</Button></header>
+    <PageHeader title={title} {description}>
+        {#snippet actions()}<Button class="min-h-9" onclick={openCreate}>Create {singular}</Button>{/snippet}
+    </PageHeader>
     {#if error}<Alert.Root variant="destructive" class="mb-5 font-bold" role="alert"><Alert.Description>{error}</Alert.Description></Alert.Root>{/if}
 
     <GlassCard class="mb-5 overflow-visible p-5">

@@ -74,7 +74,7 @@
 </script>
 
 <DropdownMenu.Root bind:open onOpenChange={handleOpenChange}>
-    <DropdownMenu.Trigger class={`wg-control flex size-11 cursor-pointer items-center justify-center gap-0.5 border focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wg-focus ${variant === "surface" ? "border-wg-border text-wg-text" : "border-wg-border text-wg-text-muted hover:text-wg-text"}`} aria-label="Appearance" title="Appearance">
+    <DropdownMenu.Trigger class={`wg-control flex size-9 min-h-9 cursor-pointer items-center justify-center gap-0.5 border focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wg-focus ${variant === "surface" ? "border-wg-border text-wg-text" : "border-wg-border text-wg-text-muted hover:text-wg-text"}`} aria-label="Appearance" title="Appearance">
         <NavIcon name="sun" /><ChevronDownIcon class="size-3" aria-hidden="true" />
     </DropdownMenu.Trigger>
     <DropdownMenu.Content variant="default" preventScroll={false} portalProps={{ disabled: true }} align={menuAlign === "right" ? "end" : "start"} side={menuPlacement === "below" ? "bottom" : "top"} sideOffset={8} class="w-48 gap-2 p-2" aria-label="Appearance" aria-busy={saving}>

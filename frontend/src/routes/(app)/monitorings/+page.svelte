@@ -1,4 +1,6 @@
 <script lang="ts">
+    import PageContainer from "#lib/components/PageContainer.svelte";
+    import PageHeader from "#lib/components/PageHeader.svelte";
     import ChevronDownIcon from "@lucide/svelte/icons/chevron-down";
     import { Separator } from "#lib/components/ui/separator/index.ts";
     import * as Card from "#lib/components/ui/card/index.ts";
@@ -255,16 +257,15 @@
 
 <svelte:head><title>Monitorings | WebGuard</title></svelte:head>
 
-<main class="mx-auto w-[min(76rem,calc(100%_-_2rem))] py-6 sm:py-10">
-    <header class="mb-6 flex flex-col gap-4 border-b border-wg-border pb-6 sm:flex-row sm:items-end sm:justify-between">
-        <div class="min-w-0"><h1 class="text-[clamp(2rem,5vw,2.75rem)] leading-[1.1] font-semibold">Monitorings</h1><p class="mt-3 max-w-2xl leading-6 text-wg-text-muted">Keep system health, monitoring groups, status pages, and incident patterns in one operational view.</p></div>
-        {#if dashboard?.capabilities.can_create_monitoring}
-            <div class="flex w-full shrink-0 flex-col gap-2 sm:w-auto sm:flex-row">
-                <Button class="min-h-11 w-full sm:w-auto" variant="secondary" type="button" onclick={() => (importOpen = true)}>Import</Button>
-                <Button class="min-h-11 w-full sm:w-auto" type="button" loading={createLoading} onclick={openCreateModal}>Create</Button>
-            </div>
-        {/if}
-    </header>
+<PageContainer width="wide">
+    <PageHeader title="Monitorings" description="Keep system health, monitoring groups, status pages, and incident patterns in one operational view.">
+        {#snippet actions()}
+            {#if dashboard?.capabilities.can_create_monitoring}
+                <Button class="min-h-9 w-full sm:w-auto" variant="secondary" type="button" onclick={() => (importOpen = true)}>Import</Button>
+                <Button class="min-h-9 w-full sm:w-auto" type="button" loading={createLoading} onclick={openCreateModal}>Create</Button>
+            {/if}
+        {/snippet}
+    </PageHeader>
 
     {#if createError}<Alert variant="destructive" class="mb-5 text-sm font-bold">{createError}</Alert>{/if}
 
@@ -365,7 +366,7 @@
         </div>
     {/if}
     {/if}
-</main>
+</PageContainer>
 
 <Dialog bind:open={createOpen} title="Create monitoring" description="Configure a monitoring and start collecting results." size="wide">{#if createForm}<label class="mb-4 block text-sm font-medium">{text("Start from a template")}<Select class="mt-1" bind:value={selectedTemplate}><option value="">{text("Blank monitoring")}</option><option value="website">{text("Website HTTP and SSL")}</option><option value="heartbeat">{text("Heartbeat cron job")}</option><option value="api-keyword">{text("API health with keyword")}</option></Select></label>{#key selectedTemplate}<MonitoringForm options={createForm} template={selectedTemplate} action="/api/monitorings" method="POST" presentation="guided-create" onSuccess={handleCreateSuccess} onCancel={() => (createOpen = false)} />{/key}{/if}</Dialog>
 <Dialog bind:open={importOpen} title="Import monitorings" description="Review imported checks before applying them." size="wide"><MonitoringImportWizard /></Dialog>

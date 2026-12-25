@@ -1,4 +1,6 @@
 <script lang="ts">
+    import PageContainer from "#lib/components/PageContainer.svelte";
+    import PageHeader from "#lib/components/PageHeader.svelte";
     import { Button as ActionLink } from "#lib/components/ui/button/index.ts";
     import { formatNumber } from "#lib/i18n/format.ts";
     import Card from "#lib/components/Card.svelte";
@@ -21,14 +23,10 @@
 </script>
 
 <svelte:head><title>Teams | WebGuard</title></svelte:head>
-<main class="mx-auto w-[min(70rem,calc(100%_-_2rem))] py-6 sm:py-12">
-    <header class="mb-8 flex flex-col items-start justify-between gap-4 sm:flex-row">
-        <div>
-            <h1 class="text-[clamp(2rem,6vw,3rem)] leading-[1.1] font-bold">Teams</h1>
-            <span class="mt-3 block text-wg-text-muted">Manage the monitorings and members you collaborate with.</span>
-        </div>
-        <Button class="w-full sm:w-auto" onclick={() => (createOpen = true)}>Create team</Button>
-    </header>
+<PageContainer width="wide">
+    <PageHeader title="Teams" description="Manage the monitorings and members you collaborate with.">
+        {#snippet actions()}<Button class="min-h-9 w-full sm:w-auto" onclick={() => (createOpen = true)}>Create team</Button>{/snippet}
+    </PageHeader>
     {#if teams.length === 0}
         <EmptyState title="No teams yet" description="Create a team to share monitoring ownership and collaborate with colleagues." />
     {:else}
@@ -51,7 +49,7 @@
             {/each}
         </div>
     {/if}
-</main>
+</PageContainer>
 <Dialog bind:open={createOpen} title="Create team" description="You will become this team's first administrator.">
     <MutationForm action="/api/teams" submitLabel="Create team" successMessage="Team created. Refreshing…" onSuccess={refreshTeams}>
         <Field label="Name" required><Input name="name" autocomplete="organization" /></Field>
