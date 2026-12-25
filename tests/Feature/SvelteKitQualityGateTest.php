@@ -59,6 +59,29 @@ class SvelteKitQualityGateTest extends TestCase
         $this->assertStringContainsString('bg-wg-status-no-data-solid', $ribbon);
     }
 
+    public function test_auth_and_public_status_redesign_preserves_safe_screen_order_and_controls(): void
+    {
+        $auth = file_get_contents(base_path('frontend/src/lib/components/AuthWorkspace.svelte'));
+        $status = file_get_contents(base_path('frontend/src/routes/status/[id]/+page.svelte'));
+
+        $this->assertIsString($auth);
+        $this->assertIsString($status);
+        $this->assertStringContainsString('class="mb-6 grid grid-cols-2', $auth);
+        $this->assertStringNotContainsString('grid-cols-3', $auth);
+        $this->assertStringContainsString('class="pr-12" name="password"', $auth);
+        $this->assertStringContainsString('onclick={loginDemo}', $auth);
+        $this->assertStringContainsString('text(data.status === "up" ? "All systems operational"', $status);
+        $this->assertStringContainsString('"unknown" ? "Status unavailable"', $status);
+        $translations = app(\App\Services\FrontendTranslationCatalog::class)->payload('de')['messages'];
+        $this->assertSame('Demo ausprobieren', $translations['Try the demo']);
+        $this->assertSame('Status nicht verfügbar', $translations['Status unavailable']);
+        $this->assertGreaterThan(
+            mb_strpos($status, 'aria-labelledby="active-incidents-heading"'),
+            mb_strpos($status, 'aria-label={text("Service components")}'),
+        );
+        $this->assertStringContainsString('AvailabilityRibbon', $status);
+    }
+
     public function test_monitoring_creation_uses_dialogs_instead_of_a_standalone_page(): void
     {
         $dashboard = file_get_contents(base_path('frontend/src/routes/(app)/dashboard/+page.svelte'));

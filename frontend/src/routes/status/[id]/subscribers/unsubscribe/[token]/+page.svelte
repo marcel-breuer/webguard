@@ -1,6 +1,5 @@
 <script lang="ts">
     import { Field, FieldLabel } from "#lib/components/ui/field/index.ts";
-    import { Button as LinkButton } from "#lib/components/ui/button/index.ts";
     import * as Alert from "#lib/components/ui/alert/index.ts";
     import * as Card from "#lib/components/ui/card/index.ts";
     import Button from "#lib/components/Button.svelte";
@@ -21,11 +20,11 @@
     <title>Unsubscribe from updates | WebGuard Status</title>
 </svelte:head>
 
-<main class="min-h-screen px-4 py-8 sm:px-6 sm:py-14">
-    <Card.Root as="section" class="mx-auto w-full max-w-lg">
+<main class="mx-auto flex min-h-screen w-[min(30rem,calc(100%_-_2rem))] items-center py-8 sm:py-12">
+    <Card.Root as="section" class="w-full">
         <Card.Content class="p-6 sm:p-8">
-            <LinkButton class="size-10 min-h-0 rounded-xl border-0 p-0 text-base font-black tracking-normal shadow-none" href="/" aria-label="WebGuard">W</LinkButton>
-            <h1 class="mt-5 text-3xl font-bold tracking-tight">Unsubscribe from updates</h1>
+            <a class="inline-flex items-center gap-3 text-wg-text no-underline" href="/" aria-label="WebGuard"><img class="size-10 rounded-xl bg-white object-contain p-0.5" src="/brand/webguard-logo-128.webp" alt="" /><span class="font-semibold">WebGuard</span></a>
+            <h1 class="mt-8 text-3xl font-semibold leading-tight">Unsubscribe from updates</h1>
             <p class="mt-3 text-sm leading-6 text-wg-text-muted">Enter the email address that receives these status updates to confirm the removal.</p>
 
             <form method="POST" class="mt-6 grid gap-4" novalidate>
