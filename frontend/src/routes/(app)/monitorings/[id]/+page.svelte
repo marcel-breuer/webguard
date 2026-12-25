@@ -26,6 +26,7 @@
     import NavIcon from "#lib/components/NavIcon.svelte";
     import { notificationChannelLabel } from "#lib/notification-channels.ts";
     import type { MonitoringDetailData, MonitoringFormOptions, MonitoringMutationResult, MonitoringSummary } from "#lib/api/monitoring.ts";
+    import { monitoringTypeName } from "#lib/monitoring-type.ts";
 
     interface Props {
         data: {
@@ -202,7 +203,7 @@
 <PageContainer width="wide">
     <PageHeader title={data.monitoring.name} back={{ href: appRoutes.monitorings, label: translate("Back to monitorings", data.locale, data.messages) }}>
         {#snippet meta()}
-            <Badge variant="neutral" class="rounded-lg px-2.5 py-1 text-xs font-medium">{translate(data.monitoring.type === "http" ? "HTTP" : data.monitoring.type === "server_health" ? "Server health" : data.monitoring.type ?? "Monitoring", data.locale, data.messages)}</Badge>
+            <Badge variant="neutral" class="rounded-lg px-2.5 py-1 text-xs font-medium">{translate(monitoringTypeName(data.monitoring.type), data.locale, data.messages)}</Badge>
         {/snippet}
         {#snippet details()}
             <div class="mt-1 flex min-w-0 items-center gap-1.5 text-xs text-wg-text-muted">
