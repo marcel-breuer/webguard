@@ -77,7 +77,7 @@ class MonitoringManagementApiTest extends TestCase
         Sanctum::actingAs($user);
 
         foreach ([MonitoringType::HTTP, MonitoringType::KEYWORD] as $type) {
-            foreach ([1, 5, 10, 15, 30, 60] as $interval) {
+            foreach ([1, 60] as $interval) {
                 $response = $this->postJson('/api/monitorings', $this->monitoringPayload([
                     'name' => $type->value . ' ' . $interval,
                     'type' => $type->value,

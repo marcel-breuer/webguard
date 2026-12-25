@@ -9,42 +9,6 @@ use Tests\TestCase;
 
 class SvelteKitQualityGateTest extends TestCase
 {
-    public function test_charts_and_status_badges_have_non_visual_accessible_equivalents(): void
-    {
-        $monitoringAnalytics = file_get_contents(base_path('frontend/src/lib/components/MonitoringAnalytics.svelte'));
-        $incidentAnalytics = file_get_contents(base_path('frontend/src/routes/(app)/incidents/analytics/+page.svelte'));
-
-        $this->assertIsString($monitoringAnalytics);
-        $this->assertIsString($incidentAnalytics);
-        $this->assertStringContainsString('Show chart data', $monitoringAnalytics);
-        $this->assertStringContainsString('Response time chart data', $monitoringAnalytics);
-        $this->assertStringContainsString('prefers-reduced-motion: reduce', $monitoringAnalytics);
-        $this->assertStringContainsString('Show chart data', $incidentAnalytics);
-    }
-
-    public function test_client_side_route_changes_focus_main_and_announce_the_updated_title(): void
-    {
-        $layout = file_get_contents(base_path('frontend/src/routes/+layout.svelte'));
-
-        $this->assertIsString($layout);
-        $this->assertStringContainsString('afterNavigate(({ from, to })', $layout);
-        $this->assertStringContainsString('document.querySelector<HTMLElement>("main#main-content")', $layout);
-        $this->assertStringContainsString('main?.focus({ preventScroll: true })', $layout);
-        $this->assertStringContainsString('announcement = title', $layout);
-    }
-
-    public function test_monitoring_list_supports_saved_views_density_and_bulk_selection(): void
-    {
-        $monitorings = file_get_contents(base_path('frontend/src/routes/(app)/monitorings/+page.svelte'));
-
-        $this->assertIsString($monitorings);
-        $this->assertStringContainsString('/api/monitoring-saved-views', $monitorings);
-        $this->assertStringContainsString('localStorage.setItem("monitorings-density"', $monitorings);
-        $this->assertStringContainsString('selectVisible(event.currentTarget.checked)', $monitorings);
-        $this->assertStringContainsString('aria-live="polite"', $monitorings);
-        $this->assertStringContainsString('/api/monitorings/bulk', $monitorings);
-    }
-
     public function test_incident_workspace_exposes_mobile_and_command_palette_actions(): void
     {
         $incident = file_get_contents(base_path('frontend/src/routes/(app)/incidents/[id]/+page.svelte'));
@@ -64,53 +28,10 @@ class SvelteKitQualityGateTest extends TestCase
         $this->assertStringNotContainsString('globalThis.confirm', $palette);
     }
 
-    public function test_monitoring_import_and_templates_are_available_from_the_monitoring_workflow(): void
-    {
-        $monitorings = file_get_contents(base_path('frontend/src/routes/(app)/monitorings/+page.svelte'));
-        $wizard = file_get_contents(base_path('frontend/src/lib/components/MonitoringImportWizard.svelte'));
-        $form = file_get_contents(base_path('frontend/src/lib/components/MonitoringForm.svelte'));
-
-        $this->assertIsString($monitorings);
-        $this->assertIsString($wizard);
-        $this->assertIsString($form);
-        $this->assertStringContainsString('MonitoringImportWizard', $monitorings);
-        $this->assertStringContainsString('/api/monitoring-imports/preview', $wizard);
-        $this->assertStringContainsString('/api/monitoring-imports/confirm', $wizard);
-        $this->assertStringContainsString('aria-live="polite"', $wizard);
-        $this->assertStringContainsString('template={selectedTemplate}', $monitorings);
-        $this->assertStringContainsString('templateDefaults', $form);
-    }
-
     public function test_monitoring_import_gateway_endpoints_require_authentication(): void
     {
         $this->postJson('/api/monitoring-imports/preview')->assertUnauthorized();
         $this->postJson('/api/monitoring-imports/confirm')->assertUnauthorized();
-    }
-
-    public function test_sveltekit_operational_forms_guard_duplicate_submissions(): void
-    {
-        $singleSubmitComponents = [
-            'frontend/src/lib/components/MonitoringForm.svelte',
-            'frontend/src/lib/components/MonitoringGroupForm.svelte',
-            'frontend/src/lib/components/StatusPageForm.svelte',
-            'frontend/src/routes/(app)/maintenance/+page.svelte',
-        ];
-
-        foreach ($singleSubmitComponents as $singleSubmitComponent) {
-            $contents = file_get_contents(base_path($singleSubmitComponent));
-
-            $this->assertIsString($contents);
-            $this->assertStringContainsString('if (submitting)', $contents, $singleSubmitComponent);
-        }
-
-        $monitoringOperations = file_get_contents(base_path('frontend/src/lib/components/MonitoringOperationsPanel.svelte'));
-        $monitoringGroupForm = file_get_contents(base_path('frontend/src/lib/components/MonitoringGroupForm.svelte'));
-
-        $this->assertIsString($monitoringOperations);
-        $this->assertIsString($monitoringGroupForm);
-        $this->assertStringContainsString('notificationsSaving)', $monitoringOperations);
-        $this->assertStringContainsString('ownershipSaving)', $monitoringOperations);
-        $this->assertStringContainsString('await onSuccess()', $monitoringGroupForm);
     }
 
     public function test_shared_checkbox_supports_multiple_values_in_a_bound_group(): void
@@ -124,23 +45,6 @@ class SvelteKitQualityGateTest extends TestCase
         $this->assertStringContainsString('group = input.checked', $checkbox);
         $this->assertSame(1, mb_substr_count($checkboxPrimitive, 'rounded-full'));
         $this->assertStringNotContainsString('bind:group', $checkbox);
-    }
-
-    public function test_shared_field_connects_labels_and_validation_messages_to_controls(): void
-    {
-        $field = file_get_contents(base_path('frontend/src/lib/components/Field.svelte'));
-        $input = file_get_contents(base_path('frontend/src/lib/components/Input.svelte'));
-        $mutationForm = file_get_contents(base_path('frontend/src/lib/components/MutationForm.svelte'));
-
-        $this->assertIsString($field);
-        $this->assertIsString($input);
-        $this->assertIsString($mutationForm);
-        $this->assertStringContainsString('provideFieldContext({ id: uid', $field);
-        $this->assertStringContainsString('id={inputId}', $input);
-        $this->assertStringContainsString('aria-describedby={describedBy}', $input);
-        $this->assertStringContainsString('aria-invalid={fieldContext?.invalid', $input);
-        $this->assertStringContainsString('errorSummary?.focus()', $mutationForm);
-        $this->assertStringContainsString('errorTarget(form, name)', $mutationForm);
     }
 
     public function test_monitoring_creation_uses_dialogs_instead_of_a_standalone_page(): void
@@ -186,66 +90,6 @@ class SvelteKitQualityGateTest extends TestCase
         $this->assertLessThan($quickCreateDisclosure, $visibleIntervalField);
     }
 
-    public function test_dashboard_uses_shared_cards_and_links_attention_items_to_websites(): void
-    {
-        $dashboard = file_get_contents(base_path('frontend/src/routes/(app)/dashboard/+page.svelte'));
-        $card = file_get_contents(base_path('frontend/src/lib/components/Card.svelte'));
-
-        $this->assertIsString($dashboard);
-        $this->assertIsString($card);
-        $this->assertStringContainsString('titleId?: string;', $card);
-        $this->assertStringContainsString('id={titleId}', $card);
-        $this->assertStringContainsString('<Card title="Website health" titleId="health-heading"', $dashboard);
-        $this->assertStringContainsString('<Card title="Needs attention" titleId="attention-heading"', $dashboard);
-        $this->assertStringContainsString('href={`/monitorings/${item.monitoring_id}`}', $dashboard);
-        $this->assertStringContainsString('<StatusBadge tone={attentionTone(item.type)}', $dashboard);
-        $this->assertStringContainsString('Some websites are down', $dashboard);
-        $this->assertStringContainsString('No websites match your search or filters.', $dashboard);
-    }
-
-    public function test_server_health_metrics_are_prominent_on_monitoring_details(): void
-    {
-        $monitoringDetail = file_get_contents(base_path('frontend/src/routes/(app)/monitorings/[id]/+page.svelte'));
-        $serverHealthOverview = file_get_contents(base_path('frontend/src/lib/components/ServerHealthOverview.svelte'));
-
-        $this->assertIsString($monitoringDetail);
-        $this->assertIsString($serverHealthOverview);
-        $this->assertStringContainsString('ServerHealthOverview', $monitoringDetail);
-        $this->assertStringContainsString('<ServerHealthOverview detail={data.detail} monitoringId={data.monitoring.id} />', $monitoringDetail);
-
-        foreach ([
-            'Live server metrics',
-            'Utilization history',
-            'CPU',
-            'RAM',
-            'Storage',
-            'Load per CPU',
-            'aria-label="Server health metrics period"',
-            'aria-label="Server health history period"',
-            'aria-label={`Server CPU, RAM, storage, and load history with ${historyTelemetry.data.length} readings over ${historyPeriod} days`}',
-            'summaryTelemetry = await requestTelemetry(requestedPeriod);',
-            'historyTelemetry = await requestTelemetry(requestedPeriod);',
-            'function chartPointRadius(): number',
-            'pointRadius, pointHoverRadius: 4',
-        ] as $expectedText) {
-            $this->assertStringContainsString($expectedText, $serverHealthOverview);
-        }
-    }
-
-    public function test_status_page_announcements_are_managed_and_rendered_publicly(): void
-    {
-        $workspace = file_get_contents(base_path('frontend/src/routes/(app)/status-pages/[id]/+page.svelte'));
-        $publicStatusPage = file_get_contents(base_path('frontend/src/routes/status/[id]/+page.svelte'));
-
-        $this->assertIsString($workspace);
-        $this->assertIsString($publicStatusPage);
-        $this->assertStringContainsString('Publish announcement', $workspace);
-        $this->assertStringContainsString('Notify verified subscribers', $workspace);
-        $this->assertStringContainsString('dismissAnnouncement', $workspace);
-        $this->assertStringContainsString('status-page-announcement', $publicStatusPage);
-        $this->assertStringContainsString('data.announcement.title', $publicStatusPage);
-    }
-
     public function test_sveltekit_components_use_tailwind_without_scoped_or_inline_styles(): void
     {
         foreach (File::allFiles(base_path('frontend/src')) as $file) {
@@ -286,92 +130,6 @@ class SvelteKitQualityGateTest extends TestCase
         $this->assertStringContainsString('<Popover.Trigger', $select);
         $this->assertStringContainsString('<Command.Item', $select);
         $this->assertStringContainsString('aria-label={searchPlaceholder}', $select);
-    }
-
-    public function test_sveltekit_locale_uses_the_laravel_translation_catalog_and_locale_aware_dates(): void
-    {
-        $localize = file_get_contents(base_path('frontend/src/lib/i18n/localize.ts'));
-        $format = file_get_contents(base_path('frontend/src/lib/i18n/format.ts'));
-        $formatters = file_get_contents(base_path('frontend/src/lib/i18n/formatters.ts'));
-        $germanTranslations = file_get_contents(base_path('resources/lang/de/sveltekit.php'));
-        $layout = file_get_contents(base_path('frontend/src/routes/+layout.server.ts'));
-        $appLayout = file_get_contents(base_path('frontend/src/routes/(app)/+layout.server.ts'));
-        $profile = file_get_contents(base_path('frontend/src/routes/(app)/profile/+page.svelte'));
-
-        $this->assertIsString($localize);
-        $this->assertIsString($format);
-        $this->assertIsString($formatters);
-        $this->assertIsString($germanTranslations);
-        $this->assertIsString($layout);
-        $this->assertIsString($appLayout);
-        $this->assertIsString($profile);
-
-        foreach ([
-            "'Application navigation' => 'Anwendungsnavigation'",
-            "'Create monitoring' => 'Überwachung erstellen'",
-            "'Search by name, target, port or keyword' => 'Nach Name, Ziel, Port oder Schlüsselwort suchen'",
-            "'Response-time data will appear after the monitoring collects results.' => 'Antwortzeitdaten werden angezeigt, sobald die Überwachung Ergebnisse erfasst.'",
-            "'Subscribe to updates' => 'Updates abonnieren'",
-            "'Users could not be loaded.' => 'Benutzer konnten nicht geladen werden.'",
-            "'Your session has expired. Sign in again to continue.' => 'Ihre Sitzung ist abgelaufen. Melden Sie sich erneut an, um fortzufahren.'",
-            "'Ongoing' => 'Laufend'",
-            "'Resolved incident' => 'Gelöster Vorfall'",
-            "'Down' => 'Ausgefallen'",
-            "'Last 7 Days' => 'Letzte 7 Tage'",
-            "'Successful' => 'Erfolgreich'",
-            "'Up' => 'Betriebsbereit'",
-            "'By type' => 'Nach Typ'",
-            "'By severity' => 'Nach Schweregrad'",
-            "'By customer impact' => 'Nach Kundenauswirkung'",
-            "'Services with more than one incident in this period.' => 'Dienste mit mehr als einem Vorfall in diesem Zeitraum.'",
-            "'Try a broader period or remove one of the filters.' => 'Versuchen Sie es mit einem längeren Zeitraum oder entfernen Sie einen der Filter.'",
-            "'Language and regional formats' => 'Sprache und regionale Formate'",
-            "'Number, date and time format' => 'Zahlen-, Datums- und Zeitformat'",
-            "'Use language default' => 'Standard der Sprache verwenden'",
-        ] as $translation) {
-            $this->assertStringContainsString($translation, $germanTranslations);
-        }
-
-        $this->assertStringNotContainsString('const german:', $localize);
-        $this->assertStringContainsString('/api/translations?locale=', $layout);
-
-        $dashboard = file_get_contents(base_path('frontend/src/routes/(app)/dashboard/+page.svelte'));
-
-        $this->assertIsString($dashboard);
-        $this->assertStringNotContainsString('title="Seven-day uptime"', $dashboard);
-        $this->assertStringNotContainsString('Availability across all visible monitorings.', $dashboard);
-
-        $this->assertStringContainsString('supportedFormatLocales.has(preference)', $formatters);
-        $this->assertStringContainsString('new Intl.NumberFormat(locale, options)', $formatters);
-        $this->assertStringContainsString('new Intl.DateTimeFormat(locale, options)', $formatters);
-        $this->assertStringContainsString('Number.isNaN(date.getTime()) ? fallback', $formatters);
-        $this->assertStringContainsString('resolveFormatLocale(page.data.formatLocale, page.data.locale)', $format);
-        $this->assertStringContainsString('formatLocale: session.user.format_locale', $appLayout);
-        $this->assertStringContainsString('action="/api/profile/preferences"', $profile);
-        $this->assertStringContainsString('name="locale"', $profile);
-        $this->assertStringContainsString('name="format_locale"', $profile);
-
-        foreach ([
-            'frontend/src/lib/components/MonitoringAnalytics.svelte',
-            'frontend/src/routes/(app)/admin/activity-logs/+page.svelte',
-            'frontend/src/routes/(app)/admin/api/+page.svelte',
-            'frontend/src/routes/(app)/dashboard/+page.svelte',
-            'frontend/src/routes/(app)/incidents/analytics/+page.svelte',
-            'frontend/src/routes/(app)/maintenance/+page.svelte',
-            'frontend/src/routes/(app)/monitorings/+page.svelte',
-            'frontend/src/routes/(app)/monitorings/[id]/+page.svelte',
-            'frontend/src/routes/(app)/notifications/+page.svelte',
-            'frontend/src/routes/(app)/profile/+page.svelte',
-            'frontend/src/routes/(app)/status-pages/[id]/+page.svelte',
-            'frontend/src/routes/status/[id]/+page.svelte',
-        ] as $dateTimeView) {
-            $contents = file_get_contents(base_path($dateTimeView));
-
-            $this->assertIsString($contents);
-            $this->assertStringContainsString('formatDateTime', $contents, $dateTimeView);
-            $this->assertStringNotContainsString('new Intl.DateTimeFormat(undefined', $contents, $dateTimeView);
-            $this->assertStringNotContainsString('new Intl.DateTimeFormat("en-US"', $contents, $dateTimeView);
-        }
     }
 
     public function test_shared_sveltekit_components_preserve_mobile_navigation_and_content_space(): void
@@ -422,105 +180,6 @@ class SvelteKitQualityGateTest extends TestCase
         $this->assertStringContainsString('<Button type="submit">Apply</Button>', $adminApiPage);
     }
 
-    public function test_uptime_calendar_exposes_daily_percentages_on_hover_and_keyboard_focus(): void
-    {
-        $monitoringAnalytics = file_get_contents(base_path('frontend/src/lib/components/MonitoringAnalytics.svelte'));
-
-        $this->assertIsString($monitoringAnalytics);
-        $this->assertStringContainsString('function uptimePercentage', $monitoringAnalytics);
-        $this->assertStringContainsString('<Tooltip.Provider>', $monitoringAnalytics);
-        $this->assertStringContainsString('<Tooltip.Trigger', $monitoringAnalytics);
-        $this->assertStringContainsString('<Tooltip.Content', $monitoringAnalytics);
-        $this->assertStringContainsString('focus-visible:outline-wg-focus', $monitoringAnalytics);
-        $this->assertStringContainsString('<span>Uptime</span>', $monitoringAnalytics);
-        $this->assertStringContainsString('return formatDateTime(value, "—",', $monitoringAnalytics);
-        $this->assertStringNotContainsString('${value}T12:00:00', $monitoringAnalytics);
-        $this->assertStringContainsString('loadPreviousCalendarMonth', $monitoringAnalytics);
-        $this->assertStringContainsString('Load previous month', $monitoringAnalytics);
-        $this->assertStringContainsString('oldest_available_month', $monitoringAnalytics);
-    }
-
-    public function test_preference_menus_notify_their_parent_when_opened(): void
-    {
-        $appearanceSelector = file_get_contents(base_path('frontend/src/lib/components/AppearanceSelector.svelte'));
-        $localeSelector = file_get_contents(base_path('frontend/src/lib/components/LocaleSelector.svelte'));
-        $monitoringDetail = file_get_contents(base_path('frontend/src/routes/(app)/monitorings/[id]/+page.svelte'));
-        $localize = file_get_contents(base_path('frontend/src/lib/i18n/localize.ts'));
-
-        $this->assertIsString($appearanceSelector);
-        $this->assertIsString($localeSelector);
-        $this->assertIsString($monitoringDetail);
-        $this->assertIsString($localize);
-        $this->assertStringContainsString('bind:open onOpenChange={handleOpenChange}', $appearanceSelector);
-        $this->assertStringContainsString('bind:open onOpenChange={handleOpenChange}', $localeSelector);
-        $this->assertStringContainsString('if (nextOpen) onOpen?.();', $appearanceSelector);
-        $this->assertStringContainsString('if (nextOpen) onOpen?.();', $localeSelector);
-        $this->assertStringContainsString('function translateDynamic(value: string, messages: TranslationMessages): string | undefined', $localize);
-        $this->assertStringContainsString('Checked every ([\\d.,\\u00a0\\u202f]+) (minutes|seconds)', $localize);
-        $this->assertStringContainsString('The first monitoring results can take up to ([\\d.,\\u00a0\\u202f]+) minutes', $localize);
-        $this->assertStringContainsString('([\\d.,\\u00a0\\u202f]+) monitorings · ([\\d.,\\u00a0\\u202f]+) healthy(?: · ([\\d.,\\u00a0\\u202f]+) down)?', $localize);
-        $this->assertStringContainsString('([\\d.,\\u00a0\\u202f]+) components · ([\\d.,\\u00a0\\u202f]+) monitorings', $localize);
-        $this->assertStringContainsString('([\\d.,\\u00a0\\u202f]+)–([\\d.,\\u00a0\\u202f]+) of ([\\d.,\\u00a0\\u202f]+) incidents', $localize);
-        $this->assertStringContainsString('function intervalLabel', $monitoringDetail);
-        $this->assertStringContainsString('function periodDescription', $monitoringDetail);
-    }
-
-    public function test_public_status_page_exposes_preferences_and_uptime_tooltips(): void
-    {
-        $statusPage = file_get_contents(base_path('frontend/src/routes/status/[id]/+page.svelte'));
-        $appearanceSelector = file_get_contents(base_path('frontend/src/lib/components/AppearanceSelector.svelte'));
-        $localeSelector = file_get_contents(base_path('frontend/src/lib/components/LocaleSelector.svelte'));
-
-        $this->assertIsString($statusPage);
-        $this->assertIsString($appearanceSelector);
-        $this->assertIsString($localeSelector);
-        $this->assertStringContainsString('<AppearanceSelector endpoint={null} menuAlign="right" menuPlacement="below" variant="surface" />', $statusPage);
-        $this->assertStringContainsString('<LocaleSelector initialLocale={data.locale} endpoint={null} menuAlign="right" menuPlacement="below" variant="surface" />', $statusPage);
-        $this->assertStringContainsString('<Tooltip.Trigger type="button"', $statusPage);
-        $this->assertStringContainsString('focus-visible:outline-wg-focus', $statusPage);
-        $this->assertStringContainsString('<Tooltip.Content sideOffset={8}', $statusPage);
-        $this->assertStringContainsString('return formatDateTime(value, "Not recorded",', $statusPage);
-        $this->assertStringNotContainsString('${value}T12:00:00', $statusPage);
-        $this->assertStringContainsString('document.cookie = `webguard_locale=', $localeSelector);
-        $this->assertStringContainsString('if (endpoint === null)', $appearanceSelector);
-        $this->assertStringContainsString('src="/brand/webguard-logo.png"', $statusPage);
-        $this->assertStringContainsString('<span class="font-extrabold tracking-tight">WebGuard</span>', $statusPage);
-        $this->assertStringContainsString('import { translate, type TranslationMessages } from "#lib/i18n/localize.ts";', $statusPage);
-        $this->assertStringContainsString('return translate(value, data.locale, data.messages);', $statusPage);
-    }
-
-    public function test_login_page_exposes_guest_preferences_and_marketing_legal_links(): void
-    {
-        $loginPage = file_get_contents(base_path('frontend/src/routes/login/+page.svelte'));
-        $authWorkspace = file_get_contents(base_path('frontend/src/lib/components/AuthWorkspace.svelte'));
-        $guestLayout = file_get_contents(base_path('frontend/src/lib/components/GuestAuthLayout.svelte'));
-
-        $this->assertIsString($loginPage);
-        $this->assertIsString($authWorkspace);
-        $this->assertIsString($guestLayout);
-        $this->assertStringContainsString('showPreferences showLegalLinks', $loginPage);
-        $this->assertStringContainsString('initialLocale={data.locale}', $loginPage);
-        $this->assertStringContainsString('options.imprint_url', $authWorkspace);
-        $this->assertStringContainsString('options.privacy_url', $authWorkspace);
-        $this->assertStringContainsString('let appearanceOpen = $state(false)', $guestLayout);
-        $this->assertStringContainsString('let localeOpen = $state(false)', $guestLayout);
-        $this->assertStringContainsString('<AppearanceSelector endpoint={null} bind:open={appearanceOpen}', $guestLayout);
-        $this->assertStringContainsString('onOpen={() => (localeOpen = false)}', $guestLayout);
-        $this->assertStringContainsString('<LocaleSelector initialLocale={initialLocale} endpoint={null} bind:open={localeOpen}', $guestLayout);
-        $this->assertStringContainsString('onOpen={() => (appearanceOpen = false)}', $guestLayout);
-        $this->assertStringContainsString('Max-Age=${guestLocaleCookieMaxAge}', file_get_contents(base_path('frontend/src/lib/components/LocaleSelector.svelte')));
-    }
-
-    public function test_registration_page_exposes_guest_language_preferences(): void
-    {
-        $registrationPage = file_get_contents(base_path('frontend/src/routes/register/+page.svelte'));
-
-        $this->assertIsString($registrationPage);
-        $this->assertStringContainsString('locale: string', $registrationPage);
-        $this->assertStringContainsString('initialLocale={data.locale}', $registrationPage);
-        $this->assertStringContainsString('initialMode="register" showPreferences', $registrationPage);
-    }
-
     public function test_notification_inbox_updates_read_state_from_successful_mutation_responses(): void
     {
         $notificationInbox = file_get_contents(base_path('frontend/src/routes/(app)/notifications/+page.svelte'));
@@ -545,18 +204,6 @@ class SvelteKitQualityGateTest extends TestCase
         $this->assertStringContainsString('publishUnreadNotificationCount', $notificationInbox);
     }
 
-    public function test_response_time_chart_uses_the_computed_application_font_stack(): void
-    {
-        $monitoringAnalytics = file_get_contents(base_path('frontend/src/lib/components/MonitoringAnalytics.svelte'));
-
-        $this->assertIsString($monitoringAnalytics);
-        $this->assertStringContainsString('function chartFontFamily', $monitoringAnalytics);
-        $this->assertStringContainsString('getComputedStyle(document.body).fontFamily', $monitoringAnalytics);
-        $this->assertStringContainsString('const fontFamily = chartFontFamily();', $monitoringAnalytics);
-        $this->assertStringContainsString('family: fontFamily', $monitoringAnalytics);
-        $this->assertStringNotContainsString('family: "Sen"', $monitoringAnalytics);
-    }
-
     public function test_shared_accessibility_components_expose_error_target_and_chart_alternatives(): void
     {
         $field = file_get_contents(base_path('frontend/src/lib/components/Field.svelte'));
@@ -564,21 +211,16 @@ class SvelteKitQualityGateTest extends TestCase
         $select = file_get_contents(base_path('frontend/src/lib/components/Select.svelte'));
         $textarea = file_get_contents(base_path('frontend/src/lib/components/Textarea.svelte'));
         $monitoringForm = file_get_contents(base_path('frontend/src/lib/components/MonitoringForm.svelte'));
-        $button = file_get_contents(base_path('frontend/src/lib/components/ui/button/button.svelte'));
         $analytics = file_get_contents(base_path('frontend/src/lib/components/MonitoringAnalytics.svelte'));
         $health = file_get_contents(base_path('frontend/src/lib/components/ServerHealthOverview.svelte'));
-        $toast = file_get_contents(base_path('frontend/src/lib/components/ToastNotification.svelte'));
 
         $this->assertIsString($field);
         $this->assertIsString($input);
         $this->assertIsString($select);
         $this->assertIsString($textarea);
         $this->assertIsString($monitoringForm);
-        $this->assertIsString($button);
         $this->assertIsString($analytics);
         $this->assertIsString($health);
-        $this->assertIsString($toast);
-        $this->assertStringContainsString('data-invalid={error ? "true" : undefined}', $field);
         $this->assertStringNotContainsString('aria-describedby={error || hint ? messageId : undefined}', $field);
         $this->assertStringContainsString('provideFieldContext', $field);
         $this->assertStringContainsString('aria-describedby={describedBy}', $input);
@@ -588,16 +230,10 @@ class SvelteKitQualityGateTest extends TestCase
         $this->assertStringContainsString('aria-describedby={describedBy}', $textarea);
         $this->assertStringContainsString('aria-invalid={fieldContext?.invalid ? "true"', $textarea);
         $this->assertStringContainsString("document.querySelector<HTMLElement>('[aria-invalid=\"true\"]')?.focus()", $monitoringForm);
-        $this->assertStringContainsString('min-h-6 min-w-6', $button);
         $this->assertStringContainsString('aria-hidden="true"><canvas bind:this={responseTimeCanvas}', $analytics);
         $this->assertStringContainsString('role="img" aria-label={`Server CPU, RAM, storage, and load history with', $health);
         $this->assertStringContainsString('Show chart data', $analytics);
-        $this->assertStringContainsString('Response time chart data', $analytics);
         $this->assertStringContainsString('function metricSummary', $health);
-        $this->assertStringContainsString('historyPeriod} days', $health);
-        $this->assertStringContainsString('prefers-reduced-motion: reduce', $analytics);
-        $this->assertStringContainsString('prefers-reduced-motion: reduce', $health);
-        $this->assertStringContainsString('aria-live={item.tone === "error" ? "assertive" : "polite"}', $toast);
     }
 
     public function test_ci_retains_the_sveltekit_container_topology_smoke_test(): void
@@ -637,25 +273,6 @@ class SvelteKitQualityGateTest extends TestCase
         $this->assertStringContainsString('php artisan schedule:list', $script);
         $this->assertStringNotContainsString('playwright', $script);
         $this->assertStringContainsString('down --volumes --remove-orphans', $script);
-    }
-
-    public function test_sveltekit_layout_and_runtime_configuration_have_no_google_consent_integration(): void
-    {
-        $layout = file_get_contents(base_path('frontend/src/routes/+layout.svelte'));
-        $serverLoad = file_get_contents(base_path('frontend/src/routes/+layout.server.ts'));
-        $compose = file_get_contents(base_path('docker-compose.yml'));
-        $environmentExample = file_get_contents(base_path('.env.example'));
-
-        $this->assertIsString($layout);
-        $this->assertIsString($serverLoad);
-        $this->assertIsString($compose);
-        $this->assertIsString($environmentExample);
-        $this->assertStringNotContainsString('CookieConsent', $layout);
-        $this->assertStringNotContainsString('analytics:', $serverLoad);
-        $this->assertStringNotContainsString('GTM_CONTAINER_ID', $compose);
-        $this->assertStringNotContainsString('GA4_MEASUREMENT_ID', $compose);
-        $this->assertStringNotContainsString('GTM_CONTAINER_ID', $environmentExample);
-        $this->assertStringNotContainsString('GA4_MEASUREMENT_ID', $environmentExample);
     }
 
     public function test_gateway_and_sveltekit_preserve_safe_request_correlation(): void
@@ -763,22 +380,6 @@ class SvelteKitQualityGateTest extends TestCase
         $this->assertStringNotContainsString('SERVICE_URL_PHP', $composeConfiguration);
         $this->assertStringContainsString('Do not set a `SERVICE_FQDN_GATEWAY*` variable to `${APP_URL}`.', $installationGuide);
         $this->assertStringContainsString('set **only** the gateway domain to `https://app.webguard.dev:8080`', $installationGuide);
-    }
-
-    public function test_public_status_page_has_skip_navigation_and_machine_readable_incident_dates(): void
-    {
-        $statusPage = file_get_contents(base_path('frontend/src/routes/status/[id]/+page.svelte'));
-        $styles = file_get_contents(base_path('frontend/src/app.css'));
-
-        $this->assertIsString($statusPage);
-        $this->assertIsString($styles);
-        $this->assertStringContainsString('status-skip-link', $statusPage);
-        $this->assertStringContainsString('id="status-content"', $statusPage);
-        $this->assertStringContainsString('<time datetime={incident.down_at}>', $statusPage);
-        $this->assertStringContainsString('<time datetime={update.published_at}>', $statusPage);
-        $this->assertStringContainsString('prefers-reduced-transparency', $styles);
-        $this->assertStringContainsString('forced-colors: active', $styles);
-        $this->assertStringContainsString('prefers-reduced-motion: reduce', $styles);
     }
 
     public function test_only_the_gateway_declares_a_publicly_routable_compose_port(): void

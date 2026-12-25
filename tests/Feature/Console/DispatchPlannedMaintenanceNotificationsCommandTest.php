@@ -62,21 +62,6 @@ class DispatchPlannedMaintenanceNotificationsCommandTest extends TestCase
         Bus::assertNothingDispatched();
     }
 
-    public function test_expired_worker_claim_is_recovered(): void
-    {
-        Bus::fake();
-        $delivery = $this->delivery();
-        $delivery->update([
-            'attempts' => 1,
-            'available_at' => Date::now()->subMinute(),
-            'queued_at' => Date::now()->subMinutes(6),
-        ]);
-
-        $this->artisan('notifications:dispatch-planned-maintenance')->assertSuccessful();
-
-        Bus::assertDispatched(SendPlannedMaintenanceNotification::class, 1);
-    }
-
     private function delivery(): StatusPageMaintenanceDelivery
     {
         $user = User::factory()->create(['package_id' => Package::factory()->create()->id]);

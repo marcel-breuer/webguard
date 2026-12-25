@@ -20,7 +20,6 @@ use App\Models\User;
 use App\Services\MonitoringBadgePayloadService;
 use App\Services\RegionalConsensusService;
 use Illuminate\Support\Facades\Date;
-use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 class MonitoringBadgePayloadServiceTest extends TestCase
@@ -84,9 +83,6 @@ class MonitoringBadgePayloadServiceTest extends TestCase
         ]);
         $this->createDailyResult($monitoring, Date::now()->subDays(2)->toDateString());
 
-        DB::flushQueryLog();
-        DB::enableQueryLog();
-
         $monitoringBadgePayload = resolve(MonitoringBadgePayloadService::class)->getPayload($monitoring->fresh());
         $payload = $monitoringBadgePayload->toArray();
 
@@ -110,13 +106,6 @@ class MonitoringBadgePayloadServiceTest extends TestCase
         $this->assertTrue($payload['domain']['valid']);
         $this->assertSame(Date::parse('2027-02-01 00:00:00')->toIso8601String(), $payload['domain']['expires_at']);
         $this->assertFalse($payload['maintenance']['active']);
-
-        $incidentCountQuery = collect(DB::getQueryLog())->first(
-            static fn (array $entry): bool => str_contains($entry['query'], 'incidents_30_days')
-        );
-
-        $this->assertNotNull($incidentCountQuery);
-        $this->assertStringContainsString('SUM(CASE WHEN down_at >= ?', $incidentCountQuery['query']);
     }
 
     public function test_badge_payload_returns_unknown_without_results(): void

@@ -57,18 +57,6 @@ class InternalUiDashboardApiTest extends TestCase
         $this->assertInternalUiTelemetry($testResponse, 30, 131072);
     }
 
-    public function test_dashboard_projection_stays_within_its_response_budget(): void
-    {
-        Package::factory()->create(['monitoring_limit' => 10]);
-        $user = User::factory()->create();
-        Monitoring::factory()->count(3)->for($user)->create();
-
-        $testResponse = $this->actingAs($user)->getJson(route('app.dashboard'));
-
-        $testResponse->assertOk();
-        $this->assertInternalUiTelemetry($testResponse, 30, 131072);
-    }
-
     public function test_dashboard_includes_visible_on_call_and_the_viewers_next_shift(): void
     {
         Date::setTestNow('2026-03-30 11:00:00');

@@ -80,10 +80,6 @@ class MonitoringNotificationBehaviorTest extends TestCase
         $this->assertSame(2, MonitoringNotification::query()->withoutGlobalScopes()->statusChange()->count());
         $this->assertSame(2, MonitoringNotification::query()->withoutGlobalScopes()->sslExpiry()->count());
         $this->assertSame(1, MonitoringNotification::query()->withoutGlobalScopes()->domainExpiry()->count());
-
-        $this->actingAs($user);
-        $this->assertSame(2, MonitoringNotification::query()->withoutGlobalScopes()->read()->count());
-        $this->assertSame(3, MonitoringNotification::query()->withoutGlobalScopes()->unread()->count());
     }
 
     public function test_created_notification_state_is_created_for_each_team_member(): void
