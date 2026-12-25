@@ -11,6 +11,7 @@ use App\Support\HttpStatusCodeRanges;
 use DateTimeImmutable;
 use DateTimeZone;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -58,7 +59,7 @@ final class LiveTodayAvailability
         }
 
         /** @var iterable<object{monitoring_id:string,created_at:string,status:string|null,http_status_code:int|null,server_health_metrics:string|null,vital_values:string|null}> $rows */
-        $rows = DB::table((new MonitoringResponse())->getTable())
+        $rows = $this->responses()
             ->whereIn('monitoring_id', $monitoringsById->keys()->all())
             ->where('created_at', '>=', $state['until'])
             ->where('created_at', '<=', $now->toDateTimeString())
@@ -148,13 +149,23 @@ final class LiveTodayAvailability
     }
 
     /**
+     * Forced, because the optimizer otherwise picks an index that only narrows by monitoring and then
+     * walks its whole history.
+     */
+    private function responses(): Builder
+    {
+        return DB::table((new MonitoringResponse())->getTable())
+            ->forceIndex('idx_monitoring_response_results_monitoring_created_id');
+    }
+
+    /**
      * Answered from the (monitoring_id, created_at) index without reading any row.
      *
      * @param  array<int, int|string>  $monitoringIds
      */
     private function countResponses(array $monitoringIds, Carbon $start, string $until): int
     {
-        return DB::table((new MonitoringResponse())->getTable())
+        return $this->responses()
             ->whereIn('monitoring_id', $monitoringIds)
             ->where('created_at', '>=', $start->toDateTimeString())
             ->where('created_at', '<', $until)
