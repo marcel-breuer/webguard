@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\StatusPage;
 use App\Services\PublicStatusPayloadService;
+use App\Support\PublicStatusCache;
+use App\Support\PublicStatusResourceResolver;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Date;
@@ -33,10 +36,25 @@ class PublicStatusPayloadController extends Controller
         return response($body, 200, ['Content-Type' => ($format === 'rss' ? 'application/rss+xml' : 'application/atom+xml').'; charset=UTF-8', 'Cache-Control' => 'public, max-age=60, stale-while-revalidate=300']);
     }
 
-    public function __invoke(string $status, PublicStatusPayloadService $publicStatusPayloadService): JsonResponse
-    {
-        return response()
-            ->json(['data' => $publicStatusPayloadService->payload($status)])
-            ->header('Cache-Control', 'public, max-age=30, stale-while-revalidate=60');
+    public function __invoke(
+        string $status,
+        PublicStatusPayloadService $publicStatusPayloadService,
+        PublicStatusResourceResolver $publicStatusResourceResolver,
+        PublicStatusCache $publicStatusCache
+    ): JsonResponse {
+        $resource = $publicStatusResourceResolver->resolve($status);
+
+        if ($resource instanceof StatusPage) {
+            abort_unless($resource->is_public, 404);
+            $response = $publicStatusCache->json(
+                'payload',
+                $resource,
+                static fn (): array => ['data' => $publicStatusPayloadService->payload($resource->id)]
+            );
+        } else {
+            $response = response()->json(['data' => $publicStatusPayloadService->payload($status)]);
+        }
+
+        return $response->header('Cache-Control', 'public, max-age=30, stale-while-revalidate=60');
     }
 }
