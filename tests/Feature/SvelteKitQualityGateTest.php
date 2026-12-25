@@ -284,7 +284,10 @@ class SvelteKitQualityGateTest extends TestCase
         $this->assertStringContainsString('const unreadCount = payload.meta?.unread_count ?? meta.unread_count;', $notificationInbox);
         $this->assertStringContainsString('ssl_expiring: "SSL Expiring"', $notificationInbox);
         $this->assertStringContainsString('function hasTechnicalMessage', $notificationInbox);
-        $this->assertStringContainsString('{#if !hasTechnicalMessage(entry)}', $notificationInbox);
+        $this->assertStringContainsString('{hasTechnicalMessage(entry) ? entry.monitoring.name : entry.message}', $notificationInbox);
+        $this->assertStringContainsString('const byDay = new Map', $notificationInbox);
+        $this->assertStringContainsString('{" · "}', $notificationInbox);
+        $this->assertStringContainsString('goto(`/monitorings/${entry.monitoring.id}`)', $notificationInbox);
         $this->assertStringContainsString('target="_blank" rel="noopener noreferrer"', $notificationInbox);
 
         $appShell = file_get_contents(base_path('frontend/src/lib/components/AppShell.svelte'));
@@ -296,6 +299,38 @@ class SvelteKitQualityGateTest extends TestCase
         $this->assertStringContainsString('size-1.5 rounded-full bg-wg-accent', $appShell);
         $this->assertStringContainsString('webguard:notifications-count', $appShell);
         $this->assertStringContainsString('publishUnreadNotificationCount', $notificationInbox);
+        $this->assertStringContainsString('function groups()', $notificationInbox);
+        $this->assertStringContainsString('DropdownMenu.Item disabled={markingRead === entry.id}', $notificationInbox);
+        $this->assertStringContainsString('/^[A-Z][A-Z0-9_]*$/', $notificationInbox);
+
+        $adminCrudTable = file_get_contents(base_path('frontend/src/lib/components/AdminCrudTable.svelte'));
+        $this->assertIsString($adminCrudTable);
+        $this->assertStringContainsString('<DropdownMenu.Content', $adminCrudTable);
+        $this->assertStringContainsString('text-right font-mono tabular-nums', $adminCrudTable);
+
+        $serverInstances = file_get_contents(base_path('frontend/src/routes/(app)/admin/server-instances/+page.svelte'));
+        $this->assertIsString($serverInstances);
+        $this->assertStringContainsString('healthLabels', $serverInstances);
+        $this->assertStringContainsString('translate(label, page.data.locale, page.data.messages)', $serverInstances);
+    }
+
+    public function test_settings_and_admin_redesign_keeps_localized_values_and_mobile_actions(): void
+    {
+        $settingsSection = file_get_contents(base_path('frontend/src/lib/components/SettingsSection.svelte'));
+        $profile = file_get_contents(base_path('frontend/src/routes/(app)/profile/+page.svelte'));
+        $users = file_get_contents(base_path('frontend/src/routes/(app)/admin/users/+page.svelte'));
+        $adminCrudTable = file_get_contents(base_path('frontend/src/lib/components/AdminCrudTable.svelte'));
+
+        $this->assertIsString($settingsSection);
+        $this->assertIsString($profile);
+        $this->assertIsString($users);
+        $this->assertIsString($adminCrudTable);
+        $this->assertStringContainsString('scroll-mt-28', $settingsSection);
+        $this->assertStringContainsString('[hyphens:auto]', $settingsSection);
+        $this->assertStringContainsString('apiKey.abilities.map(abilityLabel)', $profile);
+        $this->assertStringContainsString('roleLabel(String(value ?? ""))', $users);
+        $this->assertStringContainsString('sm:hidden', $adminCrudTable);
+        $this->assertStringContainsString('MoreHorizontalIcon', $adminCrudTable);
     }
 
     public function test_shared_accessibility_components_expose_error_target_and_chart_alternatives(): void

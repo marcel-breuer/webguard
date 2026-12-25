@@ -119,7 +119,7 @@
     }
 
     function isActive(href: string): boolean {
-        return currentPath === href || (href !== appRoutes.dashboard && currentPath.startsWith(`${href}/`));
+        return currentPath === href || (href !== appRoutes.dashboard && href !== appRoutes.adminDashboard && currentPath.startsWith(`${href}/`));
     }
 
     function navigationSectionId(label: string): string {

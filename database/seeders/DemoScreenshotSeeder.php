@@ -59,7 +59,7 @@ class DemoScreenshotSeeder extends Seeder
                 'role' => UserRole::DEMO->value,
                 'package_id' => $packageId,
                 'locale' => 'en',
-                'format_locale' => 'en',
+                'format_locale' => 'en-GB',
                 'theme' => 'light',
                 'notification_channels' => json_encode($this->notificationChannels(), JSON_THROW_ON_ERROR),
                 'monitoring_digest_enabled' => true,
