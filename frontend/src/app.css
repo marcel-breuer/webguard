@@ -4,6 +4,9 @@
 @custom-variant dark (&:where(.dark, .dark *));
 @custom-variant data-checked (&[data-state=checked]);
 @custom-variant data-unchecked (&[data-state=unchecked]);
+@custom-variant data-active (&:is([data-state=active], [data-active]));
+@custom-variant data-horizontal (&[data-orientation=horizontal]);
+@custom-variant data-vertical (&[data-orientation=vertical]);
 
 @theme inline {
     --font-sans: var(--wg-font-sans);

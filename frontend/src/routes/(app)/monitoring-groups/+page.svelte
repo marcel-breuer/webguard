@@ -4,13 +4,14 @@
     import { requestConfirmation } from "#lib/confirmation.ts";
     import { page } from "$app/state";
     import * as Alert from "#lib/components/ui/alert/index.ts";
-    import { Button as ActionLink } from "#lib/components/ui/button/index.ts";
     import { invalidateAll } from "$app/navigation";
     import { FirstPartyApiError, requestFirstPartyApi } from "#lib/api/client.ts";
-    import { formatNumber } from "#lib/i18n/format.ts";
+    import { formatNumber, formatPercentage } from "#lib/i18n/format.ts";
     import { translate } from "#lib/i18n/localize.ts";
     import Button from "#lib/components/Button.svelte";
-    import Card from "#lib/components/Card.svelte";
+    import StatusBadge from "#lib/components/StatusBadge.svelte";
+    import * as DropdownMenu from "#lib/components/ui/dropdown-menu/index.ts";
+    import { MoreHorizontal } from "@lucide/svelte";
     import Dialog from "#lib/components/Dialog.svelte";
     import EmptyState from "#lib/components/EmptyState.svelte";
     import MonitoringGroupForm from "#lib/components/MonitoringGroupForm.svelte";
@@ -23,6 +24,23 @@
     let editing = $state<MonitoringGroup | null>(null);
     let actionError = $state("");
     let actionPending = $state(false);
+
+    function text(value: string): string { return translate(value, page.data.locale, page.data.messages); }
+
+    function healthTone(group: MonitoringGroup): "healthy" | "danger" | "neutral" | "paused" {
+        if (group.health.down > 0) return "danger";
+        if (group.health.unknown > 0 || group.assignable_monitoring_count === 0) return "neutral";
+
+        return group.health.active === 0 ? "paused" : "healthy";
+    }
+
+    function healthLabel(group: MonitoringGroup): string {
+        if (group.health.down > 0) return text(":count down").replace(":count", formatNumber(group.health.down));
+        if (group.assignable_monitoring_count === 0) return text("No monitorings");
+        if (group.health.unknown > 0) return text(":count not checked").replace(":count", formatNumber(group.health.unknown));
+
+        return text(group.health.active === 0 ? "Paused" : "Operational");
+    }
 
     async function reload(): Promise<void> {
         createOpen = false;
@@ -75,7 +93,7 @@
         {#snippet actions()}<Button class="min-h-9 w-full sm:w-auto" onclick={() => (createOpen = true)}>Create group</Button>{/snippet}
     </PageHeader>
     {#if actionError}<Alert.Root variant="destructive" class="mb-6 font-bold" role="alert"><Alert.Description>{actionError}</Alert.Description></Alert.Root>{/if}
-    {#if data.groups.data.length === 0}<EmptyState title="No monitoring groups yet" description="Create a group to organize related private monitorings." />{:else}<section class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,17rem),1fr))] gap-4" aria-label="Monitoring groups">{#each data.groups.data as group (group.id)}<Card title={group.name} description={group.description ?? "No description provided."}>{#snippet actions()}<span class="text-sm font-medium tabular-nums text-wg-text-muted">{formatNumber(group.assignable_monitoring_count)} monitorings</span>{/snippet}{#if group.sla.target_percentage !== null}<p class="mb-4 text-sm text-wg-text-muted">SLA target: <strong class="font-semibold tabular-nums text-wg-text">{group.sla.target_percentage.toFixed(2)}%</strong> · Monthly email {group.sla.monthly_reports_enabled ? "enabled" : "disabled"}</p>{/if}{#if group.escalation_policy}<p class="mb-4 text-sm text-wg-text-muted">{translate("Escalation policy", page.data.locale, page.data.messages)}: <strong class="font-semibold text-wg-text">{group.escalation_policy.name}</strong></p>{/if}<div class="flex flex-wrap gap-3"><Button class="min-h-10 px-3 py-1.5" variant="secondary" type="button" disabled={actionPending} aria-busy={actionPending} onclick={() => edit(group)}>Edit</Button>{#if group.sla.target_percentage !== null}<ActionLink variant="outline" class="min-h-10 no-underline" href={`/api/monitoring-groups/${group.id}/sla-report`}>Download previous month CSV</ActionLink>{/if}<Button class="min-h-10 px-3 py-1.5" variant="danger" type="button" disabled={actionPending} aria-busy={actionPending} onclick={() => remove(group)}>Delete</Button></div></Card>{/each}</section>{/if}
+    {#if data.groups.data.length === 0}<EmptyState title={text("No monitoring groups yet")} description={text("Create a group to organize related private monitorings.")} />{:else}<section class="overflow-visible rounded-xl border border-wg-border" aria-label={text("Monitoring groups")}><div class="hidden grid-cols-[minmax(0,1.8fr)_9rem_7rem_6rem_10rem_2.25rem] gap-4 border-b border-wg-border px-4 py-3 text-xs text-wg-text-muted sm:grid"><span>{text("Group")}</span><span>{text("Status")}</span><span class="text-right">{text("Monitorings")}</span><span class="text-right">SLA</span><span>{text("Escalation policy")}</span><span></span></div>{#each data.groups.data as group (group.id)}<article class="grid gap-2 border-b border-wg-border px-4 py-3 last:border-b-0 sm:grid-cols-[minmax(0,1.8fr)_9rem_7rem_6rem_10rem_2.25rem] sm:items-center sm:gap-4 sm:py-4"><div class="flex min-w-0 items-start justify-between gap-3 sm:contents"><div class="min-w-0"><h2 class="truncate font-semibold">{group.name}</h2><p class="mt-1 truncate text-sm text-wg-text-muted">{group.description ?? text("No description provided.")}</p></div><DropdownMenu.Root><DropdownMenu.Trigger class="flex size-9 sm:order-last shrink-0 items-center justify-center rounded-lg border border-wg-border text-wg-text-muted hover:bg-wg-surface-muted focus-visible:ring-2 focus-visible:ring-wg-focus" aria-label={text("Group actions")} title={text("Group actions")}><MoreHorizontal class="size-4" aria-hidden="true" /></DropdownMenu.Trigger><DropdownMenu.Content variant="raised" class="w-48 p-1.5 text-wg-text" align="end" sideOffset={8} portalProps={{ to: "#localized-app" }}><DropdownMenu.Item class="cursor-pointer px-3 py-2" disabled={actionPending} onSelect={() => void edit(group)}>{text("Edit")}</DropdownMenu.Item>{#if group.sla.target_percentage !== null}<DropdownMenu.Item class="cursor-pointer px-3 py-2" onSelect={() => window.location.assign(`/api/monitoring-groups/${group.id}/sla-report`)}>{text("Download previous month CSV")}</DropdownMenu.Item>{/if}<DropdownMenu.Separator /><DropdownMenu.Item variant="destructive" class="cursor-pointer px-3 py-2" disabled={actionPending} onSelect={() => void remove(group)}>{text("Delete")}</DropdownMenu.Item></DropdownMenu.Content></DropdownMenu.Root></div><div><StatusBadge tone={healthTone(group)} label={healthLabel(group)} /></div><p class="m-0 hidden text-sm tabular-nums sm:block sm:text-right">{formatNumber(group.assignable_monitoring_count)}</p><p class="m-0 hidden text-sm tabular-nums sm:block sm:text-right">{group.sla.target_percentage === null ? "—" : formatPercentage(group.sla.target_percentage)}</p><p class="m-0 hidden truncate text-sm text-wg-text-muted sm:block">{group.escalation_policy?.name ?? "—"}</p><p class="m-0 text-sm text-wg-text-muted sm:hidden">{formatNumber(group.assignable_monitoring_count)} {text("monitorings")}{group.sla.target_percentage === null ? "" : ` · SLA ${formatPercentage(group.sla.target_percentage)}`}{group.escalation_policy ? ` · ${group.escalation_policy.name}` : ""}</p></article>{/each}</section>{/if}
 </PageContainer>
 
 <Dialog bind:open={createOpen} title="Create monitoring group" description="Assign private monitorings now or update the group later."><MonitoringGroupForm action="/api/monitoring-groups" method="POST" assignments={data.assignments.data} escalationPolicies={data.escalationPolicies} escalationPoliciesError={data.escalationPoliciesError} onSuccess={reload} /></Dialog>

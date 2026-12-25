@@ -34,6 +34,7 @@
     let webhooks = $state<Webhook[]>([]);
     let loading = $state(true);
     let loadFailed = $state(false);
+    let loadForbidden = $state(false);
     let busyId = $state<string | null>(null);
     let confirmDeleteId = $state<string | null>(null);
     let message = $state("");
@@ -50,9 +51,14 @@
     async function load(): Promise<void> {
         loading = true;
         loadFailed = false;
+        loadForbidden = false;
         try {
             webhooks = (await requestFirstPartyApi<Webhook[]>(base)).data;
-        } catch {
+        } catch (error) {
+            if (error instanceof FirstPartyApiError && error.status === 403) {
+                loadForbidden = true;
+                return;
+            }
             loadFailed = true;
         } finally {
             loading = false;
@@ -140,6 +146,8 @@
 <div class="grid gap-4">
     {#if loading}
         <p class="m-0 text-sm text-wg-text-muted" role="status">{t("Loading webhooks…")}</p>
+    {:else if loadForbidden}
+        <p class="m-0 text-sm text-wg-text-muted" role="status">{t("You are not allowed to manage webhooks for this status page.")}</p>
     {:else if loadFailed}
         <Alert variant="destructive" role="alert" class="text-sm font-medium">{t("Webhooks could not be loaded.")} <Button type="button" variant="quiet" onclick={load}>{t("Try again")}</Button></Alert>
     {:else}

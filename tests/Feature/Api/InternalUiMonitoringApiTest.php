@@ -486,6 +486,30 @@ class InternalUiMonitoringApiTest extends TestCase
         ]))->assertUnprocessable();
     }
 
+    public function test_internal_ui_monitoring_group_list_counts_health_of_active_private_monitorings(): void
+    {
+        $user = User::factory()->create();
+        $group = MonitoringGroup::query()->create(['user_id' => $user->id, 'name' => 'Production']);
+
+        foreach ([MonitoringStatus::UP, MonitoringStatus::DOWN, null] as $monitoringStatus) {
+            $monitoring = Monitoring::factory()->for($user)->create();
+            $group->monitorings()->attach($monitoring);
+
+            if ($monitoringStatus !== null) {
+                MonitoringResponse::query()->create(['monitoring_id' => $monitoring->id, 'status' => $monitoringStatus]);
+            }
+        }
+
+        $paused = Monitoring::factory()->for($user)->create(['status' => MonitoringLifecycleStatus::PAUSED]);
+        $group->monitorings()->attach($paused);
+        MonitoringResponse::query()->create(['monitoring_id' => $paused->id, 'status' => MonitoringStatus::DOWN]);
+
+        $this->actingAs($user)->getJson(route('app.monitoring-groups.index'))
+            ->assertOk()
+            ->assertJsonPath('data.0.assignable_monitoring_count', 4)
+            ->assertJsonPath('data.0.health', ['active' => 3, 'up' => 1, 'down' => 1, 'unknown' => 1]);
+    }
+
     public function test_internal_ui_monitoring_operations_manage_private_groups_preferences_and_maintenance(): void
     {
         $user = User::factory()->create();

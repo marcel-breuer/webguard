@@ -174,7 +174,7 @@
                         {/each}
                     {:else if selectedOptions[0]}
                         <span class="truncate">{selectedOptions[0].label}</span>
-                    {:else if availableOptions.length === 0}
+                    {:else if options === undefined && availableOptions.length === 0}
                         <span class="text-wg-text-muted"> </span>
                     {:else}
                         <span class="text-wg-text-muted">{placeholder}</span>

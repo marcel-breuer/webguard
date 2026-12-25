@@ -32,5 +32,6 @@ export interface MonitoringGroup {
     sla: { target_percentage: number | null; monthly_reports_enabled: boolean };
     escalation_policy: { id: string; name: string } | null;
     assignable_monitoring_count: number;
+    health: { active: number; up: number; down: number; unknown: number };
     assignments: MonitoringAssignment[];
 }
