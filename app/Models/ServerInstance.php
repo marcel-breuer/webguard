@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use Carbon\CarbonInterface;
+use Illuminate\Cache\Limiters\LimiterTimeoutException;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Attributes\Scope;
@@ -19,6 +20,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Hash;
+use Throwable;
 
 /**
  * @property string $api_key_hash
@@ -46,7 +48,15 @@ class ServerInstance extends Model
 
     use HasUlids;
 
-    private const int VERIFIED_KEY_TTL_SECONDS = 86400;
+    private const int CONCURRENT_HASH_CHECKS = 2;
+
+    private const int HASH_SLOT_EXPIRY_SECONDS = 10;
+
+    private const int HASH_SLOT_WAIT_SECONDS = 3;
+
+    private const int HASH_SLOT_POLL_MILLISECONDS = 50;
+
+    private const int REJECTED_KEY_TTL_SECONDS = 60;
 
     protected $keyType = 'string';
 
@@ -59,33 +69,37 @@ class ServerInstance extends Model
     }
 
     /**
-     * Cheap check for a key that already passed verifyApiKey(). Each hit extends the entry, so a scanner that
-     * keeps calling never falls back to bcrypt or to the failed-attempt limit.
+     * True or false for a valid or invalid key, null when no bcrypt slot came free in time.
+     *
+     * Scanners authenticate on every call and bcrypt costs ~250 ms, so both verdicts are remembered. Nothing here
+     * counts other callers' failures or looks at client addresses: a correct key can only be delayed, never refused.
      */
-    public function wasRecentlyVerified(string $apiKey): bool
+    public function verifyApiKey(string $apiKey): ?bool
     {
-        $cacheKey = $this->verifiedKeyCacheKey();
-        // A cache outage must not lock scanners out; bcrypt still decides then.
-        $cached = rescue(static fn (): mixed => Cache::get($cacheKey));
+        $proof = $this->apiKeyProof($apiKey);
+        $remembered = $this->rememberedVerdict($proof);
 
-        if (! is_string($cached) || ! hash_equals($cached, $this->apiKeyProof($apiKey))) {
-            return false;
+        if ($remembered !== null) {
+            return $remembered;
         }
 
-        rescue(static fn (): bool => Cache::touch($cacheKey, self::VERIFIED_KEY_TTL_SECONDS));
+        try {
+            // Bounds the CPU that guessing keys can take.
+            return Cache::funnel('instance-auth-slot:' . $this->getKey())
+                ->limit(self::CONCURRENT_HASH_CHECKS)
+                ->releaseAfter(self::HASH_SLOT_EXPIRY_SECONDS)
+                ->block(self::HASH_SLOT_WAIT_SECONDS)
+                ->sleep(self::HASH_SLOT_POLL_MILLISECONDS)
+                // Looked up again: a parallel request may have settled this key while we waited.
+                ->then(fn (): bool => $this->rememberedVerdict($proof) ?? $this->hashCheckAndRemember($apiKey, $proof));
+        } catch (LimiterTimeoutException) {
+            return null;
+        } catch (Throwable $throwable) {
+            // A cache outage must not lock scanners out.
+            report($throwable);
 
-        return true;
-    }
-
-    public function verifyApiKey(string $apiKey): bool
-    {
-        if (! Hash::check($apiKey, $this->api_key_hash)) {
-            return false;
+            return Hash::check($apiKey, $this->api_key_hash);
         }
-
-        rescue(fn (): bool => Cache::put($this->verifiedKeyCacheKey(), $this->apiKeyProof($apiKey), self::VERIFIED_KEY_TTL_SECONDS));
-
-        return true;
     }
 
     public function recordSeen(?CarbonInterface $timestamp = null): void
@@ -157,14 +171,33 @@ class ServerInstance extends Model
         ];
     }
 
-    private function verifiedKeyCacheKey(): string
+    private function rememberedVerdict(string $proof): ?bool
     {
-        return 'instance-auth:' . $this->getKey();
+        return rescue(function () use ($proof): ?bool {
+            $verified = Cache::get('instance-auth:' . $this->getKey());
+
+            if (is_string($verified) && hash_equals($verified, $proof)) {
+                return true;
+            }
+
+            return Cache::has('instance-auth-rejected:' . $proof) ? false : null;
+        });
+    }
+
+    private function hashCheckAndRemember(string $apiKey, string $proof): bool
+    {
+        $valid = Hash::check($apiKey, $this->api_key_hash);
+
+        rescue(fn (): bool => $valid
+            ? Cache::forever('instance-auth:' . $this->getKey(), $proof)
+            : Cache::put('instance-auth-rejected:' . $proof, true, self::REJECTED_KEY_TTL_SECONDS));
+
+        return $valid;
     }
 
     /**
-     * Keys may be user-chosen, so the stored hash stays bcrypt and the cached proof is an HMAC under the app key.
-     * The stored hash is part of the message: a rotated key stops matching at once.
+     * Keys may be user-chosen, so the stored hash stays bcrypt and what is cached is an HMAC under the app key.
+     * The stored hash is part of the message: rotating a key discards both verdicts at once.
      */
     private function apiKeyProof(string $apiKey): string
     {

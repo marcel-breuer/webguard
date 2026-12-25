@@ -8,6 +8,7 @@ use App\Models\ServerInstance;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Sleep;
 use Illuminate\Testing\TestResponse;
 use RuntimeException;
 use Tests\TestCase;
@@ -85,44 +86,52 @@ class InstanceAuthenticationTest extends TestCase
     public function test_cache_outage_falls_back_to_the_password_hash(): void
     {
         Cache::shouldReceive('get')->andThrow(new RuntimeException('cache down'));
-        Cache::shouldReceive('put')->andThrow(new RuntimeException('cache down'));
+        Cache::shouldReceive('put', 'forever', 'has', 'funnel')->andThrow(new RuntimeException('cache down'));
 
         $this->assertTrue($this->serverInstance->verifyApiKey(self::KEY));
         $this->assertFalse($this->serverInstance->verifyApiKey('wrong-instance-key-123456'));
     }
 
-    public function test_failed_keys_are_throttled_without_blocking_the_verified_scanner(): void
-    {
-        $this->poll(self::KEY)->assertOk();
-
-        for ($attempt = 0; $attempt < 10; $attempt++) {
-            $this->poll('wrong-instance-key-123456')->assertUnauthorized();
-        }
-
-        $this->poll('wrong-instance-key-123456')->assertTooManyRequests()->assertHeader('Retry-After');
-        $this->poll(self::KEY)->assertOk();
-
-        $this->travel(61)->seconds();
-        $this->poll('wrong-instance-key-123456')->assertUnauthorized();
-    }
-
-    public function test_throttled_attempts_skip_bcrypt(): void
+    public function test_a_repeated_wrong_key_is_hashed_only_once(): void
     {
         $spy = Hash::spy();
-        $spy->shouldReceive('check')->times(10)->andReturnFalse();
+        $spy->shouldReceive('check')->once()->andReturnFalse();
 
-        for ($attempt = 0; $attempt < 15; $attempt++) {
-            $this->poll('wrong-instance-key-123456');
+        for ($attempt = 0; $attempt < 3; $attempt++) {
+            $this->poll('wrong-instance-key-123456')->assertUnauthorized();
         }
     }
 
-    public function test_another_client_address_is_not_throttled_by_an_attacker(): void
+    public function test_failures_by_others_never_refuse_the_correct_key(): void
     {
-        for ($attempt = 0; $attempt < 11; $attempt++) {
-            $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.7'])->poll('wrong-instance-key-123456');
+        for ($attempt = 0; $attempt < 30; $attempt++) {
+            $this->poll('wrong-instance-key-' . $attempt)->assertUnauthorized();
         }
 
-        $this->withServerVariables(['REMOTE_ADDR' => '198.51.100.4'])->poll(self::KEY)->assertOk();
+        $this->poll(self::KEY)->assertOk();
+    }
+
+    public function test_busy_hash_slots_delay_only_unseen_keys_and_answer_retryably(): void
+    {
+        $this->poll(self::KEY)->assertOk();
+        Sleep::fake(syncWithCarbon: true);
+        $this->freezeTime();
+
+        foreach ([1, 2] as $slot) {
+            $this->assertTrue(Cache::lock('instance-auth-slot:' . $this->serverInstance->id . $slot, 60)->get());
+        }
+
+        $this->poll(self::KEY)->assertOk();
+        $this->poll('wrong-instance-key-123456')->assertServiceUnavailable()->assertHeader('Retry-After');
+    }
+
+    public function test_a_key_rejected_before_rotation_works_right_after_it(): void
+    {
+        $this->poll('second-instance-key-654321')->assertUnauthorized();
+
+        $this->serverInstance->update(['api_key_hash' => 'second-instance-key-654321']);
+
+        $this->poll('second-instance-key-654321')->assertOk();
     }
 
     private function poll(string $apiKey): TestResponse
