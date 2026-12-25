@@ -12,17 +12,15 @@ use App\Enums\StatusPageComponentSource;
 use App\Models\Incident;
 use App\Models\Monitoring;
 use App\Models\MonitoringDailyResult;
-use App\Models\MonitoringResponse;
 use App\Models\NotificationChannelDelivery;
 use App\Models\StatusPage;
 use App\Models\User;
 use App\Queries\MonitoringOverviewQuery;
-use App\Services\Availability\RawResponseAvailabilityAccumulator;
+use App\Services\Availability\LiveTodayAvailability;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Date;
-use Illuminate\Support\Facades\DB;
 
 class MonitoringOverviewService
 {
@@ -340,34 +338,6 @@ class MonitoringOverviewService
             return ['uptime_minutes' => 0, 'downtime_minutes' => 0, 'unknown_minutes' => 0];
         }
 
-        /** @var iterable<object{monitoring_id:string,created_at:string,status:string|null,http_status_code:int|null,server_health_metrics:string|null,vital_values:string|null}> $responses */
-        $responses = DB::table((new MonitoringResponse())->getTable())
-            ->whereIn('monitoring_id', $eloquentCollection->modelKeys())
-            ->whereBetween('created_at', [$today, $now])
-            ->orderBy('monitoring_id')
-            ->orderBy('created_at')
-            ->orderBy('id')
-            ->select([
-                'id',
-                'monitoring_id',
-                'status',
-                'http_status_code',
-                'server_health_metrics',
-                'vital_values',
-                'created_at',
-            ])
-            ->cursor();
-        $totals = resolve(RawResponseAvailabilityAccumulator::class)->accumulate(
-            $responses,
-            $eloquentCollection->keyBy('id'),
-            $today->getTimestamp(),
-            $now->getTimestamp(),
-        );
-
-        return [
-            'uptime_minutes' => $totals['uptime_minutes'],
-            'downtime_minutes' => $totals['downtime_minutes'],
-            'unknown_minutes' => $totals['unknown_minutes'],
-        ];
+        return resolve(LiveTodayAvailability::class)->minutes($eloquentCollection, $today, $now);
     }
 }
