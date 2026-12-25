@@ -10,10 +10,10 @@ use App\Enums\IncidentType;
 use App\Enums\MaintenanceWindowRecurrence;
 use App\Enums\MonitoringStatus;
 use App\Models\Incident;
-use App\Models\Monitoring;
 use App\Models\MaintenanceWindow;
-use App\Models\MonitoringResponse;
+use App\Models\Monitoring;
 use App\Models\MonitoringGroup;
+use App\Models\MonitoringResponse;
 use App\Models\Package;
 use App\Models\StatusPage;
 use App\Models\User;
@@ -198,6 +198,44 @@ class InternalUiIncidentAnalyticsApiTest extends TestCase
             ->getJson(route('app.incidents.analytics'))
             ->assertNotModified()
             ->assertHeader('ETag', $etag);
+    }
+
+    public function test_incident_analytics_reads_current_state_without_building_the_dashboard_trend(): void
+    {
+        $package = Package::factory()->create(['monitoring_limit' => 10]);
+        $user = User::factory()->create(['package_id' => $package->id]);
+        $this->incidentFor(Monitoring::factory()->for($user)->create(), ['up_at' => null]);
+
+        $queries = [];
+        DB::listen(static function ($query) use (&$queries): void {
+            $queries[] = $query->sql;
+        });
+
+        $this->actingAs($user)->getJson(route('app.incidents.analytics'))
+            ->assertOk()
+            ->assertJsonPath('data.overview.overall_state', 'degraded')
+            ->assertJsonPath('data.overview.summary.down', 1);
+
+        $this->assertEmpty(array_filter($queries, static fn (string $sql): bool => str_contains($sql, 'monitoring_daily_results')));
+    }
+
+    public function test_incident_analytics_trend_counts_incidents_on_both_edges_of_a_bucket(): void
+    {
+        Date::setTestNow('2026-08-23 12:00:00');
+        $package = Package::factory()->create(['monitoring_limit' => 10]);
+        $user = User::factory()->create(['package_id' => $package->id]);
+        $monitoring = Monitoring::factory()->for($user)->create();
+
+        // 30 days in five-day buckets, starting on 2026-07-25.
+        foreach (['2026-07-25 00:00:00', '2026-07-29 23:59:59', '2026-07-30 00:00:00', '2026-08-23 12:00:00'] as $downAt) {
+            $this->incidentFor($monitoring, ['down_at' => $downAt]);
+        }
+
+        $points = $this->actingAs($user)->getJson(route('app.incidents.analytics', ['days' => 30]))
+            ->assertOk()
+            ->json('data.trend.points');
+
+        $this->assertSame([2, 1, 0, 0, 0, 1], array_column($points, 'count'));
     }
 
     public function test_unverified_user_cannot_read_incident_analytics(): void

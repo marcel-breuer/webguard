@@ -53,20 +53,7 @@ class MonitoringOverviewService
     {
         $user->loadMissing('package');
 
-        $monitorings = $this->monitoringOverviewQuery->monitoringsFor($user);
-        $this->maintenanceWindowService->loadForMonitorings($monitorings);
-
-        $statuses = $monitorings->mapWithKeys(
-            fn (Monitoring $monitoring): array => [$monitoring->id => $this->monitoringStateResolver->status($monitoring)]
-        );
-        $summary = [
-            'total' => $monitorings->count(),
-            'healthy' => $statuses->filter(fn (string $status): bool => $status === MonitoringStatus::UP->value)->count(),
-            'down' => $statuses->filter(fn (string $status): bool => $status === MonitoringStatus::DOWN->value)->count(),
-            'unknown' => $statuses->filter(fn (string $status): bool => $status === MonitoringStatus::UNKNOWN->value)->count(),
-            'paused' => $statuses->filter(fn (string $status): bool => $status === MonitoringLifecycleStatus::PAUSED->value)->count(),
-            'maintenance' => $statuses->filter(fn (string $status): bool => $status === 'maintenance')->count(),
-        ];
+        ['monitorings' => $monitorings, 'statuses' => $statuses, 'summary' => $summary, 'overallState' => $overallState] = $this->health($user);
 
         $failedDeliveryCount = NotificationChannelDelivery::query()
             ->where('user_id', $user->id)
@@ -86,7 +73,6 @@ class MonitoringOverviewService
             $summary['down'] > 0 ? $this->statusPagesByMonitoringId($user) : collect(),
             $statuses,
         );
-        $overallState = $this->overallState($summary);
         $serviceReadModels = $monitorings->map(
             fn (Monitoring $monitoring): MonitoringServiceReadModel => MonitoringServiceReadModel::fromMonitoring(
                 $monitoring,
@@ -131,6 +117,41 @@ class MonitoringOverviewService
                     || $user->administeredTeams()->exists()),
             'canManageMaintenance' => ! $user->isDemo()
                 && Monitoring::query()->manageableBy($user)->exists(),
+        ];
+    }
+
+    /**
+     * Current state counts only, without the trend and the other dashboard sections.
+     *
+     * @return array{
+     *     monitorings: EloquentCollection<int, Monitoring>,
+     *     statuses: Collection<string, string>,
+     *     summary: array{total:int<0, max>,healthy:int<0, max>,down:int<0, max>,unknown:int<0, max>,paused:int<0, max>,maintenance:int<0, max>},
+     *     overallState: string
+     * }
+     */
+    public function health(User $user): array
+    {
+        $monitorings = $this->monitoringOverviewQuery->monitoringsFor($user);
+        $this->maintenanceWindowService->loadForMonitorings($monitorings);
+
+        $statuses = $monitorings->mapWithKeys(
+            fn (Monitoring $monitoring): array => [$monitoring->id => $this->monitoringStateResolver->status($monitoring)]
+        );
+        $summary = [
+            'total' => $monitorings->count(),
+            'healthy' => $statuses->filter(fn (string $status): bool => $status === MonitoringStatus::UP->value)->count(),
+            'down' => $statuses->filter(fn (string $status): bool => $status === MonitoringStatus::DOWN->value)->count(),
+            'unknown' => $statuses->filter(fn (string $status): bool => $status === MonitoringStatus::UNKNOWN->value)->count(),
+            'paused' => $statuses->filter(fn (string $status): bool => $status === MonitoringLifecycleStatus::PAUSED->value)->count(),
+            'maintenance' => $statuses->filter(fn (string $status): bool => $status === 'maintenance')->count(),
+        ];
+
+        return [
+            'monitorings' => $monitorings,
+            'statuses' => $statuses,
+            'summary' => $summary,
+            'overallState' => $this->overallState($summary),
         ];
     }
 

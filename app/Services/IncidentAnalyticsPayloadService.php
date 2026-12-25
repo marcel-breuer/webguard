@@ -45,14 +45,14 @@ final class IncidentAnalyticsPayloadService
             static fn (Incident $incident): int => (int) $incident->down_at->diffInMinutes($incident->up_at)
         );
         $byService = $this->groupCounts($incidents, static fn (Incident $incident): string => $incident->affected_service ?: $incident->monitoring->name);
-        $overview = $this->monitoringOverviewService->overview($user);
+        $health = $this->monitoringOverviewService->health($user);
         $averageDuration = $durations->avg();
 
         return [
             'data' => [
                 'overview' => [
-                    'overall_state' => $overview['overallState'],
-                    'summary' => $overview['summary'],
+                    'overall_state' => $health['overallState'],
+                    'summary' => $health['summary'],
                 ],
                 'groups' => $this->monitoringGroups($user)->map(
                     fn (array $group): array => $this->monitoringGroupPayload($group)
@@ -120,9 +120,9 @@ final class IncidentAnalyticsPayloadService
         $consensusByMonitoring = $this->regionalConsensusService->snapshotsFor($monitorings);
 
         return $groups->map(fn (MonitoringGroup $monitoringGroup): array => [
-                'model' => $monitoringGroup,
-                'summary' => $this->summarizeMonitorings($monitoringGroup->monitorings, $consensusByMonitoring),
-            ]);
+            'model' => $monitoringGroup,
+            'summary' => $this->summarizeMonitorings($monitoringGroup->monitorings, $consensusByMonitoring),
+        ]);
     }
 
     /**
@@ -148,9 +148,9 @@ final class IncidentAnalyticsPayloadService
         $consensusByMonitoring = $this->regionalConsensusService->snapshotsFor($monitorings);
 
         return $statusPages->map(fn (StatusPage $statusPage): array => [
-                'model' => $statusPage,
-                'summary' => $this->summarizeMonitorings($this->statusPageMonitorings($statusPage), $consensusByMonitoring),
-            ]);
+            'model' => $statusPage,
+            'summary' => $this->summarizeMonitorings($this->statusPageMonitorings($statusPage), $consensusByMonitoring),
+        ]);
     }
 
     /**
@@ -194,7 +194,11 @@ final class IncidentAnalyticsPayloadService
      */
     private function incidents(User $user, array $filters, int $days): EloquentCollection
     {
-        return $this->incidentQuery($user, $filters, $days)->get();
+        // Every incident of the period is loaded, so only the columns the aggregates read.
+        return $this->incidentQuery($user, $filters, $days)
+            ->select(['id', 'monitoring_id', 'down_at', 'up_at', 'incident_type', 'severity', 'customer_impact', 'affected_service'])
+            ->with('monitoring:id,name')
+            ->get();
     }
 
     /**
@@ -203,7 +207,7 @@ final class IncidentAnalyticsPayloadService
      */
     private function incidentPaginator(User $user, array $filters, int $days, int $page): LengthAwarePaginator
     {
-        return $this->incidentQuery($user, $filters, $days)->paginate(10, ['*'], 'page', $page);
+        return $this->incidentQuery($user, $filters, $days)->with('monitoring')->paginate(10, ['*'], 'page', $page);
     }
 
     /**
@@ -218,7 +222,6 @@ final class IncidentAnalyticsPayloadService
 
         $builder = Incident::query()
             ->whereHas('monitoring', fn (Builder $builder): Builder => $builder->visibleTo($user))
-            ->with('monitoring')
             ->whereBetween('down_at', [Date::now()->subDays($days)->startOfDay(), Date::now()->endOfDay()])
             ->orderBy($sortColumn, $direction)
             ->latest('down_at');
@@ -323,6 +326,8 @@ final class IncidentAnalyticsPayloadService
         $periodStart = Date::now()->subDays($days - 1)->startOfDay();
         $now = Date::now();
         $points = collect();
+        // Cast down_at once: every read of the attribute parses it again.
+        $downTimes = $eloquentCollection->map(static fn (Incident $incident): int => $incident->down_at->getTimestamp());
 
         for ($index = 0; $index < $pointCount; $index++) {
             $bucketStart = $periodStart->copy()->addDays($index * $bucketDays);
@@ -333,7 +338,9 @@ final class IncidentAnalyticsPayloadService
 
             $bucketEnd = $bucketStart->copy()->addDays($bucketDays - 1)->endOfDay();
             $bucketEnd = $bucketEnd->isAfter($now) ? $now : $bucketEnd;
-            $count = $eloquentCollection->filter(static fn (Incident $incident): bool => $incident->down_at->betweenIncluded($bucketStart, $bucketEnd))->count();
+            $from = $bucketStart->getTimestamp();
+            $to = $bucketEnd->getTimestamp();
+            $count = $downTimes->filter(static fn (int $downAt): bool => $downAt >= $from && $downAt <= $to)->count();
 
             $points->push([
                 'label' => $bucketStart->locale(app()->getLocale())->isoFormat('D. MMM'),
