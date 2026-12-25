@@ -9,9 +9,13 @@ use App\Models\Monitoring;
 use App\Models\MonitoringResponse;
 use App\Models\Package;
 use App\Models\User;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Date;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use RuntimeException;
 use Tests\TestCase;
 
 class ArchiveMonitoringResponsesCommandTest extends TestCase
@@ -68,5 +72,48 @@ class ArchiveMonitoringResponsesCommandTest extends TestCase
             'status' => MonitoringStatus::DOWN->value,
             'http_status_code' => 503,
         ]);
+    }
+
+    public function test_an_interrupted_run_keeps_finished_chunks_and_loses_and_duplicates_nothing(): void
+    {
+        Date::setTestNow('2026-03-24 12:00:00');
+
+        Package::factory()->create();
+        $monitoring = Monitoring::factory()->for(User::factory()->create())->create();
+        $createdAt = Date::parse('2026-03-16 12:00:00');
+
+        MonitoringResponse::query()->insert(array_map(static fn (): array => [
+            'id' => (string) Str::ulid(),
+            'monitoring_id' => $monitoring->id,
+            'status' => MonitoringStatus::UP->value,
+            'created_at' => $createdAt,
+            'updated_at' => $createdAt,
+        ], range(1, 2500)));
+        $ids = MonitoringResponse::query()->orderBy('id')->pluck('id')->all();
+
+        // Die in the middle of the second chunk: after its insert, before its delete.
+        $inserts = 0;
+        $interrupt = true;
+        DB::listen(static function (QueryExecuted $query) use (&$inserts, &$interrupt): void {
+            if ($interrupt && str_starts_with($query->sql, 'insert into "monitoring_response_archived"') && ++$inserts === 2) {
+                throw new RuntimeException('interrupted');
+            }
+        });
+
+        try {
+            Artisan::call('monitoring:archive-responses');
+            $this->fail('The run was not interrupted.');
+        } catch (RuntimeException $runtimeException) {
+            $this->assertSame('interrupted', $runtimeException->getMessage());
+        }
+
+        $this->assertSame(array_slice($ids, 0, 1000), DB::table('monitoring_response_archived')->orderBy('id')->pluck('id')->all());
+        $this->assertSame(array_slice($ids, 1000), MonitoringResponse::query()->orderBy('id')->pluck('id')->all());
+
+        $interrupt = false;
+        Artisan::call('monitoring:archive-responses');
+
+        $this->assertSame($ids, DB::table('monitoring_response_archived')->orderBy('id')->pluck('id')->all());
+        $this->assertDatabaseCount('monitoring_response_results', 0);
     }
 }
