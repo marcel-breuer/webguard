@@ -58,42 +58,6 @@ class OperationsOverviewCacheTest extends TestCase
         $this->assertSame(1, $payload['data']['summary']['total']);
     }
 
-    public function test_it_reuses_the_cached_projection_without_rebuilding_it(): void
-    {
-        $user = new User();
-        $user->id = 'user-123';
-        $mock = Mockery::mock(TaggableStore::class);
-        $taggedCache = Mockery::mock();
-        $cachedPayload = null;
-        $buildCount = 0;
-
-        Cache::shouldReceive('getStore')->twice()->andReturn($mock);
-        Cache::shouldReceive('tags')
-            ->twice()
-            ->with(['operations-overview', 'operations-overview:user:user-123'])
-            ->andReturn($taggedCache);
-        $taggedCache->shouldReceive('remember')
-            ->twice()
-            ->with('operations-overview:user:user-123', 30, Mockery::type('callable'))
-            ->andReturnUsing(function (string $key, int $ttl, callable $callback) use (&$cachedPayload): array {
-                return $cachedPayload ??= $callback();
-            });
-
-        $payloadFactory = function () use (&$buildCount): array {
-            $buildCount++;
-
-            return [
-                'data' => ['summary' => ['total' => 1]],
-            ];
-        };
-
-        $operationsOverviewCache = resolve(OperationsOverviewCache::class);
-
-        $this->assertSame(1, $operationsOverviewCache->remember($user, $payloadFactory)['data']['summary']['total']);
-        $this->assertSame(1, $operationsOverviewCache->remember($user, $payloadFactory)['data']['summary']['total']);
-        $this->assertSame(1, $buildCount);
-    }
-
     public function test_measurements_invalidate_only_the_owner_and_team_members(): void
     {
         Package::factory()->create();

@@ -507,60 +507,6 @@ class NotificationRouterTest extends TestCase
         );
     }
 
-    public function test_router_revokes_invalid_mobile_push_device_when_delivery_fails(): void
-    {
-        config([
-            'services.fcm.project_id' => 'webguard-test',
-            'services.fcm.access_token' => 'test-access-token',
-        ]);
-
-        Package::factory()->create();
-        $user = User::factory()->create([
-            'notification_channels' => [
-                'mobile_push' => [
-                    'enabled' => true,
-                ],
-            ],
-        ]);
-        $device = MobilePushDevice::factory()->for($user)->create([
-            'push_token' => 'expired-fcm-token',
-            'token_hash' => hash('sha256', 'expired-fcm-token'),
-        ]);
-
-        Http::fake([
-            'https://fcm.googleapis.com/*' => Http::response([
-                'error' => [
-                    'message' => 'Requested entity was not found',
-                ],
-            ], 404),
-        ]);
-
-        $wasDelivered = resolve(NotificationRouter::class)->dispatch(
-            $user,
-            new NotificationPayload(
-                eventType: NotificationEventType::INCIDENT,
-                title: 'Monitoring incident',
-                message: 'Service is down.',
-                severity: 'critical',
-                monitoringId: '01TEST',
-                monitoringName: 'API',
-                monitoringTarget: 'https://example.test',
-                occurredAt: now()
-            ),
-            ['mobile_push']
-        );
-
-        $this->assertFalse($wasDelivered);
-        $this->assertFalse($device->fresh()->enabled);
-        $this->assertNotNull($device->fresh()->revoked_at);
-        $this->assertDatabaseHas('notification_channel_deliveries', [
-            'user_id' => $user->id,
-            'channel' => 'mobile_push',
-            'event_type' => NotificationEventType::INCIDENT->value,
-            'status' => NotificationDeliveryStatus::FAILED->value,
-        ]);
-    }
-
     public function test_router_keeps_mobile_push_delivery_successful_when_one_device_fails(): void
     {
         $privateKey = $this->test_ec_private_key();

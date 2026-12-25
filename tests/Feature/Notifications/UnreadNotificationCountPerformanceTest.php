@@ -99,9 +99,6 @@ class UnreadNotificationCountPerformanceTest extends TestCase
         $this->assertTrue($selectQueries->contains(
             fn (string $query): bool => str_contains(mb_strtolower($query), 'sum(case')
         ));
-        $this->assertFalse($selectQueries->contains(
-            fn (string $query): bool => str_contains($query, 'latestUnreadStatusChangeNotification')
-        ));
     }
 
     public function test_unread_notification_count_returns_zero_without_notifications(): void

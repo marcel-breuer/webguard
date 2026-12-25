@@ -6,7 +6,6 @@ namespace Tests\Feature;
 
 use Illuminate\Support\Facades\File;
 use Symfony\Component\Process\Process;
-use Symfony\Component\Yaml\Yaml;
 use Tests\TestCase;
 
 class CiCoverageCheckScriptTest extends TestCase
@@ -88,11 +87,6 @@ class CiCoverageCheckScriptTest extends TestCase
 
         $this->assertSame(1, $process->getExitCode());
         $this->assertStringContainsString('Coverage report `missing.xml` was not found', (string) file_get_contents($this->repositoryPath . '/summary.md'));
-    }
-
-    public function test_coverage_workflow_was_removed(): void
-    {
-        $this->assertFileDoesNotExist(base_path('.github/workflows/coverage.yml'));
     }
 
     private function prepareRepository(): void

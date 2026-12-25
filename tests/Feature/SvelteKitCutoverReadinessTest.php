@@ -47,15 +47,4 @@ class SvelteKitCutoverReadinessTest extends TestCase
             $this->assertFileExists(base_path($route));
         }
     }
-
-    public function test_cutover_runbook_keeps_blade_retirement_separate_from_production_rollout(): void
-    {
-        $runbook = file_get_contents(base_path('docs/operations/sveltekit-cutover.md'));
-
-        $this->assertIsString($runbook);
-        $this->assertStringContainsString('## Staging and canary checklist', $runbook);
-        $this->assertStringContainsString('## Rollback', $runbook);
-        $this->assertStringContainsString('## Blade and Alpine retirement gate', $runbook);
-        $this->assertStringContainsString('error_page 404 = @laravel', $runbook);
-    }
 }

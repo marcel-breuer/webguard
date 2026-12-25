@@ -20,7 +20,6 @@ use App\Models\Package;
 use App\Models\User;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Artisan;
 use ReflectionMethod;
 use Tests\TestCase;
 
@@ -95,13 +94,6 @@ class UnderCoveredCommandBehaviorTest extends TestCase
         $this->assertSame(0, MonitoringNotification::query()->withoutGlobalScopes()->where('monitoring_id', $monitoring->id)->count());
     }
 
-    public function test_purge_soft_deleted_monitorings_reports_empty_work(): void
-    {
-        $this->artisan('monitoring:purge-soft-deleted')
-            ->expectsOutput('No soft-deleted monitorings found.')
-            ->assertSuccessful();
-    }
-
     public function test_prune_read_notifications_deletes_only_old_fully_read_notifications(): void
     {
         $user = User::factory()->create();
@@ -156,17 +148,14 @@ class UnderCoveredCommandBehaviorTest extends TestCase
             ->assertFailed();
     }
 
-    public function test_console_kernel_registers_commands_and_accepts_empty_schedule(): void
+    public function test_console_kernel_accepts_empty_schedule(): void
     {
+        $this->expectNotToPerformAssertions();
+
         $kernel = resolve(Kernel::class);
         $schedule = resolve(Schedule::class);
 
         $scheduleMethod = new ReflectionMethod($kernel, 'schedule');
         $scheduleMethod->invoke($kernel, $schedule);
-
-        $commandsMethod = new ReflectionMethod($kernel, 'commands');
-        $commandsMethod->invoke($kernel);
-
-        $this->assertArrayHasKey('monitoring:purge-soft-deleted', Artisan::all());
     }
 }

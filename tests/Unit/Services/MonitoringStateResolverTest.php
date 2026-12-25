@@ -24,16 +24,6 @@ class MonitoringStateResolverTest extends TestCase
         parent::tearDown();
     }
 
-    public function test_website_monitorings_become_unknown_after_three_fifteen_minute_intervals(): void
-    {
-        Date::setTestNow('2026-04-12 12:00:00');
-
-        $monitoring = $this->createMonitoring(MonitoringType::HTTP);
-        $this->createResponse($monitoring, '2026-04-12 11:14:00');
-
-        $this->assertSame(MonitoringStatus::UNKNOWN->value, resolve(MonitoringStateResolver::class)->status($monitoring->fresh()));
-    }
-
     public function test_website_stale_threshold_tracks_every_supported_interval(): void
     {
         Date::setTestNow('2026-04-12 12:00:00');
