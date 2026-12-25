@@ -148,7 +148,7 @@
         <Sheet.Root bind:open={mobileOpen}>
             <header>
                 <Sidebar.Header variant="bar" inert={mobileOpen} class="hidden min-h-16 items-center justify-between px-4 max-[54rem]:flex">
-                    <a class="flex items-center gap-3 font-semibold no-underline" href={appRoutes.dashboard} aria-label="WebGuard dashboard"><img class="size-9 rounded-lg bg-white object-contain p-0.5" src="/brand/webguard-logo.png" alt="" /><span>WebGuard</span></a>
+                    <a class="flex items-center gap-3 font-semibold no-underline" href={appRoutes.dashboard} aria-label="WebGuard dashboard"><img class="size-9 rounded-lg bg-white object-contain p-0.5" src="/brand/webguard-logo-128.webp" alt="" /><span>WebGuard</span></a>
                     <Button variant="ghost" class="ml-auto mr-2 size-11 border-wg-border p-0" aria-label="Search monitorings" aria-haspopup="dialog" onclick={openMonitoringSearch}><NavIcon name="search" /></Button>
                     <Sheet.Trigger>
                         {#snippet child({ props })}
@@ -177,7 +177,7 @@
     <header>
         <Sidebar.Header class={compact ? "flex min-h-16 flex-row items-center justify-center gap-1 px-1.5" : "flex min-h-16 flex-row items-center justify-between gap-2 px-3.5"}>
             <a class="flex min-w-0 items-center gap-3 font-semibold no-underline" href={appRoutes.dashboard} aria-label="WebGuard dashboard" onclick={closeMobileNavigation}>
-                <img class="size-9 shrink-0 rounded-lg bg-white object-contain p-0.5" src="/brand/webguard-logo.png" alt="" />
+                <img class="size-9 shrink-0 rounded-lg bg-white object-contain p-0.5" src="/brand/webguard-logo-128.webp" alt="" />
                 <span class={compact ? "sr-only" : "transition-opacity duration-100 max-[54rem]:not-sr-only"}>WebGuard</span>
             </a>
             <Button variant="ghost" class="grid size-9 min-h-9 shrink-0 place-items-center p-0 max-[54rem]:hidden" type="button" aria-label={compact ? "Expand sidebar" : "Collapse sidebar"} title={compact ? "Expand sidebar" : "Collapse sidebar"} onclick={() => setCollapsed(!collapsed)}>

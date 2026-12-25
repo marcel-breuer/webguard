@@ -22,7 +22,7 @@
         <Card.Content class="p-6 sm:p-10">
             <div class="flex items-center justify-between gap-4">
                 <a class="inline-flex items-center gap-3 text-wg-text no-underline" href="/login" aria-label="WebGuard login">
-                    <img class="size-10 rounded-xl bg-white object-contain p-0.5" src="/brand/webguard-logo.png" alt="" />
+                    <img class="size-10 rounded-xl bg-white object-contain p-0.5" src="/brand/webguard-logo-128.webp" alt="" />
                     <span class="font-semibold">WebGuard</span>
                 </a>
                 {#if showPreferences}

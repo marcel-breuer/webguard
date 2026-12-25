@@ -275,6 +275,16 @@ class SvelteKitQualityGateTest extends TestCase
         $this->assertStringContainsString('down --volumes --remove-orphans', $script);
     }
 
+    public function test_brand_logo_is_small_and_cacheable(): void
+    {
+        $gatewayConfiguration = file_get_contents(base_path('docker/gateway/nginx.conf'));
+
+        $this->assertIsString($gatewayConfiguration);
+        $this->assertStringContainsString('location ^~ /brand/', $gatewayConfiguration);
+        $this->assertStringContainsString("add_header Cache-Control 'public, max-age=86400, stale-while-revalidate=604800';", $gatewayConfiguration);
+        $this->assertLessThan(20_000, filesize(base_path('frontend/static/brand/webguard-logo-128.webp')));
+    }
+
     public function test_gateway_and_sveltekit_preserve_safe_request_correlation(): void
     {
         $gatewayConfiguration = file_get_contents(base_path('docker/gateway/nginx.conf'));
