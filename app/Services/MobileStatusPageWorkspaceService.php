@@ -62,7 +62,9 @@ class MobileStatusPageWorkspaceService
             ->whereIn('monitoring_id', $this->statusPageMonitoringIds($statusPage))
             ->whereHas('monitoring', fn (Builder $builder) => $builder->manageableBy($user))
             ->with([
-                'monitoring',
+                'acknowledgedBy',
+                'escalationPolicy.steps',
+                'monitoring.team',
                 'updates',
                 'followUps.assignedUser',
                 'timelineEvents',
