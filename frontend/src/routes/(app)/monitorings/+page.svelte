@@ -42,6 +42,7 @@
     import { page } from "$app/state";
     import { goto } from "$app/navigation";
     import { translate } from "#lib/i18n/localize.ts";
+    import { monitoringTypeName } from "#lib/monitoring-type.ts";
 
     type QuickView = "all" | "attention" | "paused" | "maintenance";
     type SortOrder = "name_asc" | "name_desc" | "status";
@@ -246,11 +247,7 @@
         updateListUrl();
     }
     function typeLabel(type: string | null): string {
-        const labels: Record<string, string> = {
-            http: "HTTP", ping: "Ping", keyword: "Keyword", port: "Port", heartbeat: "Heartbeat",
-            server_health: "Server health", domain_expiration: "Domain expiration", dns_record: "DNS record",
-        };
-        return text(labels[type ?? ""] ?? "Monitoring");
+        return text(monitoringTypeName(type));
     }
     function relativeCheck(monitoring: MonitoringSummary): string {
         const checkedAtValue = monitoring.latest_check?.checked_at;

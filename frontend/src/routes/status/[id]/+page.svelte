@@ -16,6 +16,7 @@
     import LocaleSelector from "#lib/components/LocaleSelector.svelte";
     import AvailabilityRibbon from "#lib/components/AvailabilityRibbon.svelte";
     import type { PublicStatusPayload } from "#lib/api/public-status.ts";
+    import { monitoringTypeName } from "#lib/monitoring-type.ts";
 
     interface FormState {
         email?: string;
@@ -59,18 +60,7 @@
     }
 
     function monitoringTypeLabel(type: string): string {
-        const labels: Record<string, string> = {
-            http: "HTTP",
-            keyword: "Keyword",
-            ping: "Ping",
-            port: "Port",
-            heartbeat: "Heartbeat",
-            server_health: "Server health",
-            dns_record: "DNS record",
-            domain_expiration: "Domain expiration",
-        };
-
-        return text(labels[type] ?? type);
+        return text(monitoringTypeName(type));
     }
 
     function percentage(value: number | null): string {
