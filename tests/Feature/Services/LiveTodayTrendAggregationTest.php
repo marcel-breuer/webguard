@@ -12,6 +12,7 @@ use App\Models\Package;
 use App\Models\User;
 use App\Services\Availability\LiveTodayAvailability;
 use App\Services\Availability\RawResponseAvailabilityAccumulator;
+use App\Services\MonitoringHealthEvaluator;
 use App\Services\Monitorings\ResetMonitoringResultsService;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Carbon;
@@ -91,7 +92,8 @@ class LiveTodayTrendAggregationTest extends TestCase
         DB::enableQueryLog();
         $this->minutes($monitorings);
 
-        $bindings = collect(DB::getQueryLog())->pluck('bindings')->flatten();
+        // Only the query that loads rows; the count check covers the whole day from the index.
+        $bindings = collect(DB::getQueryLog())->filter(static fn (array $query): bool => str_contains($query['query'], 'vital_values'))->pluck('bindings')->flatten();
         DB::disableQueryLog();
         $this->assertContains('2026-06-10 11:59:00', $bindings);
         $this->assertNotContains('2026-06-10 00:00:00', $bindings);
@@ -115,6 +117,37 @@ class LiveTodayTrendAggregationTest extends TestCase
 
         resolve(ResetMonitoringResultsService::class)->reset($monitoring);
         $this->assertSame(['uptime_minutes' => 0, 'downtime_minutes' => 720, 'unknown_minutes' => 0], $this->minutes($both));
+    }
+
+    public function test_responses_changing_behind_a_checkpoint_cause_a_recompute(): void
+    {
+        Date::setTestNow(Date::parse('2026-06-10 12:00:00'));
+        $monitorings = $this->monitorings(3);
+        foreach ($monitorings as $monitoring) {
+            $this->response($monitoring, Date::today(), 'up', 200);
+            $this->response($monitoring, Date::today()->setTime(6, 0), 'up', 200);
+        }
+        $this->minutes($monitorings);
+
+        // A late commit or a slow clock, far older than the checkpoint's end.
+        $this->response($monitorings[0], Date::today()->setTime(3, 0), 'down', 500);
+        $this->assertSame($this->fullPass($monitorings), $this->minutes($monitorings));
+
+        // Any delete path, without telling the cache.
+        DB::table('monitoring_response_results')->where('monitoring_id', $monitorings[0]->id)->where('status', 'down')->delete();
+        $this->assertSame($this->fullPass($monitorings), $this->minutes($monitorings));
+
+        resolve(ResetMonitoringResultsService::class)->reset($monitorings[1]);
+        $this->assertSame($this->fullPass($monitorings), $this->minutes($monitorings));
+    }
+
+    public function test_every_monitoring_attribute_the_evaluator_reads_is_part_of_the_checkpoint_key(): void
+    {
+        $source = (string) file_get_contents(app_path('Services/MonitoringHealthEvaluator.php'));
+        preg_match_all('/\$monitoring->(\w+)(?!\w|\()/', $source, $matches);
+
+        $this->assertNotEmpty($matches[1]);
+        $this->assertSame([], array_values(array_diff(array_unique($matches[1]), MonitoringHealthEvaluator::EVALUATED_ATTRIBUTES)));
     }
 
     public function test_maintenance_does_not_change_the_minutes_and_no_history_yields_none(): void

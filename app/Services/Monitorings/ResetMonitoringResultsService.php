@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Services\Monitorings;
 
 use App\Models\Monitoring;
-use App\Services\Availability\LiveTodayAvailability;
 use App\Services\MonitoringStatsCache;
 use Illuminate\Support\Facades\DB;
 
@@ -23,6 +22,5 @@ final class ResetMonitoringResultsService
         });
 
         $this->monitoringStatsCache->flush($monitoring);
-        LiveTodayAvailability::forgetCheckpoints();
     }
 }

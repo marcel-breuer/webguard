@@ -7,36 +7,31 @@ namespace App\Services\Availability;
 use App\Models\Monitoring;
 use App\Models\MonitoringResponse;
 use App\Services\MonitoringHealthEvaluator;
+use App\Support\HttpStatusCodeRanges;
 use DateTimeImmutable;
 use DateTimeZone;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
+use ReflectionClass;
 
 /**
  * Today's availability minutes, resumed from a cached checkpoint so each call only reads new responses.
  *
- * Responses are stamped on insert and, apart from a results reset, never change during their day. A
- * checkpoint therefore stays exact as long as it only covers rows old enough to have been committed.
+ * A checkpoint is only reused while the database holds exactly as many responses before its end as
+ * went into it, so late commits, clock skew and deletes lead to a recompute. Responses are never
+ * edited in place; code that starts doing so during their day must change the cache key.
  *
  * @phpstan-type Row array{monitoring_id:string,created_at:string,status:string|null,http_status_code:int|null,server_health_metrics:string|null,vital_values:string|null}
- * @phpstan-type State array{until:string,uptime_minutes:int,downtime_minutes:int,unknown_minutes:int,last:array<string, Row>}
+ * @phpstan-type State array{until:string,rows:int,uptime_minutes:int,downtime_minutes:int,unknown_minutes:int,last:array<string, Row>}
  */
 final class LiveTodayAvailability
 {
-    private const GENERATION_KEY = 'live-today-availability:generation';
-
+    /** Younger responses stay out of the checkpoint, so that slow commits do not invalidate it. */
     private const COMMIT_LAG_SECONDS = 60;
 
     public function __construct(private readonly RawResponseAvailabilityAccumulator $rawResponseAvailabilityAccumulator) {}
-
-    /** Call after responses were deleted, so that no checkpoint keeps counting them. */
-    public static function forgetCheckpoints(): void
-    {
-        rescue(static fn () => Cache::forget(self::GENERATION_KEY));
-    }
 
     /**
      * @param  EloquentCollection<int, Monitoring>  $monitorings
@@ -45,7 +40,7 @@ final class LiveTodayAvailability
     public function minutes(EloquentCollection $monitorings, Carbon $start, Carbon $now): array
     {
         $monitoringsById = $monitorings->toBase()->keyBy('id');
-        $state = ['until' => $start->toDateTimeString(), 'uptime_minutes' => 0, 'downtime_minutes' => 0, 'unknown_minutes' => 0, 'last' => []];
+        $state = ['until' => $start->toDateTimeString(), 'rows' => 0, 'uptime_minutes' => 0, 'downtime_minutes' => 0, 'unknown_minutes' => 0, 'last' => []];
         $cut = $now->copy()->subSeconds(self::COMMIT_LAG_SECONDS);
         // Wall clock time repeats or skips on offset change days, so rows cannot be split by it then.
         $key = $cut->gt($start) && $start->getOffset() === $now->getOffset() ? $this->key($monitorings, $start) : null;
@@ -53,7 +48,12 @@ final class LiveTodayAvailability
         $split = null;
 
         if ($key !== null) {
-            $state = rescue(static fn () => Cache::get($key)) ?? $state;
+            $cached = rescue(static fn () => Cache::get($key));
+
+            if ($cached !== null && $this->countResponses($monitoringsById->keys()->all(), $start, $cached['until']) === $cached['rows']) {
+                $state = $cached;
+            }
+
             $split = max($state['until'], $cut->toDateTimeString());
         }
 
@@ -116,8 +116,10 @@ final class LiveTodayAvailability
     private function advance(array $state, $monitoringsById, Carbon $start, iterable $rows): array
     {
         $last = $state['last'];
-        $tracked = (static function () use ($rows, &$last) {
+        $count = $state['rows'];
+        $tracked = (static function () use ($rows, &$last, &$count) {
             foreach ($rows as $row) {
+                $count++;
                 /** @var Row $values */
                 $values = (array) $row;
                 $last[$row->monitoring_id] = $values;
@@ -140,8 +142,23 @@ final class LiveTodayAvailability
         $state['downtime_minutes'] += $closed['downtime_minutes'];
         $state['unknown_minutes'] += $closed['unknown_minutes'];
         $state['last'] = $last;
+        $state['rows'] = $count;
 
         return $state;
+    }
+
+    /**
+     * Answered from the (monitoring_id, created_at) index without reading any row.
+     *
+     * @param  array<int, int|string>  $monitoringIds
+     */
+    private function countResponses(array $monitoringIds, Carbon $start, string $until): int
+    {
+        return DB::table((new MonitoringResponse())->getTable())
+            ->whereIn('monitoring_id', $monitoringIds)
+            ->where('created_at', '>=', $start->toDateTimeString())
+            ->where('created_at', '<', $until)
+            ->count();
     }
 
     /**
@@ -156,23 +173,22 @@ final class LiveTodayAvailability
     }
 
     /**
-     * Covers the monitoring set and every setting that changes how a stored response is evaluated.
+     * Covers the monitoring set, every setting that changes how a stored response is evaluated, and the
+     * evaluating code itself, so that a deployment does not keep totals computed by the previous release.
      *
      * @param  EloquentCollection<int, Monitoring>  $monitorings
      */
-    private function key(EloquentCollection $monitorings, Carbon $start): ?string
+    private function key(EloquentCollection $monitorings, Carbon $start): string
     {
-        $generation = rescue(static fn () => Cache::rememberForever(self::GENERATION_KEY, static fn (): string => (string) Str::ulid()));
-
-        if ($generation === null) {
-            return null;
-        }
-
         $settings = $monitorings->sortBy('id')->map(static fn (Monitoring $monitoring): array => array_map(
             static fn (string $attribute): mixed => $monitoring->getAttributes()[$attribute] ?? null,
             MonitoringHealthEvaluator::EVALUATED_ATTRIBUTES,
         ))->values()->all();
+        $code = array_map(
+            static fn (string $class): string => (string) hash_file('xxh128', (string) (new ReflectionClass($class))->getFileName()),
+            [self::class, RawResponseAvailabilityAccumulator::class, MonitoringHealthEvaluator::class, HttpStatusCodeRanges::class],
+        );
 
-        return sprintf('live-today-availability:%s:%s:%s', $generation, $start->toDateString(), hash('sha256', serialize($settings)));
+        return sprintf('live-today-availability:%s:%s', $start->toDateString(), hash('sha256', serialize([$settings, $code])));
     }
 }
