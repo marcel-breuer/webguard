@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests\InternalUi;
 
 use App\Enums\MonitoringLifecycleStatus;
+use App\Enums\MonitoringType;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -22,6 +23,11 @@ class MonitoringIndexRequest extends FormRequest
             'lifecycle_status' => ['nullable', 'string', Rule::enum(MonitoringLifecycleStatus::class)],
             'tag_ids' => ['nullable', 'array', 'max:20'],
             'tag_ids.*' => ['string', 'ulid'],
+            'quick_view' => ['nullable', 'string', Rule::in(['all', 'attention', 'paused', 'maintenance'])],
+            'types' => ['nullable', 'array', 'max:8'],
+            'types.*' => ['string', Rule::enum(MonitoringType::class)],
+            'group' => ['nullable', 'string', 'ulid'],
+            'sort' => ['nullable', 'string', Rule::in(['name_asc', 'name_desc', 'status'])],
         ];
     }
 
@@ -53,5 +59,28 @@ class MonitoringIndexRequest extends FormRequest
     public function tagIds(): array
     {
         return array_values($this->validated('tag_ids') ?? []);
+    }
+
+    public function quickView(): string
+    {
+        return (string) ($this->validated('quick_view') ?? 'all');
+    }
+
+    /** @return list<string> */
+    public function types(): array
+    {
+        return array_values($this->validated('types') ?? []);
+    }
+
+    public function groupId(): ?string
+    {
+        $group = $this->validated('group');
+
+        return is_string($group) && $group !== '' ? $group : null;
+    }
+
+    public function sort(): string
+    {
+        return (string) ($this->validated('sort') ?? 'name_asc');
     }
 }

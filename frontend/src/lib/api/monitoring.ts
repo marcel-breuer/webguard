@@ -106,7 +106,12 @@ export interface MonitoringTag {
 export interface MonitoringListResponse {
     data: MonitoringSummary[];
     links: Record<string, string | null>;
-    meta: PaginationMeta & { as_of: string };
+    meta: PaginationMeta & {
+        as_of: string;
+        counts?: { all: number; attention: number; paused: number; maintenance: number };
+        timeline?: Array<{ date: string; uptime: number; downtime: number; unknown: number }>;
+        groups?: Array<{ id: string; name: string }>;
+    };
 }
 
 export interface MonitoringHeatmapPoint {
