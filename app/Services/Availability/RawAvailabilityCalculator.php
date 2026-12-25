@@ -87,6 +87,97 @@ class RawAvailabilityCalculator
     }
 
     /**
+     * Returns the same payload per monitoring as calculate(), with a fixed number of queries per chunk.
+     *
+     * @param  Collection<int, Monitoring>  $monitorings
+     * @param  array<string, Carbon>  $trackingStarts  from AvailabilityTrackingStart::fromResponsesFor()
+     * @return array<string, MonitoringAvailabilityPayload>
+     */
+    public function calculateEach(Collection $monitorings, Carbon $startDate, Carbon $endDate, array $trackingStarts): array
+    {
+        $results = [];
+        $effectiveStarts = [];
+        $tracked = [];
+
+        foreach ($monitorings as $monitoring) {
+            $id = (string) $monitoring->id;
+            $trackingStartedAt = $trackingStarts[$id] ?? null;
+            $results[$id] = $this->availabilityPayloadFactory->empty($startDate, $endDate, $trackingStartedAt);
+
+            if ($trackingStartedAt === null || $trackingStartedAt->gt($endDate)) {
+                continue;
+            }
+
+            $effectiveStartDate = $startDate->copy()->max($trackingStartedAt);
+            if ($effectiveStartDate->lt($endDate)) {
+                $effectiveStarts[$id] = $effectiveStartDate;
+                $tracked[$id] = $monitoring;
+            }
+        }
+
+        $table = MonitoringResponseHistory::queryForEndDate($endDate)->getModel()->getTable();
+        $columns = ['monitoring_id', 'status', 'http_status_code', 'server_health_metrics', 'vital_values', 'created_at'];
+
+        // Chunked so the response rows held in memory do not grow with the account size.
+        foreach (array_chunk($effectiveStarts, 100, true) as $starts) {
+            $atStart = null;
+            foreach ($starts as $id => $effectiveStartDate) {
+                // One indexed LIMIT 1 lookup per monitoring, sent as a single statement.
+                $latest = DB::table($table)
+                    ->select($columns)
+                    ->where('monitoring_id', $id)
+                    ->where('created_at', '<=', $effectiveStartDate)
+                    ->orderByDesc('created_at')
+                    ->orderByDesc('id')
+                    ->limit(1);
+                $atStart = $atStart === null ? $latest : $atStart->unionAll($latest);
+            }
+            /** @var array<string, object{monitoring_id:string,created_at:string,status:string|null,http_status_code:int|null,server_health_metrics:string|null,vital_values:string|null}> $responsesAtStart */
+            $responsesAtStart = $atStart->get()->keyBy('monitoring_id')->all();
+
+            // No response precedes the tracking start, so the shared window start bounds every monitoring.
+            $responses = DB::table($table)
+                ->whereIn('monitoring_id', array_keys($starts))
+                ->whereBetween('created_at', [$startDate, $endDate])
+                ->orderBy('monitoring_id')
+                ->orderBy('created_at')
+                ->orderBy('id')
+                ->get($columns)
+                ->groupBy('monitoring_id');
+            $incidentCounts = $this->availabilityIncidentCounter->countOverlappingSince($starts, $endDate);
+
+            foreach ($starts as $id => $effectiveStartDate) {
+                /** @var iterable<object{monitoring_id:string,created_at:string,status:string|null,http_status_code:int|null,server_health_metrics:string|null,vital_values:string|null}> $monitoringResponses */
+                $monitoringResponses = $responses->get($id, []);
+                $totals = $this->rawResponseAvailabilityAccumulator->accumulate(
+                    $monitoringResponses,
+                    collect([$id => $tracked[$id]]),
+                    $effectiveStartDate->getTimestamp(),
+                    $endDate->getTimestamp(),
+                    array_intersect_key($responsesAtStart, [$id => true]),
+                    true,
+                    true,
+                );
+
+                $results[$id] = $this->availabilityPayloadFactory->build(
+                    $startDate,
+                    $endDate,
+                    $trackingStarts[$id],
+                    $totals['uptime_minutes'],
+                    $totals['downtime_minutes'],
+                    $totals['unknown_minutes'],
+                    $totals['uptime_total'],
+                    $totals['downtime_total'],
+                    $totals['unknown_total'],
+                    $incidentCounts[$id] ?? 0
+                );
+            }
+        }
+
+        return $results;
+    }
+
+    /**
      * @param  Collection<int, Monitoring>  $monitorings
      */
     public function calculateForMany(Collection $monitorings, Carbon $startDate, Carbon $endDate): MonitoringAvailabilityPayload
