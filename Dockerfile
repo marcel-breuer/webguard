@@ -106,6 +106,8 @@ FROM serversideup/php:8.5-cli AS worker
 # Copy application code from the build stage
 COPY --link --from=app_build --chown=33:33 /app /var/www/html
 USER www-data
+COPY --link docker/php/worker-opcache.ini /usr/local/etc/php/conf.d/zz-webguard-opcache.ini
+RUN mkdir /tmp/opcache
 WORKDIR /var/www/html
 
 ############################################
