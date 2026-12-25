@@ -32,6 +32,7 @@ class FirstPartyUiRouteBoundaryTest extends TestCase
             $this->assertStringNotContainsString('.v1.', $name);
             $this->assertStringNotContainsString('.internal.', $name);
             $this->assertStringNotContainsString('.ui.', $name);
+            $this->assertContains('web', $route->gatherMiddleware(), $name . ' must start a session for signed-in browser users.');
             $this->assertFalse(str_starts_with($action, 'App\\Http\\Controllers\\Api\\Internal\\Instances\\'));
         }
     }
