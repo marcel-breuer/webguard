@@ -29,11 +29,11 @@
     import { translate } from "#lib/i18n/localize.ts";
 
     type QuickView = "all" | "attention" | "paused" | "maintenance";
-    type SortOrder = "name_asc" | "name_desc";
+    type SortOrder = "name_asc" | "name_desc" | "status";
 
     interface Props {
         data: {
-            filters: { lifecycleStatus: string; search: string; tag: string };
+            filters: { lifecycleStatus: string; search: string; tag: string; quickView: string; types: string[]; group: string; sort: string };
             streamed: {
                 monitorings: Promise<MonitoringListResponse | null>;
                 dashboard: Promise<DashboardResponse | null>;
@@ -83,16 +83,10 @@
         ["domain_expiration", "Domain expiration"], ["dns_record", "DNS record"],
     ] as const;
     const groupOptions = $derived(
-        [...new Map((monitorings?.data ?? []).flatMap((monitoring) => monitoring.groups.map((group) => [group.id, group]))).values()]
+        [...new Map([...(monitorings?.meta.groups ?? []), ...(monitorings?.data ?? []).flatMap((monitoring) => monitoring.groups)].map((group) => [group.id, group])).values()]
             .sort((left, right) => left.name.localeCompare(right.name)),
     );
-    const visibleMonitorings = $derived(
-        (monitorings?.data ?? [])
-            .filter((monitoring) => matchesQuickView(monitoring, quickView))
-            .filter((monitoring) => selectedTypes.length === 0 || monitoring.type === null || selectedTypes.includes(monitoring.type))
-            .filter((monitoring) => selectedGroup === "" || monitoring.groups.some((group) => group.id === selectedGroup))
-            .sort((left, right) => sortOrder === "name_asc" ? left.name.localeCompare(right.name) : right.name.localeCompare(left.name)),
-    );
+    const visibleMonitorings = $derived(monitorings?.data ?? []);
 
     $effect(() => {
         void requestFirstPartyApi<MonitoringTag[]>("/api/monitoring-tags").then((response) => { tags = response.data; }).catch(() => { tags = []; });
@@ -102,6 +96,10 @@
             if (active) {
                 monitorings = response;
                 monitoringsLoadFailed = response === null;
+                quickView = data.filters.quickView as QuickView;
+                selectedTypes = [...data.filters.types];
+                selectedGroup = data.filters.group;
+                sortOrder = data.filters.sort as SortOrder;
             }
         });
         void data.streamed.dashboard.then((response) => {
@@ -135,11 +133,6 @@
         if (monitoring.latest_check?.checked_at === null || monitoring.latest_check === null) return "No result yet";
         return formatDateTime(monitoring.latest_check.checked_at, "No result yet");
     }
-    function matchesQuickView(monitoring: MonitoringSummary, view: QuickView): boolean {
-        if (view === "attention") return ["down", "unknown"].includes(monitoringStatus(monitoring) ?? "unknown");
-        if (view === "paused") return monitoring.lifecycle_status === "paused";
-        return view !== "maintenance" || monitoring.maintenance.has_recurring_window;
-    }
     function heatmapPoints(monitoring: MonitoringSummary): Array<MonitoringHeatmapPoint | null> {
         const points = card(monitoring)?.heatmap ?? [];
         return [...points.slice(0, 24), ...Array<MonitoringHeatmapPoint | null>(Math.max(0, 24 - points.length)).fill(null)];
@@ -155,17 +148,39 @@
         if (point === null || point.uptime === point.downtime) return "bg-wg-surface-muted";
         return point.uptime > point.downtime ? "bg-emerald-500" : "bg-red-500";
     }
-    function toggleType(type: string): void {
-        selectedTypes = selectedTypes.includes(type) ? selectedTypes.filter((selectedType) => selectedType !== type) : [...selectedTypes, type];
-    }
     function paginationHref(page: number): string {
         const params = new URLSearchParams();
         if (page > 1) params.set("page", String(page));
         if (data.filters.search !== "") params.set("search", data.filters.search);
         if (data.filters.lifecycleStatus !== "") params.set("lifecycle_status", data.filters.lifecycleStatus);
         if (data.filters.tag !== "") params.set("tag", data.filters.tag);
+        addListFilters(params);
         return params.size === 0 ? appRoutes.monitorings : `${appRoutes.monitorings}?${params}`;
     }
+
+    function addListFilters(params: URLSearchParams): void {
+        if (quickView !== "all") params.set("quick_view", quickView);
+        for (const type of selectedTypes) params.append("types[]", type);
+        if (selectedGroup !== "") params.set("group", selectedGroup);
+        if (sortOrder !== "name_asc") params.set("sort", sortOrder);
+    }
+
+    function updateListUrl(): void {
+        const params = new URLSearchParams();
+        if (data.filters.search !== "") params.set("search", data.filters.search);
+        if (data.filters.lifecycleStatus !== "") params.set("lifecycle_status", data.filters.lifecycleStatus);
+        if (data.filters.tag !== "") params.set("tag", data.filters.tag);
+        addListFilters(params);
+        void goto(params.size === 0 ? appRoutes.monitorings : `${appRoutes.monitorings}?${params}`);
+    }
+
+    function setQuickView(view: QuickView): void { quickView = view; updateListUrl(); }
+    function toggleType(type: string): void {
+        selectedTypes = selectedTypes.includes(type) ? selectedTypes.filter((selectedType) => selectedType !== type) : [...selectedTypes, type];
+        updateListUrl();
+    }
+    function setGroup(group: string): void { selectedGroup = group; updateListUrl(); }
+    function setSort(sort: SortOrder): void { sortOrder = sort; updateListUrl(); }
 
     async function saveView(): Promise<void> {
         const name = savedViewName.trim();
@@ -177,11 +192,16 @@
     }
     function applyView(view: SavedView): void {
         const filters = view.filters;
-        quickView = (filters.quick_view as QuickView) || "all"; selectedTypes = filters.types ? filters.types.split(",").filter(Boolean) : [];
-        selectedGroup = filters.group || ""; sortOrder = filters.sort === "name_desc" ? "name_desc" : "name_asc";
+        quickView = (["all", "attention", "paused", "maintenance"].includes(filters.quick_view) ? filters.quick_view : "all") as QuickView;
+        selectedTypes = filters.types ? filters.types.split(",").filter(Boolean) : [];
+        selectedGroup = filters.group || "";
+        sortOrder = (["name_asc", "name_desc", "status"].includes(filters.sort) ? filters.sort : "name_asc") as SortOrder;
         const params = new URLSearchParams();
-        for (const [key, value] of [["search", filters.search], ["lifecycle_status", filters.lifecycle_status], ["tag", filters.tag]] as const) if (value) params.set(key, value);
-        void goto(params.size ? `${appRoutes.monitorings}?${params}` : appRoutes.monitorings);
+        if (filters.search) params.set("search", filters.search);
+        if (filters.lifecycle_status) params.set("lifecycle_status", filters.lifecycle_status);
+        if (filters.tag) params.set("tag", filters.tag);
+        addListFilters(params);
+        void goto(params.size === 0 ? appRoutes.monitorings : `${appRoutes.monitorings}?${params}`);
     }
     async function deleteView(view: SavedView): Promise<void> {
         try { await requestFirstPartyApi(`/api/monitoring-saved-views/${view.id}`, { method: "DELETE" }); savedViews = savedViews.filter((item) => item.id !== view.id); savedViewNotice = text("View deleted"); }
@@ -255,7 +275,7 @@
         <legend id="filters-heading" class="text-sm font-semibold">Quick views</legend>
         <div class="mt-2 flex flex-wrap gap-2" role="group" aria-labelledby="filters-heading">
             {#each [["all", "All"], ["attention", "Needs attention"], ["paused", "Paused"], ["maintenance", "In maintenance"]] as [view, label]}
-                <Button class={`min-h-10 rounded-lg px-3 py-2 text-sm normal-case ${quickView === view ? "" : "border-wg-border bg-wg-surface-muted text-wg-text hover:bg-wg-surface"}`} variant={quickView === view ? "primary" : "secondary"} aria-pressed={quickView === view} type="button" onclick={() => (quickView = view as QuickView)}>{label}</Button>
+                <Button class={`min-h-10 rounded-lg px-3 py-2 text-sm normal-case ${quickView === view ? "" : "border-wg-border bg-wg-surface-muted text-wg-text hover:bg-wg-surface"}`} variant={quickView === view ? "primary" : "secondary"} aria-pressed={quickView === view} type="button" onclick={() => setQuickView(view as QuickView)}>{label}</Button>
             {/each}
         </div>
         </fieldset>
@@ -264,6 +284,9 @@
                 <FormField class="min-w-0"><FieldLabel for="monitoring-filter-search">Search monitorings</FieldLabel><Input id="monitoring-filter-search" name="search" type="search" value={data.filters.search} placeholder="Search by name, target, port or keyword" /></FormField>
                 <FormField class="min-w-0"><FieldLabel for="tag-filter">Tag</FieldLabel><Select id="tag-filter" name="tag" value={data.filters.tag} onchange={(event) => event.currentTarget.form?.requestSubmit()}><option value="">All tags</option>{#each tags as tag}<option value={tag.id}>{tag.name}</option>{/each}</Select></FormField>
                 <input name="lifecycle_status" type="hidden" value={data.filters.lifecycleStatus} />
+                <input name="quick_view" type="hidden" value={quickView} />
+                {#each selectedTypes as type}<input name="types[]" type="hidden" value={type} />{/each}
+                <input name="group" type="hidden" value={selectedGroup} /><input name="sort" type="hidden" value={sortOrder} />
             </form>
             <div class="grid gap-2"><span class="text-sm font-medium" aria-hidden="true">{text("Density")}</span><div class="flex gap-2" role="group" aria-label={text("Density")}>{#each ["comfortable", "compact"] as const as option (option)}<Button class="min-h-10" type="button" variant={density === option ? "primary" : "secondary"} aria-pressed={density === option} onclick={() => setDensity(option)}>{option === "compact" ? text("Compact") : text("Comfortable")}</Button>{/each}</div></div>
         </div>
@@ -282,9 +305,9 @@
                     <div class="mt-3 grid gap-4">
                         <fieldset><legend class="text-sm font-medium">Monitoring type</legend><div class="mt-2 flex flex-wrap gap-2" role="group" aria-label="Monitoring type filters">{#each monitoringTypes as [type, label]}<Button class={`min-h-10 rounded-lg px-3 py-2 text-sm normal-case ${selectedTypes.includes(type) ? "" : "border-transparent bg-wg-surface-muted text-wg-text hover:bg-wg-surface"}`} variant={selectedTypes.includes(type) ? "primary" : "quiet"} aria-pressed={selectedTypes.includes(type)} type="button" onclick={() => toggleType(type)}>{label}</Button>{/each}</div></fieldset>
                         <div class="grid gap-3 sm:grid-cols-2 lg:flex lg:flex-wrap">
-                            <form method="GET"><input name="search" type="hidden" value={data.filters.search} /><FormField class="gap-1"><FieldLabel for="monitoring-filter-lifecycle" class="text-xs font-semibold text-wg-text-muted">Lifecycle</FieldLabel><Select id="monitoring-filter-lifecycle" name="lifecycle_status" value={data.filters.lifecycleStatus} onchange={(event) => event.currentTarget.form?.requestSubmit()}><option value="">All monitorings</option><option value="active">Active</option><option value="paused">Paused</option></Select></FormField></form>
-                            <FormField class="gap-1"><FieldLabel for="monitoring-filter-group" class="text-xs font-semibold text-wg-text-muted">Group</FieldLabel><Select id="monitoring-filter-group" bind:value={selectedGroup}><option value="">All groups</option>{#each groupOptions as group}<option value={group.id}>{group.name}</option>{/each}</Select></FormField>
-                            <FormField class="gap-1"><FieldLabel for="monitoring-filter-sort" class="text-xs font-semibold text-wg-text-muted">Sort</FieldLabel><Select id="monitoring-filter-sort" bind:value={sortOrder}><option value="name_asc">Name (A–Z)</option><option value="name_desc">Name (Z–A)</option></Select></FormField>
+                            <form method="GET"><input name="search" type="hidden" value={data.filters.search} /><input name="tag" type="hidden" value={data.filters.tag} /><input name="quick_view" type="hidden" value={quickView} />{#each selectedTypes as type}<input name="types[]" type="hidden" value={type} />{/each}<input name="group" type="hidden" value={selectedGroup} /><input name="sort" type="hidden" value={sortOrder} /><FormField class="gap-1"><FieldLabel for="monitoring-filter-lifecycle" class="text-xs font-semibold text-wg-text-muted">Lifecycle</FieldLabel><Select id="monitoring-filter-lifecycle" name="lifecycle_status" value={data.filters.lifecycleStatus} onchange={(event) => event.currentTarget.form?.requestSubmit()}><option value="">All monitorings</option><option value="active">Active</option><option value="paused">Paused</option></Select></FormField></form>
+                            <FormField class="gap-1"><FieldLabel for="monitoring-filter-group" class="text-xs font-semibold text-wg-text-muted">Group</FieldLabel><Select id="monitoring-filter-group" value={selectedGroup} onchange={(event) => setGroup(event.currentTarget.value)}><option value="">All groups</option>{#each groupOptions as group}<option value={group.id}>{group.name}</option>{/each}</Select></FormField>
+                            <FormField class="gap-1"><FieldLabel for="monitoring-filter-sort" class="text-xs font-semibold text-wg-text-muted">Sort</FieldLabel><Select id="monitoring-filter-sort" value={sortOrder} onchange={(event) => setSort(event.currentTarget.value as SortOrder)}><option value="name_asc">Name (A–Z)</option><option value="name_desc">Name (Z–A)</option><option value="status">Status (needs attention first)</option></Select></FormField>
                         </div>
                     </div>
                 </Collapsible.Content>

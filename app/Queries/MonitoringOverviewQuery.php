@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace App\Queries;
 
 use App\Enums\MonitoringLifecycleStatus;
+use App\Enums\MonitoringStatus;
 use App\Models\Monitoring;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Collection;
 
 final class MonitoringOverviewQuery
 {
@@ -22,48 +24,54 @@ final class MonitoringOverviewQuery
     }
 
     /**
-     * @param list<string> $tagIds
+     * Filters in memory because the state of a monitoring is resolved in PHP, not in SQL.
+     *
+     * @param  EloquentCollection<int, Monitoring>  $visibleMonitorings  ordered by name
+     * @param  Collection<string, string>  $statuses  state per monitoring id
+     * @param  list<string>  $quickViewStatuses  empty for all states
+     * @param  list<string>  $tagIds
+     * @param  list<string>  $types
      * @return LengthAwarePaginator<int, Monitoring>
      */
-    public function paginateFor(
-        User $user,
+    public function paginateVisibleFor(
+        EloquentCollection $visibleMonitorings,
+        Collection $statuses,
         int $page,
-        int $perPage = 20,
-        ?string $search = null,
-        ?MonitoringLifecycleStatus $monitoringLifecycleStatus = null,
-        array $tagIds = [],
+        int $perPage,
+        ?string $search,
+        ?MonitoringLifecycleStatus $monitoringLifecycleStatus,
+        array $tagIds,
+        array $quickViewStatuses,
+        array $types,
+        ?string $groupId,
+        string $sort,
     ): LengthAwarePaginator {
-        $query = $this->query($user);
+        $monitorings = $visibleMonitorings->filter(
+            fn (Monitoring $monitoring): bool => ($quickViewStatuses === [] || in_array($statuses->get($monitoring->id), $quickViewStatuses, true))
+                && ($search === null || mb_stripos($monitoring->name, $search) !== false || mb_stripos($monitoring->target, $search) !== false)
+                && ($monitoringLifecycleStatus === null || $monitoring->status === $monitoringLifecycleStatus)
+                && ($types === [] || in_array($monitoring->type->value, $types, true))
+                && ($groupId === null || $monitoring->groups->contains('id', $groupId))
+                && array_diff($tagIds, $monitoring->tags->modelKeys()) === []
+        );
 
-        if ($search !== null && $search !== '') {
-            $query->where(function (Builder $builder) use ($search): void {
-                $builder->where('name', 'like', '%' . $search . '%')
-                    ->orWhere('target', 'like', '%' . $search . '%');
-            });
-        }
+        // The database already sorted by name with its own collation, and PHP sorts are stable.
+        $monitorings = match ($sort) {
+            'name_desc' => $monitorings->reverse(),
+            'status' => $monitorings->sortBy(fn (Monitoring $monitoring): int => match ($statuses->get($monitoring->id)) {
+                MonitoringStatus::DOWN->value => 0,
+                MonitoringStatus::UNKNOWN->value => 1,
+                default => 2,
+            }),
+            default => $monitorings,
+        };
 
-        if ($monitoringLifecycleStatus !== null) {
-            $query->where('status', $monitoringLifecycleStatus);
-        }
-
-        foreach ($tagIds as $tagId) {
-            $query->whereHas('tags', fn (Builder $builder) => $builder->whereKey($tagId));
-        }
-
-        return $this->paginate($query, $page, $perPage, 'page');
-    }
-
-    /**
-     * @param  Builder<Monitoring>  $builder
-     * @return LengthAwarePaginator<int, Monitoring>
-     */
-    private function paginate(Builder $builder, int $page, int $perPage, string $pageName): LengthAwarePaginator
-    {
-        return $builder->paginate(
+        return new LengthAwarePaginator(
+            $monitorings->forPage($page, $perPage)->values(),
+            $monitorings->count(),
             $perPage,
-            $this->columns(),
-            $pageName,
-            max(1, $page),
+            $page,
+            ['path' => LengthAwarePaginator::resolveCurrentPath(), 'pageName' => 'page'],
         );
     }
 

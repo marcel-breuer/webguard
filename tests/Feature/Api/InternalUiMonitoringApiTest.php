@@ -84,6 +84,112 @@ class InternalUiMonitoringApiTest extends TestCase
         );
     }
 
+    public function test_list_filters_counts_and_timeline_are_scoped_to_private_and_team_visibility(): void
+    {
+        $owner = User::factory()->create();
+        $member = User::factory()->create();
+        $otherUser = User::factory()->create();
+        $team = Team::factory()->create(['created_by_user_id' => $owner->id]);
+        $team->memberships()->create(['user_id' => $owner->id, 'role' => TeamRole::ADMIN]);
+        $team->memberships()->create(['user_id' => $member->id, 'role' => TeamRole::MEMBER]);
+
+        $healthy = Monitoring::factory()->for($owner)->create(['name' => 'A healthy private']);
+        $down = Monitoring::factory()->for($owner)->create(['name' => 'Z down private']);
+        $paused = Monitoring::factory()->for($owner)->create(['name' => 'Paused private', 'status' => MonitoringLifecycleStatus::PAUSED]);
+        $maintained = Monitoring::factory()->for($owner)->create([
+            'name' => 'Maintained private',
+            'maintenance_from' => now()->subHour(),
+        ]);
+        $teamMonitoring = Monitoring::factory()->for($owner)->create(['team_id' => $team->id, 'name' => 'Team service']);
+        $foreign = Monitoring::factory()->for($otherUser)->create(['name' => 'Foreign down']);
+
+        $privateGroup = MonitoringGroup::factory()->create(['user_id' => $owner->id, 'name' => 'Private group']);
+        $foreignGroup = MonitoringGroup::factory()->create(['user_id' => $otherUser->id, 'name' => 'Foreign group']);
+        $down->groups()->attach($privateGroup);
+        $foreign->groups()->attach($foreignGroup);
+
+        foreach ([[$healthy, MonitoringStatus::UP], [$down, MonitoringStatus::DOWN], [$teamMonitoring, MonitoringStatus::UP], [$foreign, MonitoringStatus::DOWN]] as [$monitoring, $status]) {
+            MonitoringResponse::withoutEvents(fn () => MonitoringResponse::query()->create([
+                'monitoring_id' => $monitoring->id,
+                'status' => $status,
+                'created_at' => now()->subMinutes(4),
+                'updated_at' => now()->subMinutes(4),
+            ]));
+        }
+
+        $this->actingAs($owner)->getJson(route('app.monitorings.index', ['quick_view' => 'attention', 'per_page' => 1]))
+            ->assertOk()
+            ->assertJsonPath('data.0.id', $down->id)
+            ->assertJsonPath('meta.counts.all', 5)
+            ->assertJsonPath('meta.counts.attention', 1)
+            ->assertJsonPath('meta.counts.paused', 1)
+            ->assertJsonPath('meta.counts.maintenance', 1)
+            ->assertJsonPath('meta.total', 1)
+            ->assertJsonCount(24, 'meta.timeline');
+
+        $this->actingAs($owner)->getJson(route('app.monitorings.index', ['quick_view' => 'maintenance']))
+            ->assertOk()
+            ->assertJsonPath('data.0.id', $maintained->id);
+
+        $this->actingAs($owner)->getJson(route('app.monitorings.index', ['sort' => 'status', 'per_page' => 1]))
+            ->assertOk()
+            ->assertJsonPath('data.0.id', $down->id);
+
+        $names = fn (array $query): array => $this->actingAs($owner)->getJson(route('app.monitorings.index', $query))->assertOk()->json('data.*.name');
+        $this->assertSame(['A healthy private', 'Maintained private', 'Paused private', 'Team service', 'Z down private'], $names([]));
+        $this->assertSame(array_reverse($names([])), $names(['sort' => 'name_desc']));
+        $this->assertSame(['Z down private'], $names(['group' => $privateGroup->id]));
+        $this->assertSame(['Z down private'], $names(['search' => 'z DOWN']));
+        $this->assertSame(['Team service', 'Z down private'], $names(['per_page' => 3, 'page' => 2]));
+
+        $this->actingAs($owner)->getJson(route('app.monitorings.index', ['group' => $foreignGroup->id]))
+            ->assertOk()
+            ->assertJsonCount(0, 'data')
+            ->assertJsonPath('meta.counts.all', 5);
+
+        $this->actingAs($member)->getJson(route('app.monitorings.index'))
+            ->assertOk()
+            ->assertJsonPath('meta.counts.all', 1)
+            ->assertJsonPath('meta.total', 1)
+            ->assertJsonPath('data.0.id', $teamMonitoring->id)
+            ->assertJsonMissing(['name' => 'A healthy private']);
+    }
+
+    public function test_list_query_count_does_not_grow_with_visible_monitoring_count(): void
+    {
+        $user = User::factory()->create();
+        Monitoring::factory()->for($user)->create();
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        $this->actingAs($user)->getJson(route('app.monitorings.index'))->assertOk();
+        $queriesForOne = $this->selectQueryCount();
+
+        DB::flushQueryLog();
+        Monitoring::factory()->count(99)->for($user)->create();
+        DB::flushQueryLog();
+        $this->actingAs($user)->getJson(route('app.monitorings.index'))->assertOk();
+        $queriesForOneHundred = $this->selectQueryCount();
+
+        $this->assertSame($queriesForOne, $queriesForOneHundred);
+    }
+
+    public function test_list_rejects_unsupported_filter_and_sort_values(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)->getJson(route('app.monitorings.index', ['quick_view' => 'anything']))
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('quick_view');
+
+        $this->actingAs($user)->getJson(route('app.monitorings.index', ['types' => ['sql']]))
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('types.0');
+
+        $this->actingAs($user)->getJson(route('app.monitorings.index', ['sort' => 'name; drop table monitorings']))
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('sort');
+    }
+
     public function test_guest_cannot_read_the_internal_ui_monitoring_projections(): void
     {
         $monitoring = Monitoring::factory()->create();

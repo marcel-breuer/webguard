@@ -2820,6 +2820,17 @@
                 "x-required-ability": "management:read",
                 "parameters": [
                     {
+                        "name": "group",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ]
+                        }
+                    },
+                    {
                         "name": "lifecycle_status",
                         "in": "query",
                         "required": false,
@@ -2853,6 +2864,17 @@
                         }
                     },
                     {
+                        "name": "quick_view",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ]
+                        }
+                    },
+                    {
                         "name": "search",
                         "in": "query",
                         "required": false,
@@ -2864,7 +2886,29 @@
                         }
                     },
                     {
+                        "name": "sort",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ]
+                        }
+                    },
+                    {
                         "name": "tag_ids",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": [
+                                "array",
+                                "null"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "types",
                         "in": "query",
                         "required": false,
                         "schema": {
