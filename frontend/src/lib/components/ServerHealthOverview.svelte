@@ -109,7 +109,7 @@
     }
 
     function chartFontFamily(): string {
-        return getComputedStyle(document.body).fontFamily || "ui-sans-serif, system-ui, sans-serif";
+        return getComputedStyle(document.documentElement).getPropertyValue("--wg-font-mono").trim() || "ui-monospace, SFMono-Regular, monospace";
     }
 
     function chartPointRadius(): number {
@@ -136,10 +136,10 @@
             data: {
                 labels: historyTelemetry.data.map((point) => axisLabel(point.checked_at)),
                 datasets: [
-                    { label: "CPU", data: historyTelemetry.data.map((point) => point.cpu_usage_percent), borderColor: chartColor("--wg-accent", "#7e22ce"), backgroundColor: chartColor("--wg-accent", "#7e22ce"), borderWidth: 2.5, pointRadius, pointHoverRadius: 4, tension: 0.35 },
-                    { label: "RAM", data: historyTelemetry.data.map((point) => point.ram_usage_percent), borderColor: chartColor("--wg-status-degraded-solid", "#c98a10"), backgroundColor: chartColor("--wg-status-degraded-solid", "#c98a10"), borderWidth: 2.5, pointRadius, pointHoverRadius: 4, tension: 0.35 },
-                    { label: "Storage", data: historyTelemetry.data.map((point) => point.storage_usage_percent), borderColor: chartColor("--wg-status-up-solid", "#2a9d68"), backgroundColor: chartColor("--wg-status-up-solid", "#2a9d68"), borderWidth: 2.5, pointRadius, pointHoverRadius: 4, tension: 0.35 },
-                    { label: "Load", data: historyTelemetry.data.map((point) => point.normalized_load), borderColor: chartColor("--wg-text-muted", "#64748b"), backgroundColor: chartColor("--wg-text-muted", "#64748b"), borderWidth: 2, borderDash: [5, 4], pointRadius, pointHoverRadius: 4, tension: 0.35, yAxisID: "load" },
+                    { label: "CPU", data: historyTelemetry.data.map((point) => point.cpu_usage_percent), borderColor: chartColor("--wg-accent", "#7e22ce"), backgroundColor: chartColor("--wg-accent", "#7e22ce"), borderWidth: 2, pointRadius, pointHoverRadius: 4, tension: 0.25, spanGaps: false },
+                    { label: "RAM", data: historyTelemetry.data.map((point) => point.ram_usage_percent), borderColor: chartColor("--wg-status-degraded-solid", "#c98a10"), backgroundColor: chartColor("--wg-status-degraded-solid", "#c98a10"), borderWidth: 2, pointRadius, pointHoverRadius: 4, tension: 0.25, spanGaps: false },
+                    { label: "Storage", data: historyTelemetry.data.map((point) => point.storage_usage_percent), borderColor: chartColor("--wg-status-up-solid", "#2a9d68"), backgroundColor: chartColor("--wg-status-up-solid", "#2a9d68"), borderWidth: 2, pointRadius, pointHoverRadius: 4, tension: 0.25, spanGaps: false },
+                    { label: "Load", data: historyTelemetry.data.map((point) => point.normalized_load), borderColor: chartColor("--wg-text-muted", "#64748b"), backgroundColor: chartColor("--wg-text-muted", "#64748b"), borderWidth: 2, borderDash: [5, 4], pointRadius, pointHoverRadius: 4, tension: 0.25, spanGaps: false, yAxisID: "load" },
                 ],
             },
             options: {

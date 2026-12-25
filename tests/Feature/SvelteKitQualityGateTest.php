@@ -248,7 +248,7 @@ class SvelteKitQualityGateTest extends TestCase
         $this->assertStringContainsString('p-4 sm:p-6', $dialog);
         $this->assertStringContainsString('overscroll-x-contain', $dataTable);
         $this->assertStringContainsString('[&_table]:min-w-[42rem]', $dataTable);
-        $this->assertStringContainsString('h-64 sm:h-96', $monitoringAnalytics);
+        $this->assertStringContainsString('h-64 sm:h-72', $monitoringAnalytics);
         $this->assertStringContainsString('grid-cols-[1.25rem_minmax(0,1fr)]', $monitoringAnalytics);
         $this->assertStringContainsString('row-span-3 flex justify-center pt-0.5', $monitoringAnalytics);
         $this->assertStringContainsString('col-start-2 mt-0 grid min-w-0 grid-cols-2', $monitoringAnalytics);
@@ -536,5 +536,23 @@ class SvelteKitQualityGateTest extends TestCase
         $this->assertStringNotContainsString("\n    expose:", $phpMatches['service']);
         $this->assertStringNotContainsString("\n    expose:", $frontendMatches['service']);
         $this->assertStringContainsString("\n    expose:\n      - \"8080\"", $composeConfiguration);
+    }
+
+    public function test_monitoring_detail_keeps_actions_and_leads_with_a_gap_aware_response_chart(): void
+    {
+        $detail = file_get_contents(base_path('frontend/src/routes/(app)/monitorings/[id]/+page.svelte'));
+        $analytics = file_get_contents(base_path('frontend/src/lib/components/MonitoringAnalytics.svelte'));
+
+        $this->assertIsString($detail);
+        $this->assertIsString($analytics);
+        $this->assertLessThan(mb_strpos($detail, '<ServerHealthOverview'), mb_strpos($detail, '<MonitoringAnalytics'));
+        $this->assertStringContainsString('#if data.monitoring.can_manage', $detail);
+        $this->assertStringContainsString('action: data.monitoring.lifecycle_status === "paused" ? "resume" : "pause"', $detail);
+        $this->assertStringContainsString('data-webguard-sla-badge data-monitoring=', $detail);
+        $this->assertStringContainsString('availabilityPoints={availabilityRibbonPoints}', $detail);
+        $this->assertStringContainsString('const points = $derived(responseTimes.data);', $analytics);
+        $this->assertStringContainsString('spanGaps: false', $analytics);
+        $this->assertStringContainsString('point.avg === null ? "—"', $analytics);
+        $this->assertStringContainsString('{#if responseTimeDays === 1}', $analytics);
     }
 }

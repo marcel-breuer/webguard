@@ -14,6 +14,7 @@
     import Button from "#lib/components/Button.svelte";
     import IncidentDiagnosisPanel from "#lib/components/IncidentDiagnosis.svelte";
     import Select from "#lib/components/Select.svelte";
+    import AvailabilityRibbon from "#lib/components/AvailabilityRibbon.svelte";
 
     type Incident = MonitoringDetailData["incidents"][number];
     type RecentCheck = MonitoringDetailData["recent_checks"][number];
@@ -26,9 +27,11 @@
         incidentsMeta: MonitoringDetailMeta["incidents"];
         recentChecksMeta: MonitoringDetailMeta["recent_checks"];
         uptimeCalendarMeta: MonitoringDetailMeta["uptime_calendar"];
+        availabilityPoints: Array<"up" | "down" | "no-data">;
+        locationLabels: Array<{ code: string; name: string }>;
     }
 
-    let { detail, monitoringId, incidentsMeta, recentChecksMeta, uptimeCalendarMeta }: Props = $props();
+    let { detail, monitoringId, incidentsMeta, recentChecksMeta, uptimeCalendarMeta, availabilityPoints, locationLabels }: Props = $props();
     let incidents = $state<Incident[]>([]);
     let currentIncidentsMeta = $state<MonitoringDetailMeta["incidents"]>({ limit: 5, offset: 0, has_more: false, next_offset: null });
     let loadingIncidents = $state(false);
@@ -49,8 +52,8 @@
     let responseTimeCanvas = $state<HTMLCanvasElement | null>(null);
     let responseTimeChart: { destroy: () => void } | null = null;
 
-    const points = $derived(responseTimes.data.filter((point) => point.avg !== null));
-    const latestResponseTime = $derived(points.at(-1) ?? null);
+    const points = $derived(responseTimes.data);
+    const hasResponseTimeData = $derived(points.some((point) => point.avg !== null));
     let uptimeCalendar = $state<MonitoringDetailData["uptime_calendar"]>({});
     let loadingPreviousCalendarMonth = $state(false);
     let uptimeCalendarError = $state("");
@@ -110,6 +113,10 @@
             status: localized(location.status === "up" ? "Up" : location.status === "down" ? "Down" : "Unknown"),
             checked_at: timestamp(location.checked_at),
         });
+    }
+
+    function locationStatus(location: ConsensusLocation): "up" | "down" | "unknown" {
+        return location.availability === "reporting" ? location.status : "unknown";
     }
 
     function consensusStatusLabel(status: RegionalConsensusSnapshot["status"]): string {
@@ -251,12 +258,12 @@
     }
 
     function chartFontFamily(): string {
-        return getComputedStyle(document.body).fontFamily || "ui-sans-serif, system-ui, sans-serif";
+        return getComputedStyle(document.documentElement).getPropertyValue("--wg-font-mono").trim() || "ui-monospace, SFMono-Regular, monospace";
     }
 
     async function renderResponseTimeChart(): Promise<void> {
         const canvas = responseTimeCanvas;
-        if (!canvas || points.length === 0) return;
+        if (!canvas || !hasResponseTimeData) return;
 
         const { createLineChart } = await import("#lib/line-chart.ts");
         responseTimeChart?.destroy();
@@ -264,7 +271,6 @@
         const accent = chartColor("--wg-accent", "#7e22ce");
         const muted = chartColor("--wg-text-muted", "#64748b");
         const border = chartColor("--wg-border", "#d9e0ea");
-        const range = chartColor("--wg-text-muted", "#64748b");
         const fontFamily = chartFontFamily();
 
         responseTimeChart = createLineChart(canvas, {
@@ -272,9 +278,7 @@
             data: {
                 labels: points.map((point) => responseTimeAxisLabel(point.date)),
                 datasets: [
-                    { label: "Min. Response Time", data: points.map((point) => point.min ?? point.avg), borderColor: range, borderWidth: 1.5, borderDash: [4, 4], pointRadius: 0, pointHoverRadius: 4, tension: 0.35 },
-                    { label: "Avg. Response Time", data: points.map((point) => point.avg), borderColor: accent, backgroundColor: "rgb(147 51 234 / 12%)", borderWidth: 2.5, pointRadius: 0, pointHoverRadius: 4, tension: 0.35, fill: true },
-                    { label: "Max. Response Time", data: points.map((point) => point.max ?? point.avg), borderColor: range, borderWidth: 1.5, borderDash: [2, 3], pointRadius: 0, pointHoverRadius: 4, tension: 0.35 },
+                    { label: "Avg. Response Time", data: points.map((point) => point.avg), borderColor: accent, borderWidth: 2, pointRadius: 0, pointHoverRadius: 4, tension: 0.2, spanGaps: false },
                 ],
             },
             options: {
@@ -283,7 +287,7 @@
                 maintainAspectRatio: false,
                 interaction: { mode: "index", intersect: false },
                 plugins: {
-                    legend: { position: "top", labels: { color: muted, usePointStyle: true, pointStyle: "circle", boxWidth: 7, boxHeight: 7, padding: 20, font: { family: fontFamily, size: 12, weight: 600 } } },
+                    legend: { display: false },
                     tooltip: {
                         backgroundColor: chartColor("--wg-text", "#1d1f2b"),
                         titleColor: "#ffffff",
@@ -292,7 +296,7 @@
                         displayColors: true,
                         callbacks: {
                             title: (contexts) => timestamp(points[contexts[0]?.dataIndex]?.date ?? null),
-                            label: (context) => `${context.dataset.label}: ${formatNumber(Math.round(Number(context.parsed.y)))} ms`,
+                            label: (context) => context.parsed.y === null ? localized("No response-time data") : `${context.dataset.label}: ${formatNumber(Math.round(Number(context.parsed.y)))} ms`,
                         },
                     },
                 },
@@ -305,7 +309,7 @@
     }
 
     $effect(() => {
-        if (!responseTimeCanvas || points.length === 0) {
+        if (!responseTimeCanvas || !hasResponseTimeData) {
             responseTimeChart?.destroy();
             responseTimeChart = null;
 
@@ -404,6 +408,62 @@
     }
 </script>
 
+<section class="mt-5" aria-labelledby="response-time-heading">
+    <div class="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between"><h2 id="response-time-heading" class="shrink-0 text-2xl font-extrabold">Response Time</h2><Select width="compact" density="compact" value={String(responseTimeDays)} onchange={(event) => changeResponseTimePeriod(event.currentTarget.value)} disabled={loadingResponseTimes} class="font-semibold text-wg-text-muted" aria-label="Response time period"><option value="1">Daily</option><option value="7">Weekly</option><option value="30">Monthly</option></Select></div>
+    <Surface role="article" class="mt-3 p-4 sm:p-6">
+        {#if hasResponseTimeData}
+            <div class="h-64 sm:h-72" aria-hidden="true"><canvas bind:this={responseTimeCanvas}></canvas></div>
+            {#if responseTimeDays === 1}<AvailabilityRibbon class="mt-3" points={availabilityPoints} ariaLabel={localized("Last 24 hours availability")} />{/if}
+            <details class="group mt-3 rounded-lg border border-wg-border p-3">
+                <summary class="flex min-h-10 cursor-pointer list-none items-center justify-between gap-3 rounded-md px-1 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wg-focus"><span>Show chart data</span><ChevronDownIcon class="size-4 shrink-0 transition-transform group-open:rotate-180" aria-hidden="true" /></summary>
+                <p class="sr-only">Average response time {points.length > 1 && (points.at(-1)?.avg ?? 0) > (points[0]?.avg ?? 0) ? "increased" : "decreased or stayed level"} over the selected period. Minimum {responseTimes.aggregated.min === null ? "—" : formatNumber(Math.round(responseTimes.aggregated.min))} milliseconds, average {responseTimes.aggregated.avg === null ? "—" : formatNumber(Math.round(responseTimes.aggregated.avg))} milliseconds, maximum {responseTimes.aggregated.max === null ? "—" : formatNumber(Math.round(responseTimes.aggregated.max))} milliseconds.</p>
+                <table class="mt-3 w-full text-left text-sm"><caption class="sr-only">Response time chart data, milliseconds</caption><thead><tr><th scope="col">Time</th><th scope="col">Minimum</th><th scope="col">Average</th><th scope="col">Maximum</th></tr></thead><tbody>{#each points as point}<tr><th scope="row">{timestamp(point.date)}</th><td>{point.min === null ? "—" : formatNumber(Math.round(point.min))}</td><td>{point.avg === null ? "—" : formatNumber(Math.round(point.avg))}</td><td>{point.max === null ? "—" : formatNumber(Math.round(point.max))}</td></tr>{/each}</tbody></table>
+            </details>
+            <p class="mt-3 text-right text-xs text-wg-text-muted">{localized("Min. :value ms", { value: responseTimes.aggregated.min === null ? "—" : formatNumber(Math.round(responseTimes.aggregated.min)) })}<span class="px-2">·</span>{localized("Avg. :value ms", { value: responseTimes.aggregated.avg === null ? "—" : formatNumber(Math.round(responseTimes.aggregated.avg)) })}<span class="px-2">·</span>{localized("Max. :value ms", { value: responseTimes.aggregated.max === null ? "—" : formatNumber(Math.round(responseTimes.aggregated.max)) })}</p>
+        {:else}<p class="text-sm leading-6 text-wg-text-muted">{loadingResponseTimes ? "Loading response-time data…" : "Response-time data will appear after the monitoring collects results."}</p>{/if}
+    </Surface>
+    {#if responseTimesError}<Alert variant="destructive" class="mt-3 text-sm font-bold">{responseTimesError}</Alert>{/if}
+</section>
+
+<section class="mt-4 grid gap-4 lg:grid-cols-2" aria-label={localized("Location status and recent events")}>
+    <Surface as="section" class="p-4 sm:p-5" aria-labelledby="location-status-heading">
+        <h2 id="location-status-heading" class="text-base font-semibold">{localized("Location status")}</h2>
+        {#if detail.current_check.regional_consensus?.locations?.length}
+            <ul class="mt-2 divide-y divide-wg-border">
+                {#each detail.current_check.regional_consensus.locations as location (location.code)}
+                    <li class="flex min-h-9 items-center justify-between gap-3 py-2 text-sm">
+                        <span class="min-w-0 truncate">{locationLabels.find((item) => item.code === location.code)?.name ?? location.code}</span>
+                        <span class="flex shrink-0 items-center gap-2 text-wg-text-muted">
+                            <span class={`size-2 rounded-full ${locationStatus(location) === "up" ? "bg-wg-status-up-solid" : locationStatus(location) === "down" ? "bg-wg-status-down-solid" : "bg-wg-surface-muted"}`} aria-hidden="true"></span>
+                            {localized(locationStatus(location) === "up" ? "Up" : locationStatus(location) === "down" ? "Down" : "Unknown")}
+                        </span>
+                    </li>
+                {/each}
+            </ul>
+        {:else}
+            <p class="mt-2 text-sm text-wg-text-muted">{localized("No location status data available.")}</p>
+        {/if}
+    </Surface>
+    <Surface as="section" class="p-4 sm:p-5" aria-labelledby="recent-events-heading">
+        <h2 id="recent-events-heading" class="text-base font-semibold">{localized("Recent events")}</h2>
+        {#if incidents.length > 0}
+            <ul class="mt-2 divide-y divide-wg-border">
+                {#each incidents.slice(0, 4) as incident (incident.id)}
+                    <li class="flex min-h-9 items-center justify-between gap-3 py-2 text-sm">
+                        <span class="flex min-w-0 items-center gap-2">
+                            <span class={`size-2 shrink-0 rounded-full ${incident.up_at ? "bg-wg-status-up-solid" : "bg-wg-status-down-solid"}`} aria-hidden="true"></span>
+                            <span class="truncate">{localized(incident.up_at ? "Recovered" : "Active incident")}</span>
+                        </span>
+                        <time class="shrink-0 font-mono text-xs tabular-nums text-wg-text-muted" datetime={incident.up_at ?? incident.down_at}>{timestamp(incident.up_at ?? incident.down_at)}</time>
+                    </li>
+                {/each}
+            </ul>
+        {:else}
+            <p class="mt-2 text-sm text-wg-text-muted">{localized("No recent events.")}</p>
+        {/if}
+    </Surface>
+</section>
+
 <section class="mt-7" aria-labelledby="uptime-calendar-heading">
     <h2 id="uptime-calendar-heading" class="text-2xl font-extrabold">Uptime Calendar</h2>
     {#if canLoadPreviousCalendarMonth}
@@ -454,22 +514,6 @@
     {:else}<p class="mt-3 text-sm leading-6 text-wg-text-muted">Daily availability will appear after a full monitoring day.</p>{/if}
     {#if uptimeCalendarError}<Alert variant="destructive" class="mt-3 text-sm font-bold">{uptimeCalendarError}</Alert>{/if}
     <Surface role="article" class="mt-4 px-4 py-4 sm:px-6"><div class="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs text-wg-text-muted"><span class="inline-flex items-center gap-2"><span class="size-3 rounded-sm bg-wg-status-up-solid"></span>≥ 97.5 %</span><span class="inline-flex items-center gap-2"><span class="size-3 rounded-sm bg-wg-status-degraded-solid"></span>≥ 90 % and &lt; 97.5 %</span><span class="inline-flex items-center gap-2"><span class="size-3 rounded-sm bg-wg-status-down-solid"></span>&lt; 90 %</span><span class="inline-flex items-center gap-2"><span class="size-3 rounded-sm bg-wg-surface-muted"></span>N/A</span></div></Surface>
-</section>
-
-<section class="mt-7" aria-labelledby="response-time-heading">
-    <div class="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between"><h2 id="response-time-heading" class="shrink-0 text-2xl font-extrabold">Response Time</h2><Select width="compact" density="compact" value={String(responseTimeDays)} onchange={(event) => changeResponseTimePeriod(event.currentTarget.value)} disabled={loadingResponseTimes} class="font-semibold text-wg-text-muted" aria-label="Response time period"><option value="1">Daily</option><option value="7">Weekly</option><option value="30">Monthly</option></Select></div>
-    <Surface role="article" class="mt-3 p-4 sm:p-6">
-        {#if points.length > 0}
-            <div class="h-64 sm:h-96" aria-hidden="true"><canvas bind:this={responseTimeCanvas}></canvas></div>
-            <details class="group mt-3 rounded-lg border border-wg-border p-3">
-                <summary class="flex min-h-10 cursor-pointer list-none items-center justify-between gap-3 rounded-md px-1 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wg-focus"><span>Show chart data</span><ChevronDownIcon class="size-4 shrink-0 transition-transform group-open:rotate-180" aria-hidden="true" /></summary>
-                <p class="sr-only">Average response time {points.length > 1 && (points.at(-1)?.avg ?? 0) > (points[0]?.avg ?? 0) ? "increased" : "decreased or stayed level"} over the selected period. Minimum {formatNumber(Math.round(responseTimes.aggregated.min ?? 0))} milliseconds, average {formatNumber(Math.round(responseTimes.aggregated.avg ?? 0))} milliseconds, maximum {formatNumber(Math.round(responseTimes.aggregated.max ?? 0))} milliseconds.</p>
-                <table class="mt-3 w-full text-left text-sm"><caption class="sr-only">Response time chart data, milliseconds</caption><thead><tr><th scope="col">Time</th><th scope="col">Minimum</th><th scope="col">Average</th><th scope="col">Maximum</th></tr></thead><tbody>{#each points as point}<tr><th scope="row">{timestamp(point.date)}</th><td>{formatNumber(Math.round(point.min ?? point.avg ?? 0))}</td><td>{formatNumber(Math.round(point.avg ?? 0))}</td><td>{formatNumber(Math.round(point.max ?? point.avg ?? 0))}</td></tr>{/each}</tbody></table>
-            </details>
-        {:else}<p class="text-sm leading-6 text-wg-text-muted">{loadingResponseTimes ? "Loading response-time data…" : "Response-time data will appear after the monitoring collects results."}</p>{/if}
-    </Surface>
-    {#if responseTimesError}<Alert variant="destructive" class="mt-3 text-sm font-bold">{responseTimesError}</Alert>{/if}
-    {#if points.length > 0}<dl class="mt-4 grid gap-4 text-center sm:grid-cols-3"><Surface class="p-5"><dt class="text-sm text-wg-text-muted">Minimum</dt><dd class="mt-1 text-lg font-extrabold">{formatNumber(Math.round(responseTimes.aggregated.min ?? 0))} ms</dd></Surface><Surface class="p-5"><dt class="text-sm text-wg-text-muted">Average</dt><dd class="mt-1 text-lg font-extrabold">{formatNumber(Math.round(responseTimes.aggregated.avg ?? 0))} ms</dd></Surface><Surface class="p-5"><dt class="text-sm text-wg-text-muted">Maximum</dt><dd class="mt-1 text-lg font-extrabold">{formatNumber(Math.round(responseTimes.aggregated.max ?? 0))} ms</dd></Surface></dl>{/if}
 </section>
 
 <section class="mt-7" aria-labelledby="incidents-heading">
