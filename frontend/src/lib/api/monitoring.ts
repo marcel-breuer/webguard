@@ -267,7 +267,7 @@ export interface MonitoringDetailData {
         source: "live" | "archived";
     }>;
     ssl: {
-        valid: boolean;
+        valid: boolean | null;
         expiration: string | null;
         issuer: string | null;
         issue_date: string | null;
