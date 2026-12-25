@@ -100,7 +100,7 @@
     </PageHeader>
     {#if message}<Alert variant="inline" class="mb-6 text-sm font-bold text-wg-status-up-foreground" role="status">{message}</Alert>{/if}
     {#if error}<Alert variant="destructive" class="mb-6 text-sm font-bold" role="alert">{error}</Alert>{/if}
-    <section class="grid gap-6" aria-label="Maintenance windows">
+    <section class="grid gap-6" aria-label={text("Maintenance windows")}>
         {#each sections as section (section.key)}
             {#if windowsFor(section.key).length > 0}
                 <section aria-labelledby={`maintenance-${section.key}`}>
@@ -109,7 +109,7 @@
                         {#each windowsFor(section.key) as window (`${window.kind}-${window.id}`)}
                             <article class={`flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between ${window.state === "active" ? "bg-wg-status-maintenance/10" : ""}`}>
                                 <div class="min-w-0"><div class="flex flex-wrap items-center gap-2"><h3 class="m-0 break-words font-semibold">{window.target.name}</h3>{#if window.kind === "recurring"}<span class="text-xs text-wg-text-muted">{text("Recurring")}</span>{/if}</div>
-                                    <p class="mt-1 text-sm tabular-nums text-wg-text-muted">{#if window.kind === "recurring"}{text(window.schedule.recurrence)}{" · "}{timestamp(window.schedule.starts_at, window.schedule.timezone ?? timezone)}{" · "}{window.schedule.duration_minutes === null ? "—" : `${formatNumber(window.schedule.duration_minutes)} ${text("minutes")}`}{:else}{timestamp(window.schedule.starts_at, timezone)}{" – "}{timestamp(window.schedule.ends_at, timezone)}{/if} · {window.kind === "recurring" ? window.schedule.timezone ?? timezone : timezone}</p>
+                                    <p class="mt-1 text-sm tabular-nums text-wg-text-muted">{#if window.kind === "recurring"}{text(window.schedule.recurrence)}{" · "}{timestamp(window.schedule.starts_at, window.schedule.timezone ?? timezone)}{" · "}{window.schedule.duration_minutes === null ? "—" : `${formatNumber(window.schedule.duration_minutes)} ${text("minutes")}`}{:else}{timestamp(window.schedule.starts_at, timezone)}{" – "}{timestamp(window.schedule.ends_at, timezone)}{/if}</p>
                                 </div>
                                 {#if window.can_manage}{#if window.kind === "one_off"}<Button class="min-h-9" variant="quiet" type="button" disabled={pendingWindowAction !== null} aria-busy={pendingWindowAction === `one-off:${window.id}`} onclick={() => cancel(window)}>{text("Clear")}</Button>{:else}<Button class="min-h-9" variant="quiet" type="button" disabled={pendingWindowAction !== null} aria-busy={pendingWindowAction === `recurring:${window.id}`} onclick={() => toggle(window)}>{text(window.enabled ? "Pause" : "Enable")}</Button>{/if}{/if}
                             </article>

@@ -18,8 +18,8 @@
     provideFieldContext({ id: uid, get describedBy() { return error || hint ? messageId : undefined; }, get invalid() { return Boolean(error); } });
 </script>
 
-<Field class="w-auto gap-2" data-invalid={error ? "true" : undefined}>
-    <Label>
+<Field class="w-auto min-w-0 gap-2" data-invalid={error ? "true" : undefined}>
+    <Label class="min-w-0 grid-cols-[minmax(0,1fr)]">
         <span class="text-sm leading-5 font-medium">
             {label}
             {#if required}<span aria-hidden="true">*</span>{/if}

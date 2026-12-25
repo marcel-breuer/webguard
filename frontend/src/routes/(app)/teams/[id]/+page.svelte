@@ -14,7 +14,8 @@
     import { translate } from "#lib/i18n/localize.ts";
     import Button from "#lib/components/Button.svelte";
     import Card from "#lib/components/Card.svelte";
-    import StatusBadge from "#lib/components/StatusBadge.svelte";
+    import { Badge } from "#lib/components/ui/badge/index.ts";
+    import * as Tabs from "#lib/components/ui/tabs/index.ts";
     import * as DropdownMenu from "#lib/components/ui/dropdown-menu/index.ts";
     import { MoreHorizontal } from "@lucide/svelte";
     import Dialog from "#lib/components/Dialog.svelte";
@@ -342,12 +343,22 @@
 <svelte:head><title>{data.data.name} | WebGuard</title></svelte:head>
 <PageContainer width="wide">
  <PageHeader title={data.data.name} description={data.data.description ?? undefined} back={{ href: appRoutes.teams, label: text("Teams") }}>
-     {#snippet details()}<p class="m-0 text-[13px] leading-5 text-wg-text-muted">{formatNumber(data.data.monitoring_count)} monitorings</p>{/snippet}
+     {#snippet details()}<p class="m-0 text-[13px] leading-5 text-wg-text-muted">{text(":count monitorings").replace(":count", formatNumber(data.data.monitoring_count))}</p>{/snippet}
      {#snippet actions()}
          {#if data.data.can_manage}<Button class="min-h-9" onclick={() => inviteOpen = true}>{text("Invite member")}</Button>{/if}<DropdownMenu.Root><DropdownMenu.Trigger class="flex size-9 shrink-0 items-center justify-center rounded-lg border border-wg-border text-wg-text-muted hover:bg-wg-surface-muted focus-visible:ring-2 focus-visible:ring-wg-focus" aria-label={text("Team actions")} title={text("Team actions")}><MoreHorizontal class="size-4" aria-hidden="true" /></DropdownMenu.Trigger><DropdownMenu.Content variant="raised" class="w-48 p-1.5 text-wg-text" align="end" sideOffset={8} portalProps={{ to: "#localized-app" }}>{#if data.data.can_manage}<DropdownMenu.Item class="cursor-pointer px-3 py-2" onSelect={() => (editOpen = true)}>{text("Edit team")}</DropdownMenu.Item><DropdownMenu.Separator /><DropdownMenu.Item variant="destructive" class="cursor-pointer px-3 py-2" onSelect={() => (deleteOpen = true)}>{text("Delete team")}</DropdownMenu.Item><DropdownMenu.Separator />{/if}<DropdownMenu.Item variant="destructive" class="cursor-pointer px-3 py-2" onSelect={() => (leaveOpen = true)}>{text("Leave team")}</DropdownMenu.Item></DropdownMenu.Content></DropdownMenu.Root>
      {/snippet}
  </PageHeader>
- <section class="mb-8 grid gap-5" aria-labelledby="on-call-heading">
+ {#if teamActionError}<Alert.Root variant="destructive" class="mb-5" role="alert"><Alert.Description>{teamActionError}</Alert.Description></Alert.Root>{/if}
+ <Tabs.Root value="members">
+ <Tabs.List variant="line" class="mb-4 h-10! w-full justify-start gap-5 overflow-x-auto overflow-y-hidden border-b border-wg-border p-0" aria-label={text("Team workspace")}>
+  {#each [["members", "Members"], ["on-call", "On-call schedules"], ["escalation", "Escalation policies"]] as [value, label]}<Tabs.Trigger {value} class="h-full flex-none rounded-none border-0 px-0.5 after:bg-wg-accent! after:bottom-0!">{text(label)}</Tabs.Trigger>{/each}
+ </Tabs.List>
+ <Tabs.Content value="members">
+ <div class="grid min-w-0 gap-6"><Card class="min-w-0" title={text("Members")} description={text("Roles determine who can manage this team.")}><div class="divide-y divide-wg-border">{#each data.data.members as member (member.id)}<article class="flex min-w-0 items-center justify-between gap-3 py-4 first:pt-0 last:pb-0"><div class="min-w-0"><p class="font-semibold">{member.name}</p><p class="truncate text-sm text-wg-text-muted">{member.email}</p></div><div class="flex shrink-0 items-center gap-2"><Badge variant="neutral">{text(member.role === "admin" ? "Admin" : "Member")}</Badge>{#if data.data.can_manage}<DropdownMenu.Root><DropdownMenu.Trigger class="flex size-9 items-center justify-center rounded-lg border border-wg-border text-wg-text-muted hover:bg-wg-surface-muted focus-visible:ring-2 focus-visible:ring-wg-focus" aria-label={text("Actions for :name").replace(":name", member.name)} title={text("Actions for :name").replace(":name", member.name)}><MoreHorizontal class="size-4" aria-hidden="true" /></DropdownMenu.Trigger><DropdownMenu.Content variant="raised" class="w-48 p-1.5 text-wg-text" align="end" sideOffset={8} portalProps={{ to: "#localized-app" }}><DropdownMenu.Item class="cursor-pointer px-3 py-2" onSelect={() => void updateMemberRole(member)}>{text(member.role === "admin" ? "Make member" : "Make admin")}</DropdownMenu.Item><DropdownMenu.Separator /><DropdownMenu.Item variant="destructive" class="cursor-pointer px-3 py-2" onSelect={() => void removeTeamEntry(`/api/teams/${data.data.id}/members/${member.id}`, member.name)}>{text("Remove")}</DropdownMenu.Item></DropdownMenu.Content></DropdownMenu.Root>{/if}</div></article>{/each}</div></Card>
+ {#if data.data.can_manage}<Card class="min-w-0" title={text("Pending invitations")} description={text("Invitation links remain valid for seven days.")}>{#if data.data.invitations.length === 0}<EmptyDescription class="text-sm text-wg-text-muted">{text("No pending invitations.")}</EmptyDescription>{:else}<div class="divide-y divide-wg-border">{#each data.data.invitations as invitation (invitation.id)}<div class="flex min-w-0 items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"><span class="min-w-0 truncate text-sm">{invitation.email} · {text(invitation.role === "admin" ? "Admin" : "Member")}</span><Button class="min-h-9" type="button" variant="quiet" aria-label={text("Revoke invitation for :email").replace(":email", invitation.email)} onclick={() => removeTeamEntry(`/api/teams/${data.data.id}/invitations/${invitation.id}`, text("the invitation for :email").replace(":email", invitation.email))}>{text("Revoke")}</Button></div>{/each}</div>{/if}</Card>{/if}</div>
+ </Tabs.Content>
+ <Tabs.Content value="on-call">
+ <section class="grid gap-5" aria-labelledby="on-call-heading">
   <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
    <div><h2 id="on-call-heading" class="text-xl font-bold">On-call schedules</h2><p class="mt-1 text-sm text-wg-text-muted">Rotations, coverage gaps and the next two weeks for this team.</p></div>
    {#if data.data.can_manage}<Button variant="secondary" onclick={() => openScheduleEditor()}>Create schedule</Button>{/if}
@@ -389,7 +400,9 @@
    </div>
   {/if}
  </section>
- <section class="mb-8 grid gap-5" aria-labelledby="escalation-policy-heading">
+ </Tabs.Content>
+ <Tabs.Content value="escalation">
+ <section class="grid gap-5" aria-labelledby="escalation-policy-heading">
   <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
    <div><h2 id="escalation-policy-heading" class="text-xl font-bold">Escalation policies</h2><p class="mt-1 text-sm text-wg-text-muted">Choose who is paged, in order, and preview the targets at a given minute.</p></div>
    {#if data.data.can_manage}<Button variant="secondary" onclick={() => openPolicyEditor()}>Create policy</Button>{/if}
@@ -421,9 +434,8 @@
    </div>
   {/if}
  </section>
- {#if teamActionError}<Alert.Root variant="destructive" class="mb-5" role="alert"><Alert.Description>{teamActionError}</Alert.Description></Alert.Root>{/if}
- <div class="grid min-w-0 gap-6"><Card class="min-w-0" title={text("Members")} description={text("Roles determine who can manage this team.")}><div class="divide-y divide-wg-border">{#each data.data.members as member (member.id)}<article class="flex min-w-0 items-center justify-between gap-3 py-4 first:pt-0 last:pb-0"><div class="min-w-0"><p class="font-semibold">{member.name}</p><p class="truncate text-sm text-wg-text-muted">{member.email}</p></div><div class="flex shrink-0 items-center gap-2"><StatusBadge tone="neutral" label={text(member.role === "admin" ? "Admin" : "Member")} />{#if data.data.can_manage}<DropdownMenu.Root><DropdownMenu.Trigger class="flex size-9 items-center justify-center rounded-lg border border-wg-border text-wg-text-muted hover:bg-wg-surface-muted focus-visible:ring-2 focus-visible:ring-wg-focus" aria-label={text("Actions for :name").replace(":name", member.name)} title={text("Actions for :name").replace(":name", member.name)}><MoreHorizontal class="size-4" aria-hidden="true" /></DropdownMenu.Trigger><DropdownMenu.Content variant="raised" class="w-48 p-1.5 text-wg-text" align="end" sideOffset={8} portalProps={{ to: "#localized-app" }}><DropdownMenu.Item class="cursor-pointer px-3 py-2" onSelect={() => void updateMemberRole(member)}>{text(member.role === "admin" ? "Make member" : "Make admin")}</DropdownMenu.Item><DropdownMenu.Separator /><DropdownMenu.Item variant="destructive" class="cursor-pointer px-3 py-2" onSelect={() => void removeTeamEntry(`/api/teams/${data.data.id}/members/${member.id}`, member.name)}>{text("Remove")}</DropdownMenu.Item></DropdownMenu.Content></DropdownMenu.Root>{/if}</div></article>{/each}</div></Card>
- {#if data.data.can_manage}<Card class="min-w-0" title={text("Pending invitations")} description={text("Invitation links remain valid for seven days.")}>{#if data.data.invitations.length === 0}<EmptyDescription class="text-sm text-wg-text-muted">{text("No pending invitations.")}</EmptyDescription>{:else}<div class="divide-y divide-wg-border">{#each data.data.invitations as invitation (invitation.id)}<div class="flex min-w-0 items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"><span class="min-w-0 truncate text-sm">{invitation.email} · {text(invitation.role === "admin" ? "Admin" : "Member")}</span><Button class="min-h-9" type="button" variant="quiet" aria-label={text("Revoke invitation for :email").replace(":email", invitation.email)} onclick={() => removeTeamEntry(`/api/teams/${data.data.id}/invitations/${invitation.id}`, text("the invitation for :email").replace(":email", invitation.email))}>{text("Revoke")}</Button></div>{/each}</div>{/if}</Card>{/if}</div>
+ </Tabs.Content>
+ </Tabs.Root>
 </PageContainer>
 <Dialog bind:open={scheduleEditorOpen} title={text(editingScheduleId ? "Edit on-call schedule" : "Create on-call schedule")} description={text("Set the rotation, handoff and team members for this schedule.")} size="wide">
  <form class="grid gap-5" onsubmit={saveSchedule} aria-busy={savingSchedule}>

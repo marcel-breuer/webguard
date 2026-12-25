@@ -68,6 +68,7 @@
         bind:ref={panel}
         {size}
         {layer}
+        portalProps={{ to: "#localized-app" }}
         showCloseButton={false}
         preventScroll={false}
         preventBodyPointerEvents={false}
