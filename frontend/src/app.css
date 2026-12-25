@@ -7,12 +7,15 @@
 
 @theme inline {
     --font-sans: var(--wg-font-sans);
+    --font-mono: var(--wg-font-mono);
     --color-wg-canvas: var(--wg-canvas);
     --color-wg-surface: var(--wg-surface);
     --color-wg-surface-muted: var(--wg-surface-muted);
     --color-wg-text: var(--wg-text);
     --color-wg-text-muted: var(--wg-text-muted);
+    --color-wg-text-tertiary: var(--wg-text-tertiary);
     --color-wg-border: var(--wg-border);
+    --color-wg-control-border: var(--wg-control-border);
     --color-wg-accent: var(--wg-accent);
     --color-wg-accent-strong: var(--wg-accent-strong);
     --color-wg-accent-contrast: var(--wg-accent-contrast);
@@ -28,6 +31,10 @@
     --color-wg-status-degraded-foreground: var(--wg-status-degraded-foreground);
     --color-wg-status-maintenance: var(--wg-status-maintenance);
     --color-wg-status-maintenance-foreground: var(--wg-status-maintenance-foreground);
+    --color-wg-status-up-solid: var(--wg-status-up-solid);
+    --color-wg-status-down-solid: var(--wg-status-down-solid);
+    --color-wg-status-degraded-solid: var(--wg-status-degraded-solid);
+    --color-wg-status-no-data-solid: var(--wg-status-no-data-solid);
     --shadow-wg-surface: var(--wg-shadow);
 
     /* shadcn theme variables, resolved from the WebGuard tokens below. */
@@ -49,10 +56,64 @@
     --color-border: var(--border);
     --color-input: var(--input);
     --color-ring: var(--ring);
-    --radius-control: var(--wg-glass-radius-control);
-    --radius-inset: var(--wg-glass-radius-inset);
-    --radius-panel: var(--wg-glass-radius);
-    --radius-dialog: var(--wg-glass-radius-dialog);
+    --radius-control: var(--wg-radius-control);
+    --radius-inset: var(--wg-radius-inset);
+    --radius-panel: var(--wg-radius-panel);
+    --radius-dialog: var(--wg-radius-dialog);
+}
+
+@font-face {
+    font-family: "Sen";
+    font-style: normal;
+    font-weight: 400 600;
+    font-display: swap;
+    src: url("./lib/assets/fonts/sen-latin.woff2") format("woff2");
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+    font-family: "Sen";
+    font-style: normal;
+    font-weight: 400 600;
+    font-display: swap;
+    src: url("./lib/assets/fonts/sen-latin-ext.woff2") format("woff2");
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+    font-family: "IBM Plex Mono";
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url("./lib/assets/fonts/ibm-plex-mono-latin-400.woff2") format("woff2");
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+    font-family: "IBM Plex Mono";
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url("./lib/assets/fonts/ibm-plex-mono-latin-ext-400.woff2") format("woff2");
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+    font-family: "IBM Plex Mono";
+    font-style: normal;
+    font-weight: 500;
+    font-display: swap;
+    src: url("./lib/assets/fonts/ibm-plex-mono-latin-500.woff2") format("woff2");
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+    font-family: "IBM Plex Mono";
+    font-style: normal;
+    font-weight: 500;
+    font-display: swap;
+    src: url("./lib/assets/fonts/ibm-plex-mono-latin-ext-500.woff2") format("woff2");
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 
 :root {
@@ -63,67 +124,42 @@
     --wg-card-padding: 1.25rem;
     color-scheme: light;
     --wg-font-sans: "Sen", ui-sans-serif, system-ui, sans-serif;
-    --wg-brand-50: #faf5ff;
-    --wg-brand-100: #f3e8ff;
-    --wg-brand-200: #e9d5ff;
-    --wg-brand-300: #d8b4fe;
-    --wg-brand-400: #c084fc;
-    --wg-brand-500: #a855f7;
-    --wg-brand-600: #9333ea;
-    --wg-brand-700: #7e22ce;
-    --wg-brand-800: #6b21a8;
-    --wg-brand-900: #581c87;
-    --wg-white: #fbfaff;
-    --wg-slate-50: #f5f3fa;
-    --wg-slate-100: #eceaf3;
-    --wg-slate-200: #dcd9e8;
-    --wg-slate-300: #c5c3d6;
-    --wg-slate-400: #9292ae;
-    --wg-slate-500: #686b86;
-    --wg-slate-600: #50546d;
-    --wg-slate-700: #393d56;
-    --wg-slate-800: #292d45;
-    --wg-slate-900: #1d2036;
-    --wg-slate-950: #131629;
-    --wg-canvas: var(--wg-slate-50);
-    --wg-surface: var(--wg-white);
-    --wg-surface-muted: var(--wg-slate-100);
-    --wg-text: var(--wg-slate-900);
-    --wg-text-muted: #474b64;
-    --wg-border: var(--wg-slate-200);
-    --wg-accent: var(--wg-brand-600);
-    --wg-accent-strong: var(--wg-brand-700);
-    --wg-accent-contrast: var(--wg-white);
-    --wg-accent-soft: var(--wg-brand-100);
-    --wg-link: var(--wg-brand-700);
-    --wg-danger: #b91c1c;
-    --wg-focus: var(--wg-brand-500);
-    --wg-shadow: 0 8px 32px rgb(88 28 135 / 12%);
-    --wg-status-up: #e8f5ed;
-    --wg-status-up-foreground: #155b36;
-    --wg-status-down: #fff0ef;
-    --wg-status-down-foreground: #9c2925;
-    --wg-status-degraded: #fff4d9;
-    --wg-status-degraded-foreground: #694500;
-    --wg-status-maintenance: #edf0f4;
-    --wg-status-maintenance-foreground: #3d4a5b;
-    /* Solid fallbacks are progressively enhanced by the translucent glass tokens below. */
-    --wg-glass-solid: var(--wg-white);
-    --wg-glass-tint: #f5f0fc;
-    --wg-glass-fill: var(--wg-glass-solid);
-    --wg-glass-raised-fill: var(--wg-glass-solid);
-    --wg-glass-inset-fill: var(--wg-glass-tint);
-    --wg-glass-blur: none;
-    --wg-glass-edge: rgb(255 255 255 / 90%);
-    --wg-glass-rim: rgb(255 255 255 / 50%);
-    --wg-glass-shadow: 0 8px 32px rgb(88 28 135 / 10%);
-    --wg-glass-radius: 20px;
-    --wg-glass-radius-inset: 16px;
-    --wg-glass-radius-dialog: 24px;
-    --wg-glass-radius-control: 0.625rem;
-    --wg-glass-ease: 180ms ease-out;
-    --wg-navigation: var(--wg-white);
-    --wg-navigation-edge: rgb(255 255 255 / 50%);
+    --wg-font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+    --wg-canvas: #f4f4f7;
+    --wg-surface: #ffffff;
+    --wg-surface-muted: #ebebf0;
+    --wg-surface-selected: #e4e4eb;
+    --wg-text: #1d1f2b;
+    --wg-text-muted: #50546d;
+    --wg-text-tertiary: #6d7088;
+    --wg-border: rgb(29 32 54 / 9%);
+    --wg-control-border: rgb(29 32 54 / 16%);
+    --wg-accent: #7e22ce;
+    --wg-accent-strong: #6b21a8;
+    --wg-accent-contrast: #ffffff;
+    --wg-accent-soft: rgb(126 34 206 / 6%);
+    --wg-link: var(--wg-text);
+    --wg-danger: #d23b36;
+    --wg-focus: #7e22ce;
+    --wg-shadow: 0 12px 32px rgb(29 32 54 / 12%);
+    --wg-status-up: #e4f3eb;
+    --wg-status-up-foreground: #17613e;
+    --wg-status-up-solid: #2a9d68;
+    --wg-status-down: #fbebea;
+    --wg-status-down-foreground: #a32d29;
+    --wg-status-down-solid: #d23b36;
+    --wg-status-degraded: #f8f0dc;
+    --wg-status-degraded-foreground: #76520a;
+    --wg-status-degraded-solid: #c98a10;
+    --wg-status-maintenance: #ebebf0;
+    --wg-status-maintenance-foreground: #50546d;
+    --wg-status-no-data-solid: #d5d6df;
+    --wg-radius-panel: 14px;
+    --wg-radius-inset: 10px;
+    --wg-radius-dialog: 14px;
+    --wg-radius-control: 9px;
+    --wg-motion-fast: 150ms ease;
+    --wg-navigation: #ffffff;
 
     /*
      * shadcn variables. The only place WebGuard colours meet shadcn: change a
@@ -151,35 +187,36 @@
 
 :root.dark {
     color-scheme: dark;
-    --wg-canvas: var(--wg-slate-950);
-    --wg-surface: var(--wg-slate-900);
-    --wg-surface-muted: var(--wg-slate-800);
-    --wg-text: var(--wg-slate-50);
-    --wg-text-muted: var(--wg-slate-300);
-    --wg-border: var(--wg-slate-700);
-    --wg-accent: var(--wg-brand-400);
-    --wg-accent-strong: var(--wg-brand-300);
-    --wg-accent-contrast: var(--wg-slate-950);
-    --wg-accent-soft: var(--wg-slate-800);
-    --wg-link: var(--wg-brand-300);
-    --wg-danger: #ffaaa6;
-    --wg-focus: var(--wg-brand-500);
-    --wg-shadow: 0 8px 24px rgb(0 0 0 / 24%);
-    --wg-status-up: #183225;
-    --wg-status-up-foreground: #9ee2ba;
-    --wg-status-down: #391c1b;
-    --wg-status-down-foreground: #ffaaa6;
-    --wg-status-degraded: #352b17;
-    --wg-status-degraded-foreground: #f3d27e;
-    --wg-status-maintenance: #252a33;
-    --wg-status-maintenance-foreground: #c4cad4;
-    --wg-glass-solid: var(--wg-slate-900);
-    --wg-glass-tint: var(--wg-slate-950);
-    --wg-glass-edge: rgb(255 255 255 / 22%);
-    --wg-glass-rim: rgb(255 255 255 / 8%);
-    --wg-glass-shadow: 0 8px 32px rgb(0 0 0 / 35%);
-    --wg-navigation: var(--wg-slate-900);
-    --wg-navigation-edge: rgb(255 255 255 / 8%);
+    --wg-canvas: #0e0f14;
+    --wg-surface: #14151c;
+    --wg-surface-muted: #1b1d26;
+    --wg-surface-selected: #242733;
+    --wg-text: #eceaf3;
+    --wg-text-muted: #a9abbd;
+    --wg-text-tertiary: #8385a0;
+    --wg-border: rgb(236 234 243 / 8%);
+    --wg-control-border: rgb(236 234 243 / 14%);
+    --wg-accent: #c084fc;
+    --wg-accent-strong: #d8b4fe;
+    --wg-accent-contrast: #17101f;
+    --wg-accent-soft: rgb(192 132 252 / 8%);
+    --wg-link: var(--wg-text);
+    --wg-danger: #ff6f6a;
+    --wg-focus: #c084fc;
+    --wg-shadow: 0 12px 32px rgb(0 0 0 / 35%);
+    --wg-status-up: #182b25;
+    --wg-status-up-foreground: #79d6a5;
+    --wg-status-up-solid: #3fbf86;
+    --wg-status-down: #321d20;
+    --wg-status-down-foreground: #ff8c87;
+    --wg-status-down-solid: #ff6f6a;
+    --wg-status-degraded: #332b1c;
+    --wg-status-degraded-foreground: #f0ca6c;
+    --wg-status-degraded-solid: #e9b949;
+    --wg-status-maintenance: #242733;
+    --wg-status-maintenance-foreground: #a9abbd;
+    --wg-status-no-data-solid: #343746;
+    --wg-navigation: #14151c;
 }
 
 html {
@@ -205,73 +242,52 @@ body {
     background-color: var(--wg-canvas);
     color: var(--wg-text);
     font-family: var(--wg-font-sans);
-    background-image:
-        linear-gradient(color-mix(in srgb, var(--wg-brand-100) 70%, transparent), transparent 80%),
-        radial-gradient(60rem 40rem at 12% 8%, color-mix(in srgb, var(--wg-brand-300) 45%, transparent), transparent 70%),
-        radial-gradient(52rem 38rem at 92% 28%, color-mix(in srgb, var(--wg-brand-200) 45%, transparent), transparent 70%),
-        radial-gradient(56rem 40rem at 30% 92%, color-mix(in srgb, var(--wg-brand-400) 40%, transparent), transparent 70%);
-    background-attachment: fixed;
-}
-
-:root.dark body {
-    background-image:
-        radial-gradient(60rem 40rem at 12% 8%, color-mix(in srgb, var(--wg-brand-700) 42%, transparent), transparent 70%),
-        radial-gradient(52rem 38rem at 92% 28%, color-mix(in srgb, var(--wg-brand-800) 46%, transparent), transparent 70%),
-        radial-gradient(56rem 40rem at 30% 92%, color-mix(in srgb, var(--wg-brand-600) 26%, transparent), transparent 70%);
 }
 
 /* Shared surface levels: quiet chrome, raised panels and inset controls. */
 @layer components {
-    .wg-glass-panel,
-    .wg-glass-inset,
-    .wg-glass-bar,
-    .wg-glass-navigation {
-        background-color: var(--wg-glass-fill);
-        -webkit-backdrop-filter: var(--wg-glass-blur);
-        backdrop-filter: var(--wg-glass-blur);
+    .wg-panel,
+    .wg-inset,
+    .wg-bar,
+    .wg-navigation {
+        background-color: var(--wg-surface);
     }
 
-    .wg-glass-panel {
-        border: 1px solid var(--wg-glass-rim);
-        border-radius: var(--wg-glass-radius);
-        box-shadow: inset 0 1px 0 var(--wg-glass-edge), inset 0 0 0 1px var(--wg-glass-rim), var(--wg-glass-shadow);
+    .wg-panel {
+        border: 1px solid var(--wg-border);
+        border-radius: var(--wg-radius-panel);
     }
 
-    /* Nested level: no blur of its own, so glass never stacks three deep. */
-    .wg-glass-inset {
-        border: 1px solid var(--wg-glass-rim);
-        border-radius: var(--wg-glass-radius-inset);
-        background-color: var(--wg-glass-inset-fill);
-        -webkit-backdrop-filter: none;
-        backdrop-filter: none;
-        box-shadow: inset 0 1px 0 var(--wg-glass-edge), inset 0 0 0 1px var(--wg-glass-rim);
+    .wg-inset {
+        border: 1px solid var(--wg-border);
+        border-radius: var(--wg-radius-inset);
+        background-color: var(--wg-surface-muted);
     }
 
     /* Chrome bars (toolbars, sticky footers): edge-to-edge, hairline only. */
-    .wg-glass-bar {
-        border-color: var(--wg-glass-rim);
-        box-shadow: inset 0 1px 0 var(--wg-glass-edge), inset 0 0 0 1px var(--wg-glass-rim);
+    .wg-bar {
+        border-color: var(--wg-border);
     }
 
-    .wg-glass-navigation {
-        background-color: var(--wg-navigation-fill, var(--wg-navigation));
-        border: 1px solid var(--wg-glass-rim);
-        box-shadow: inset -1px 0 var(--wg-navigation-edge), inset 0 1px 0 var(--wg-glass-edge), inset 0 0 0 1px var(--wg-glass-rim);
+    .wg-navigation {
+        background-color: var(--wg-navigation);
+        border-inline-end: 1px solid var(--wg-border);
     }
 
-    .wg-glass-overlay {
-        background-color: var(--wg-glass-raised-fill);
+    .wg-overlay {
+        background-color: var(--wg-surface);
+        box-shadow: var(--wg-shadow);
     }
 
-    .wg-glass-dialog {
-        border-radius: var(--wg-glass-radius-dialog);
+    .wg-dialog {
+        border-radius: var(--wg-radius-dialog);
     }
 
     /* Boxed form controls keep a visible 3:1 boundary and use the inset fill. */
-    .wg-glass-control {
-        border-radius: var(--wg-glass-radius-control);
-        background-color: var(--wg-glass-inset-fill);
-        box-shadow: inset 0 1px 0 var(--wg-glass-edge);
+    .wg-control {
+        border-radius: var(--wg-radius-control);
+        border: 1px solid var(--wg-control-border);
+        background-color: var(--wg-surface);
     }
 
     .wg-status-badge {
@@ -284,72 +300,27 @@ body {
         font-variant-numeric: tabular-nums;
     }
 
-    .wg-glass-lift {
-        transition: color var(--wg-glass-ease), background-color var(--wg-glass-ease), border-color var(--wg-glass-ease), opacity var(--wg-glass-ease), transform var(--wg-glass-ease);
-    }
-
-    .wg-glass-lift:hover {
-        transform: translateY(-2px);
+    .wg-surface-transition {
+        transition: color var(--wg-motion-fast), background-color var(--wg-motion-fast), border-color var(--wg-motion-fast), opacity var(--wg-motion-fast);
     }
 }
 
-@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) and (background: color-mix(in srgb, white, transparent)) {
-    :root {
-        --wg-glass-fill: color-mix(in srgb, var(--wg-glass-solid) 56%, transparent);
-        --wg-glass-raised-fill: color-mix(in srgb, var(--wg-glass-solid) 60%, transparent);
-        --wg-glass-inset-fill: color-mix(in srgb, var(--wg-brand-50) 38%, transparent);
-        --wg-glass-blur: blur(28px) saturate(180%);
-        --wg-navigation-fill: color-mix(in srgb, var(--wg-navigation) 56%, transparent);
-    }
-
-    :root.dark {
-        --wg-glass-fill: rgb(255 255 255 / 7%);
-        --wg-glass-raised-fill: color-mix(in srgb, var(--wg-glass-solid) 82%, transparent);
-        --wg-glass-inset-fill: rgb(255 255 255 / 5%);
-        --wg-glass-edge: rgb(255 255 255 / 22%);
-        --wg-glass-rim: rgb(255 255 255 / 8%);
-        --wg-glass-shadow: 0 8px 32px rgb(0 0 0 / 35%);
-        --wg-navigation-fill: rgb(255 255 255 / 7%);
-        --wg-navigation-edge: rgb(255 255 255 / 8%);
-    }
+.wg-navigation [data-active="true"] {
+    background-color: var(--wg-surface-selected);
+    color: var(--wg-text);
+    box-shadow: inset 2px 0 var(--wg-accent);
 }
 
-/* Keep selected navigation clearly legible over the translucent sidebar. */
-.wg-glass-navigation [data-active="true"] {
-    background-color: var(--wg-accent);
-    color: var(--wg-accent-contrast);
-}
-
-/* The mobile sheet hosts its own glass navigation surface. */
 #app-navigation[data-slot="sheet-content"] {
-    background-color: transparent;
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
+    background-color: var(--wg-navigation);
     box-shadow: none;
 }
 
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active), print {
-    :root,
-    :root.dark {
-        --wg-glass-fill: var(--wg-glass-solid);
-        --wg-glass-raised-fill: var(--wg-glass-solid);
-        --wg-glass-inset-fill: var(--wg-glass-tint);
-        --wg-glass-blur: none;
-        --wg-glass-rim: var(--wg-border);
-        --wg-glass-shadow: none;
-        --wg-navigation-fill: var(--wg-navigation);
-    }
-
-    body {
-        background-image: none;
-    }
-
-    .wg-glass-panel,
-    .wg-glass-inset,
-    .wg-glass-bar,
-    .wg-glass-navigation {
-        -webkit-backdrop-filter: none;
-        backdrop-filter: none;
+    .wg-panel,
+    .wg-inset,
+    .wg-bar,
+    .wg-navigation {
         box-shadow: none;
     }
 }
@@ -405,7 +376,7 @@ label[for],
     transform: translateY(-200%);
     border: 2px solid var(--wg-focus);
     border-radius: 0.5rem;
-    background: var(--wg-glass-solid);
+    background: var(--wg-surface);
     color: var(--wg-text);
     padding: 0.75rem 1rem;
     font-weight: 700;
@@ -435,6 +406,7 @@ main :is(h1, h2, h3, [tabindex]):focus {
 
 .tabular-nums {
     font-variant-numeric: tabular-nums;
+    font-family: var(--wg-font-mono);
 }
 
 /* Keep status meaning intact even when a badge also carries shared utility classes. */

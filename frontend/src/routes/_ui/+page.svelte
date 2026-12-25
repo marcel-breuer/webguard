@@ -53,7 +53,7 @@
 <AppShell session={previewSession} currentPath="/dashboard">
 <div class="mx-auto w-[min(70rem,calc(100%_-_2rem))] py-6 sm:py-12">
     <header class="mb-10 max-w-2xl">
-        <p class="mb-2 text-[0.8125rem] font-bold tracking-[0.08em] text-wg-text-muted uppercase">Development-only component preview</p>
+        <p class="mb-2 text-[0.8125rem] font-bold text-wg-text-muted">Development-only component preview</p>
         <h1 class="m-0 text-[clamp(2rem,6vw,3.5rem)] leading-[1.05]">WebGuard interface primitives</h1>
         <span class="mt-4 block text-base leading-[1.6] text-wg-text-muted">Dark-aware, keyboard-accessible and ready for the SvelteKit workspace.</span>
     </header>

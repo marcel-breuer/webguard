@@ -32,7 +32,7 @@
 		bind:ref
 		data-slot="dialog-content"
 		class={cn(
-			"fixed top-1/2 left-1/2 grid max-h-[calc(100dvh-1rem)] w-[calc(100%-1rem)] -translate-x-1/2 -translate-y-1/2 grid-rows-[auto_minmax(0,1fr)] overflow-hidden wg-glass-panel wg-glass-overlay wg-glass-dialog text-wg-text outline-none sm:max-h-[calc(100dvh-2rem)] sm:w-[calc(100%-2rem)]",
+			"fixed top-1/2 left-1/2 grid max-h-[calc(100dvh-1rem)] w-[calc(100%-1rem)] -translate-x-1/2 -translate-y-1/2 grid-rows-[auto_minmax(0,1fr)] overflow-hidden wg-panel wg-overlay wg-dialog text-wg-text outline-none sm:max-h-[calc(100dvh-2rem)] sm:w-[calc(100%-2rem)]",
 			size === "wide" ? "max-w-5xl" : "max-w-2xl",
 			layer === "overlay" ? "z-[61]" : "z-51",
 			className

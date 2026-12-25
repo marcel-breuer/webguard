@@ -70,7 +70,7 @@
                 {#if !hasActiveMonitoring}
                     <Button class="mt-4" type="button" onclick={onAddWebsite}>Add your website</Button>
                 {:else if firstMonitoringId}
-                    <LinkButton variant="link" class="mt-4 min-h-0 rounded-sm border-0 p-0 font-bold tracking-normal text-wg-accent underline underline-offset-2" href={`/monitorings/${firstMonitoringId}`}>View your first check</LinkButton>
+                    <LinkButton variant="link" class="mt-4 min-h-0 rounded-sm border-0 p-0 font-bold tracking-normal text-wg-text underline underline-offset-2" href={`/monitorings/${firstMonitoringId}`}>View your first check</LinkButton>
                     <p class="mb-0 mt-2 text-sm leading-5 text-wg-text-muted">The details page shows when the first result is expected.</p>
                 {/if}
             </Card.Root>
@@ -88,7 +88,7 @@
                 {#if notificationTested}
                     <p class="mb-0 mt-4 text-sm font-medium text-wg-status-up-foreground">Your test notification was delivered successfully.</p>
                 {:else}
-                    <LinkButton variant="link" class="mt-4 min-h-0 rounded-sm border-0 p-0 font-bold tracking-normal text-wg-accent underline underline-offset-2" href="/profile/notifications">Open notification settings</LinkButton>
+                    <LinkButton variant="link" class="mt-4 min-h-0 rounded-sm border-0 p-0 font-bold tracking-normal text-wg-text underline underline-offset-2" href="/profile/notifications">Open notification settings</LinkButton>
                 {/if}
             </Card.Root>
         </ol>

@@ -53,8 +53,7 @@
 
 <main class="mx-auto w-[min(58rem,calc(100%_-_2rem))] py-6 sm:py-12">
     <header class="mb-8">
-        <a class="text-sm font-bold text-wg-accent no-underline hover:underline" href={appRoutes.profile}>← Profile settings</a>
-        <p class="mt-5 mb-0 text-sm font-semibold text-wg-text-muted">Notifications</p>
+        <a class="text-sm font-bold text-wg-text no-underline hover:underline" href={appRoutes.profile}>← Profile settings</a>
         <h1 class="mt-2 text-[clamp(2rem,6vw,3rem)] leading-[1.1] font-bold">Notification settings</h1>
         <p class="mt-3 max-w-2xl leading-6 text-wg-text-muted">Choose where WebGuard should send alerts. Monitor-specific channel selection remains available on each monitoring.</p>
     </header>
@@ -87,7 +86,7 @@
                             <div>
                                 <p class="text-sm font-bold">Recipient</p>
                                 <p class="mt-1 text-sm break-all">{emailChannel.address ?? ""}</p>
-                                {#if !emailChannel.verified}<p class="mt-2 text-sm text-wg-text-muted">Verify your account email address before enabling email alerts. <a class="font-bold text-wg-accent" href={appRoutes.profile}>Profile settings</a></p>{/if}
+                                {#if !emailChannel.verified}<p class="mt-2 text-sm text-wg-text-muted">Verify your account email address before enabling email alerts. <a class="font-bold text-wg-text" href={appRoutes.profile}>Profile settings</a></p>{/if}
                             </div>
                             <Button type="button" variant="secondary" loading={testingChannel === "email"} disabled={!emailChannel.verified} onclick={() => testChannel("email")}>Send test</Button>
                         </div>

@@ -111,7 +111,7 @@
         </Card.Root>
     {:else if workspace}
         <header class="mb-7 border-b border-wg-border pb-6">
-            <a class="text-sm font-semibold text-wg-accent underline-offset-4 hover:underline" href={`/monitorings/${encodeURIComponent(workspace.monitoring.id)}`}>{text("Back to monitoring")}</a>
+            <a class="text-sm font-semibold text-wg-text underline-offset-4 hover:underline" href={`/monitorings/${encodeURIComponent(workspace.monitoring.id)}`}>{text("Back to monitoring")}</a>
             <div class="mt-4 flex flex-wrap items-center gap-3">
                 <StatusBadge tone={workspace.lifecycle.state === "open" ? "danger" : "healthy"} label={text(workspace.lifecycle.state === "open" ? "Open incident" : "Resolved incident")} />
                 <p class="m-0 text-sm text-wg-text-muted">{text("Started :time").replace(":time", timestamp(workspace.lifecycle.opened_at))}</p>
@@ -144,7 +144,7 @@
                         <ol class="mt-5 grid gap-5 border-l border-wg-border pl-5">
                             {#each workspace.timeline as event, index (`${event.id ?? event.source_type}-${index}`)}
                                 <li class="relative list-none">
-                                    <span class="absolute -left-[1.55rem] top-1.5 size-2 rounded-full bg-wg-accent" aria-hidden="true"></span>
+                                    <span class="absolute -left-[1.55rem] top-1.5 size-2 rounded-full bg-wg-surface-selected" aria-hidden="true"></span>
                                     <p class="m-0 font-semibold">{timelineTitle(event.title, event.source_type)}</p>
                                     <time class="mt-1 block text-xs text-wg-text-muted" datetime={event.occurred_at}>{timestamp(event.occurred_at)}</time>
                                     {#if event.description}<p class="mt-2 whitespace-pre-wrap text-sm leading-6 text-wg-text-muted">{event.description}</p>{/if}
@@ -170,7 +170,7 @@
                                     <div class="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-wg-text-muted">
                                         {#if task.assigned_user}<span>{text("Assigned to :name").replace(":name", task.assigned_user.name)}</span>{/if}
                                         {#if task.due_at}<span>{text("Due :date").replace(":date", timestamp(task.due_at))}</span>{/if}
-                                        {#if safeExternalUrl(task.external_url)}<a class="text-wg-accent underline underline-offset-4" href={safeExternalUrl(task.external_url) ?? undefined} target="_blank" rel="noopener noreferrer">{text("Open task link")}</a>{/if}
+                                        {#if safeExternalUrl(task.external_url)}<a class="text-wg-text underline underline-offset-4" href={safeExternalUrl(task.external_url) ?? undefined} target="_blank" rel="noopener noreferrer">{text("Open task link")}</a>{/if}
                                     </div>
                                 </li>
                             {/each}
@@ -200,7 +200,7 @@
 </main>
 
 {#if workspace}
-    <nav aria-label={text("Incident response actions")} class="fixed inset-x-0 bottom-0 z-40 border-t border-wg-border bg-wg-surface/95 px-3 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] backdrop-blur md:hidden motion-reduce:backdrop-blur-none">
+    <nav aria-label={text("Incident response actions")} class="fixed inset-x-0 bottom-0 z-40 border-t border-wg-border bg-wg-surface/95 px-3 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))]  md:hidden motion-reduce:">
         <div class="mx-auto grid w-full max-w-3xl grid-cols-3 gap-2">
             {#if workspace.acknowledgement.can_acknowledge}
                 <Button class="min-h-11 px-2 text-xs" type="button" disabled={acknowledging} aria-busy={acknowledging} onclick={() => void acknowledgeIncident()}>{text("Acknowledge incident")}</Button>

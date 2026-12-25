@@ -13,6 +13,6 @@
 <PopoverPrimitive.Trigger
 	bind:ref
 	data-slot="popover-trigger"
-	class={cn(variant === "control" && "wg-glass-control", className)}
+	class={cn(variant === "control" && "wg-control", className)}
 	{...restProps}
 />

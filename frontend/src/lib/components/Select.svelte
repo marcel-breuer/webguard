@@ -74,8 +74,8 @@
     const allFilteredSelected = $derived(selectableOptions.length > 0 && selectableOptions.every((option) => selectedValues.includes(option.value)));
     const hasSelection = $derived(selectedValues.length > 0);
     const widthClass = $derived(width === "full" ? "w-full" : "w-32");
-    const densityClass = $derived(density === "default" ? "min-h-11 px-3 py-2 text-sm" : "min-h-10 px-2.5 py-1.5 text-sm");
-    const controlClass = $derived(`border border-wg-border text-wg-text transition-colors hover:border-wg-text-muted focus:border-wg-accent focus:ring-2 focus:ring-wg-focus/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wg-focus disabled:cursor-not-allowed disabled:bg-wg-surface-muted disabled:text-wg-text-muted ${densityClass} ${className}`);
+    const densityClass = $derived(density === "default" ? "min-h-9 px-3 py-1.5 text-sm" : "min-h-9 px-2.5 py-1.5 text-sm");
+    const controlClass = $derived(`border border-wg-control-border text-wg-text transition-colors hover:border-wg-text-muted focus:border-wg-accent focus:ring-2 focus:ring-wg-focus/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wg-focus disabled:cursor-not-allowed disabled:bg-wg-surface-muted disabled:text-wg-text-muted ${densityClass} ${className}`);
 
     function select(option: SelectOption): void {
         if (option.disabled) return;
@@ -128,7 +128,7 @@
                 <span class="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
                     {#if multiple && selectedOptions.length > 0}
                         {#each selectedOptions as option (option.value)}
-                            <Badge variant="neutral" class="block max-w-full truncate px-2 py-0.5 leading-normal text-wg-accent">{option.label}</Badge>
+                            <Badge variant="neutral" class="block max-w-full truncate px-2 py-0.5 leading-normal text-wg-text">{option.label}</Badge>
                         {/each}
                     {:else if selectedOptions[0]}
                         <span class="truncate">{selectedOptions[0].label}</span>
@@ -136,9 +136,9 @@
                         <span class="text-wg-text-muted">{placeholder}</span>
                     {/if}
                 </span>
-                <ChevronDownIcon class={`size-4 shrink-0 text-wg-accent transition-transform ${open ? "rotate-180" : ""}`} />
+                <ChevronDownIcon class={`size-4 shrink-0 text-wg-text transition-transform ${open ? "rotate-180" : ""}`} />
             </Popover.Trigger>
-            <Popover.Content variant="glass" portalProps={{ disabled: true }} class="w-(--bits-popover-anchor-width) p-1"
+            <Popover.Content variant="default" portalProps={{ disabled: true }} class="w-(--bits-popover-anchor-width) p-1"
                 onOpenAutoFocus={(event) => {
                     event.preventDefault();
                     searchInput?.focus();
@@ -157,13 +157,13 @@
                             <Command.Group>
                                 {#if multiple && selectableOptions.length > 0}
                                     <Command.Item value="select-all" class="min-h-10 font-semibold" onSelect={toggleAll}>
-                                        <CheckIcon class={allFilteredSelected ? "text-wg-accent" : "invisible"} />
+                                        <CheckIcon class={allFilteredSelected ? "text-wg-text" : "invisible"} />
                                         {selectAllLabel}
                                     </Command.Item>
                                 {/if}
                                 {#each filteredOptions as option (option.value)}
                                     <Command.Item value={`option:${option.value}`} disabled={option.disabled} aria-checked={multiple ? selectedValues.includes(option.value) : undefined} class="min-h-10" onSelect={() => select(option)}>
-                                        {#if multiple}<CheckIcon class={selectedValues.includes(option.value) ? "text-wg-accent" : "invisible"} />{/if}
+                                        {#if multiple}<CheckIcon class={selectedValues.includes(option.value) ? "text-wg-text" : "invisible"} />{/if}
                                         <span class="min-w-0 truncate">{option.label}</span>
                                     </Command.Item>
                                 {/each}

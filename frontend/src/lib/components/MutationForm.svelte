@@ -107,7 +107,7 @@
         >
             {message}
         </Alert>
-        {#if sessionRecovery}<ActionLink variant="link" class="min-h-0 justify-start border-0 p-0 font-bold tracking-normal text-wg-accent no-underline" href="/login?expired=1">Sign in again</ActionLink>{/if}
+        {#if sessionRecovery}<ActionLink variant="link" class="min-h-0 justify-start border-0 p-0 font-bold tracking-normal text-wg-text no-underline" href="/login?expired=1">Sign in again</ActionLink>{/if}
     {/if}
 
     <Button class="min-h-11" type="submit" disabled={submitDisabled} loading={submitting}>{submitLabel}</Button>
