@@ -17,6 +17,7 @@
     import * as Card from "#lib/components/ui/card/index.ts";
     import * as Empty from "#lib/components/ui/empty/index.ts";
     import DataTable from "#lib/components/DataTable.svelte";
+    import { availabilityState, type AvailabilityState } from "#lib/availability.ts";
     import AvailabilityRibbon from "#lib/components/AvailabilityRibbon.svelte";
     import * as Table from "#lib/components/ui/table/index.ts";
     import { Alert } from "#lib/components/ui/alert/index.ts";
@@ -201,8 +202,8 @@
 
         return uptime + downtime === 0 ? text("No data") : formatPercentage((uptime / (uptime + downtime)) * 100, 2);
     }
-    function ribbonPoints(monitoring: MonitoringSummary): Array<"up" | "down" | "no-data"> {
-        return heatmapPoints(monitoring).map((point) => point === null || point.uptime === point.downtime ? "no-data" : point.uptime > point.downtime ? "up" : "down");
+    function ribbonPoints(monitoring: MonitoringSummary): AvailabilityState[] {
+        return heatmapPoints(monitoring).map((point) => point === null ? "no-data" : availabilityState(point));
     }
     function paginationHref(page: number): string {
         const params = new URLSearchParams();
@@ -285,10 +286,13 @@
         setQuickView(views[next]);
         document.querySelector<HTMLButtonElement>(`[data-quick-view="${views[next]}"]`)?.focus();
     }
+    function fleetState(point: { uptime: number; downtime: number; unknown: number }): AvailabilityState {
+        const state = availabilityState(point);
+        return point.unknown > 0 && state !== "down" ? "degraded" : state;
+    }
     function fleetTimelineLabel(point: { date: string; uptime: number; downtime: number; unknown: number }): string {
-        const value = point.uptime + point.downtime + point.unknown === 0
-            ? text("No data")
-            : point.downtime > 0 ? text("Downtime") : point.unknown > 0 ? text("Unknown") : text("Uptime");
+        const labels: Record<AvailabilityState, string> = { up: "Uptime", down: "Downtime", degraded: point.downtime > 0 ? "Degraded" : "Unknown", "no-data": "No data" };
+        const value = text(labels[fleetState(point)]);
         return `${formatDateTime(point.date, "—")} · ${value}`;
     }
     function fleetUptime(points: Array<{ uptime: number; downtime: number }>): string {
@@ -424,7 +428,7 @@
         </div>
         <div class="mt-4 flex h-10 items-stretch gap-1" role="img" aria-label={text("Aggregated fleet availability for the last 24 hours")}>
             {#each timeline as point (point.date)}
-                {@const state = point.uptime + point.downtime + point.unknown === 0 ? "no-data" : point.downtime > 0 ? "down" : point.unknown > 0 ? "degraded" : "up"}
+                {@const state = fleetState(point)}
                 <span class={`min-w-0 flex-1 rounded-[2px] ${state === "up" ? "bg-wg-status-up-solid" : state === "down" ? "bg-wg-status-down-solid" : state === "degraded" ? "bg-wg-status-degraded-solid" : "bg-wg-status-no-data-solid"}`} title={fleetTimelineLabel(point)}></span>
             {/each}
         </div>

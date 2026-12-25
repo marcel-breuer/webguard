@@ -71,6 +71,18 @@ it('seeds every monitoring type with a 90 day history and a fresh check', functi
         ->toBeTrue();
 });
 
+it('seeds a check for every hour of the last day', function (): void {
+    $this->travelTo('2026-08-10 12:30:00');
+    app(DemoScreenshotSeeder::class)->run();
+
+    $checks = DB::table('monitoring_response_results')
+        ->where('monitoring_id', DB::table('monitorings')->where('name', 'Identity Gateway')->value('id'))
+        ->where('created_at', '>', now()->subHours(24));
+
+    expect((clone $checks)->distinct()->count('created_at'))->toBe(24)
+        ->and((clone $checks)->where('status', 'down')->count())->toBe(1);
+});
+
 it('seeds complete regional consensus evidence for demo incidents', function (): void {
     app(DemoScreenshotSeeder::class)->run();
 

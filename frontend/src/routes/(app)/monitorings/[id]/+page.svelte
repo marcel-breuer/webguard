@@ -17,6 +17,7 @@
     import { appRoutes } from "#lib/routes.ts";
     import { formatDateTime, formatNumber, formatPercentage } from "#lib/i18n/format.ts";
     import { translate, type TranslationMessages } from "#lib/i18n/localize.ts";
+    import { availabilityState } from "#lib/availability.ts";
     import Dialog from "#lib/components/Dialog.svelte";
     import MonitoringAnalytics from "#lib/components/MonitoringAnalytics.svelte";
     import MonitoringForm from "#lib/components/MonitoringForm.svelte";
@@ -71,7 +72,7 @@
     const linkedTarget = $derived(targetUrl(data.monitoring.target));
     const availabilityPeriods = $derived(data.detail.availability_periods);
     const checkLocations = $derived(data.monitoring.check_locations ?? data.detail.summary.check_regions.map((code) => ({ code, name: code })));
-    const availabilityRibbonPoints = $derived(data.detail.heatmap.slice(0, 24).map((point) => point.uptime + point.downtime === 0 ? "no-data" as const : point.downtime > 0 ? "down" as const : "up" as const));
+    const availabilityRibbonPoints = $derived(data.detail.heatmap.slice(0, 24).map(availabilityState));
 
     function statusTone(): "healthy" | "degraded" | "danger" | "neutral" | "paused" {
         if (data.monitoring.lifecycle_status === "paused") return "paused";

@@ -14,6 +14,7 @@
     import Button from "#lib/components/Button.svelte";
     import IncidentDiagnosisPanel from "#lib/components/IncidentDiagnosis.svelte";
     import Select from "#lib/components/Select.svelte";
+    import type { AvailabilityState } from "#lib/availability.ts";
     import AvailabilityRibbon from "#lib/components/AvailabilityRibbon.svelte";
 
     type Incident = MonitoringDetailData["incidents"][number];
@@ -27,7 +28,7 @@
         incidentsMeta: MonitoringDetailMeta["incidents"];
         recentChecksMeta: MonitoringDetailMeta["recent_checks"];
         uptimeCalendarMeta: MonitoringDetailMeta["uptime_calendar"];
-        availabilityPoints: Array<"up" | "down" | "no-data">;
+        availabilityPoints: AvailabilityState[];
         locationLabels: Array<{ code: string; name: string }>;
     }
 
