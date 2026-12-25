@@ -44,3 +44,19 @@ it('forbids read only team members from bulk modifying team monitorings', functi
     $this->actingAs($member)->postJson('/api/monitorings/bulk', ['monitoring_ids' => [$monitoring->id], 'action' => 'pause'])
         ->assertOk()->assertJsonPath('data.0.success', false);
 });
+
+it('keeps the submitted instant when scheduling maintenance in bulk', function (): void {
+    $owner = User::factory()->create();
+    $monitoring = Monitoring::factory()->create(['user_id' => $owner->id]);
+
+    $this->actingAs($owner)->postJson('/api/monitorings/bulk', [
+        'monitoring_ids' => [$monitoring->id],
+        'action' => 'schedule_maintenance',
+        'maintenance_from' => '2026-08-10T05:00:00-05:00',
+        'maintenance_until' => '2026-08-10T06:00:00-05:00',
+    ])->assertOk()->assertJsonPath('data.0.success', true);
+
+    $monitoring->refresh();
+    expect($monitoring->maintenance_from->equalTo('2026-08-10T10:00:00Z'))->toBeTrue()
+        ->and($monitoring->maintenance_until->equalTo('2026-08-10T11:00:00Z'))->toBeTrue();
+});

@@ -120,6 +120,34 @@ class MobileMaintenanceApiTest extends TestCase
         ])->assertUnprocessable()->assertJsonValidationErrors('idempotency_key');
     }
 
+    public function test_scheduled_maintenance_keeps_the_submitted_instant(): void
+    {
+        $user = $this->user();
+        $monitoring = Monitoring::factory()->for($user)->create();
+        $this->actingAsMobile($user);
+
+        $this->withHeaders(['Idempotency-Key' => 'one-off-offset-001'])->postJson('/api/mobile/maintenance', [
+            'scope' => 'monitoring',
+            'monitoring_id' => $monitoring->id,
+            'maintenance_from' => '2026-12-25T20:00:00-05:00',
+            'maintenance_until' => '2026-12-25T21:00:00-05:00',
+        ])->assertCreated();
+        $monitoring->refresh();
+        $this->assertTrue($monitoring->maintenance_from->equalTo('2026-12-26T01:00:00Z'));
+        $this->assertTrue($monitoring->maintenance_until->equalTo('2026-12-26T02:00:00Z'));
+
+        $this->withHeaders(['Idempotency-Key' => 'recurring-offset-001'])->postJson('/api/mobile/maintenance', [
+            'mode' => 'recurring',
+            'scope' => 'monitoring',
+            'monitoring_id' => $monitoring->id,
+            'recurring_starts_at' => '2026-12-25T20:00',
+            'recurring_duration_minutes' => 60,
+            'recurrence' => MaintenanceWindowRecurrence::WEEKLY->value,
+            'recurring_timezone' => 'America/New_York',
+        ])->assertCreated();
+        $this->assertTrue(MaintenanceWindow::query()->sole()->starts_at->equalTo('2026-12-26T01:00:00Z'));
+    }
+
     public function test_demo_user_can_view_seeded_maintenance_without_mutating_it(): void
     {
         Date::setTestNow('2026-03-29 12:00:00 UTC');
@@ -179,7 +207,7 @@ class MobileMaintenanceApiTest extends TestCase
             ->postJson('/api/mobile/maintenance', $payload)
             ->assertOk()
             ->assertJsonPath('idempotent', true);
-        $this->assertDatabaseHas('monitorings', ['id' => $firstMonitoring->id, 'maintenance_until' => '2026-08-10 11:00:00']);
+        $this->assertTrue($firstMonitoring->refresh()->maintenance_until->equalTo('2026-08-10T11:00:00Z'));
         $this->deleteJson('/api/mobile/maintenance/one-off/' . $teamMonitoring->id)->assertNotFound();
 
         $this->deleteJson('/api/mobile/maintenance/one-off/' . $firstMonitoring->id)->assertNoContent();

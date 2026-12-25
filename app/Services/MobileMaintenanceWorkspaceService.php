@@ -8,6 +8,7 @@ use App\Models\MaintenanceWindow;
 use App\Models\MobileMaintenanceOperation;
 use App\Models\Monitoring;
 use App\Models\User;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Date;
@@ -139,11 +140,11 @@ final class MobileMaintenanceWorkspaceService
                 $timezone = (string) $attributes['recurring_timezone'];
                 $maintenanceWindow = MaintenanceWindow::query()->create([
                     ...$this->target($user, $attributes),
-                    'starts_at' => Date::parse((string) $attributes['recurring_starts_at'], $timezone)->setTimezone('UTC'),
+                    'starts_at' => $this->storageTime($attributes['recurring_starts_at'], $timezone),
                     'duration_minutes' => (int) $attributes['recurring_duration_minutes'],
                     'recurrence' => $attributes['recurrence'],
                     'repeat_until' => isset($attributes['recurring_repeat_until'])
-                        ? Date::parse((string) $attributes['recurring_repeat_until'], $timezone)->endOfDay()->setTimezone('UTC')
+                        ? $this->storageTime(Date::parse((string) $attributes['recurring_repeat_until'], $timezone)->endOfDay())
                         : null,
                     'timezone' => $timezone,
                     'enabled' => true,
@@ -151,9 +152,9 @@ final class MobileMaintenanceWorkspaceService
                 $result = ['kind' => 'recurring', 'maintenance_window_id' => $maintenanceWindow->id];
             } else {
                 $updatedCount = $this->targetMonitorings($user, $attributes)->update([
-                    'maintenance_from' => Date::parse((string) $attributes['maintenance_from']),
+                    'maintenance_from' => $this->storageTime($attributes['maintenance_from']),
                     'maintenance_until' => isset($attributes['maintenance_until'])
-                        ? Date::parse((string) $attributes['maintenance_until'])
+                        ? $this->storageTime($attributes['maintenance_until'])
                         : null,
                 ]);
                 $maintenanceWindow = null;
@@ -175,8 +176,8 @@ final class MobileMaintenanceWorkspaceService
             } else {
                 $this->plannedMaintenanceNotificationService->notifyForOneOff(
                     $this->targetMonitorings($user, $attributes)->get(),
-                    Date::parse((string) $attributes['maintenance_from']),
-                    isset($attributes['maintenance_until']) ? Date::parse((string) $attributes['maintenance_until']) : null,
+                    $this->storageTime($attributes['maintenance_from']),
+                    isset($attributes['maintenance_until']) ? $this->storageTime($attributes['maintenance_until']) : null,
                 );
             }
 
@@ -251,5 +252,13 @@ final class MobileMaintenanceWorkspaceService
     private function monitoringForManagement(User $user, string $monitoring): Monitoring
     {
         return Monitoring::query()->manageableBy($user)->whereKey($monitoring)->firstOrFail();
+    }
+
+    /**
+     * Date columns are written without an offset and read back in the application time zone.
+     */
+    private function storageTime(mixed $value, ?string $timezone = null): CarbonInterface
+    {
+        return Date::parse($value, $timezone)->setTimezone(config('app.timezone'));
     }
 }
