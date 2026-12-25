@@ -141,10 +141,9 @@
 </script>
 
 <GuestAuthLayout title={mode === "register" ? "Create your account" : "Welcome to WebGuard"} description={mode === "register" ? "Start monitoring the services your team depends on." : "Sign in to manage your monitorings, status pages, and notifications."} initialLocale={initialLocale} showPreferences={showPreferences}>
-    <Surface variant="inset" class="mb-6 grid grid-cols-3 gap-2 overflow-visible rounded-xl border-0 bg-wg-surface-muted p-1.5 shadow-none" aria-label="Authentication mode">
+    <Surface variant="inset" class="mb-6 grid grid-cols-2 gap-1 overflow-visible rounded-xl border border-wg-border bg-wg-surface-muted p-1 shadow-none" aria-label="Authentication mode">
         <Button variant={mode === "login" ? "primary" : "quiet"} aria-pressed={mode === "login"} onclick={() => selectMode("login")}>Sign in</Button>
         <Button variant={mode === "register" ? "primary" : "quiet"} aria-pressed={mode === "register"} onclick={() => selectMode("register")}>Register</Button>
-        <Button variant={mode === "demo" ? "primary" : "quiet"} aria-pressed={mode === "demo"} loading={loadingDemo} onclick={() => selectMode("demo")}>Demo</Button>
     </Surface>
 
     {#if message}
@@ -167,22 +166,28 @@
             {/if}
             <Field label="Email" required error={errorFor("email")}><Input id="email" name="email" type="email" autocomplete={mode === "register" ? "username" : "email"} bind:value={email} required /></Field>
             <div class="grid gap-1">
-                <Field label="Password" required error={errorFor("password")}><Input id="password" name="password" type={passwordVisible ? "text" : "password"} autocomplete={mode === "register" ? "new-password" : "current-password"} bind:value={password} required /></Field>
-                <Button type="button" variant="quiet" class="min-h-10 justify-start self-start px-2" aria-label={passwordVisible ? "Hide password" : "Show password"} aria-pressed={passwordVisible} onclick={() => (passwordVisible = !passwordVisible)}>
-                    {#if passwordVisible}<EyeOffIcon class="size-4" aria-hidden="true" />{:else}<EyeIcon class="size-4" aria-hidden="true" />{/if}
-                    {passwordVisible ? "Hide password" : "Show password"}
-                </Button>
+                <Field label="Password" required error={errorFor("password")}>
+                    <div class="relative">
+                        <Input id="password" class="pr-12" name="password" type={passwordVisible ? "text" : "password"} autocomplete={mode === "register" ? "new-password" : "current-password"} bind:value={password} required />
+                        <Button type="button" variant="quiet" class="absolute inset-y-1 right-1 min-h-0 w-10 px-0" aria-label={passwordVisible ? "Hide password" : "Show password"} aria-pressed={passwordVisible} onclick={() => (passwordVisible = !passwordVisible)}>
+                            {#if passwordVisible}<EyeOffIcon class="size-4" aria-hidden="true" />{:else}<EyeIcon class="size-4" aria-hidden="true" />{/if}
+                        </Button>
+                    </div>
+                </Field>
             </div>
             {#if mode === "login" || mode === "demo"}
                 <Label class="flex items-center gap-2 text-sm text-wg-text-muted"><Checkbox name="remember" value="1" /> Keep me signed in</Label>
                 <a class="text-sm font-bold text-wg-link no-underline hover:underline" href="/forgot-password">Forgot your password?</a>
             {:else}
                 <div class="grid gap-1">
-                    <Field label="Confirm password" required error={errorFor("password_confirmation")}><Input id="password_confirmation" name="password_confirmation" type={confirmationVisible ? "text" : "password"} autocomplete="new-password" required /></Field>
-                    <Button type="button" variant="quiet" class="min-h-10 justify-start self-start px-2" aria-label={confirmationVisible ? "Hide password" : "Show password"} aria-pressed={confirmationVisible} onclick={() => (confirmationVisible = !confirmationVisible)}>
-                        {#if confirmationVisible}<EyeOffIcon class="size-4" aria-hidden="true" />{:else}<EyeIcon class="size-4" aria-hidden="true" />{/if}
-                        {confirmationVisible ? "Hide password" : "Show password"}
-                    </Button>
+                    <Field label="Confirm password" required error={errorFor("password_confirmation")}>
+                        <div class="relative">
+                            <Input id="password_confirmation" class="pr-12" name="password_confirmation" type={confirmationVisible ? "text" : "password"} autocomplete="new-password" required />
+                            <Button type="button" variant="quiet" class="absolute inset-y-1 right-1 min-h-0 w-10 px-0" aria-label={confirmationVisible ? "Hide password" : "Show password"} aria-pressed={confirmationVisible} onclick={() => (confirmationVisible = !confirmationVisible)}>
+                                {#if confirmationVisible}<EyeOffIcon class="size-4" aria-hidden="true" />{:else}<EyeIcon class="size-4" aria-hidden="true" />{/if}
+                            </Button>
+                        </div>
+                    </Field>
                 </div>
                 <Label class="flex items-start gap-3 text-sm leading-6 text-wg-text-muted"><Checkbox class="mt-1" name="terms" value="1" required /><span>I agree to the <a class="font-bold text-wg-link" href={options.terms_url} target="_blank" rel="noopener">terms of use</a> and <a class="font-bold text-wg-link" href={options.privacy_url} target="_blank" rel="noopener">privacy policy</a>.</span></Label>
                 <Field label="Security check" required error={errorFor("captcha")}><div class="flex flex-col gap-3 sm:flex-row sm:items-center"><img class="h-14 w-[220px] rounded-lg border border-wg-border object-cover" src={captchaUrl} alt="Security check" /><Button type="button" variant="secondary" onclick={() => (captchaNonce = Date.now())}>Reload</Button></div><Input name="captcha" autocomplete="off" inputmode="text" required /></Field>
@@ -190,6 +195,9 @@
             <Button type="submit" loading={submitting}>{mode === "register" ? "Create account" : "Sign in"}</Button>
         </FieldGroup>
     </form>
+    <div class="mt-4 border-t border-wg-border pt-4">
+        <Button type="button" variant="secondary" class="w-full" loading={loadingDemo} onclick={loginDemo}>Try the demo</Button>
+    </div>
     {#if showLegalLinks}
         <nav class="relative mt-8 flex flex-wrap justify-center gap-x-5 gap-y-2 pt-5 text-sm font-bold" aria-label="Legal links">
             <Separator class="absolute inset-x-0 top-0 bg-wg-border" />

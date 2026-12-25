@@ -15,11 +15,7 @@
 <GuestAuthLayout title="Confirm your password" description="Confirm your password before continuing with this sensitive action.">
     <MutationForm action="/api/auth/confirm-password" submitLabel="Confirm password" successMessage="Password confirmed. Continuing…" onSuccess={(data) => window.location.assign((data as AuthNavigation).next_url)}>
         <div class="grid gap-1">
-            <Field label="Password" required><Input id="password" name="password" type={passwordVisible ? "text" : "password"} autocomplete="current-password" required /></Field>
-            <Button type="button" variant="quiet" class="min-h-10 justify-start self-start px-2" aria-label={passwordVisible ? "Hide password" : "Show password"} aria-pressed={passwordVisible} onclick={() => (passwordVisible = !passwordVisible)}>
-                {#if passwordVisible}<EyeOffIcon class="size-4" aria-hidden="true" />{:else}<EyeIcon class="size-4" aria-hidden="true" />{/if}
-                {passwordVisible ? "Hide password" : "Show password"}
-            </Button>
+            <Field label="Password" required><div class="relative"><Input id="password" class="pr-12" name="password" type={passwordVisible ? "text" : "password"} autocomplete="current-password" required /><Button type="button" variant="quiet" class="absolute inset-y-1 right-1 min-h-0 w-10 px-0" aria-label={passwordVisible ? "Hide password" : "Show password"} aria-pressed={passwordVisible} onclick={() => (passwordVisible = !passwordVisible)}>{#if passwordVisible}<EyeOffIcon class="size-4" aria-hidden="true" />{:else}<EyeIcon class="size-4" aria-hidden="true" />{/if}</Button></div></Field>
         </div>
     </MutationForm>
 </GuestAuthLayout>
