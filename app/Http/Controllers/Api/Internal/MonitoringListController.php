@@ -8,6 +8,8 @@ use App\Enums\MonitoringType;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Instance\MonitoringResource;
 use App\Models\Monitoring;
+use App\Models\MonitoringResponse;
+use App\Services\MaintenanceWindowService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -15,6 +17,8 @@ use Illuminate\Validation\Rule;
 
 class MonitoringListController extends Controller
 {
+    public function __construct(private readonly MaintenanceWindowService $maintenanceWindowService) {}
+
     public function __invoke(Request $request): JsonResponse|AnonymousResourceCollection
     {
         $authenticatedInstanceCode = (string) $request->attributes->get('authenticated_instance_code');
@@ -38,10 +42,7 @@ class MonitoringListController extends Controller
             ->with([
                 'domainResult',
                 'latestResponseResult',
-            ])
-            ->withMax([
-                'responseResults as latest_response_at_for_location' => fn ($query) => $query->where('location_code', $location),
-            ], 'created_at');
+            ]);
 
         if ($type) {
             $builder->where('type', $type);
@@ -53,6 +54,21 @@ class MonitoringListController extends Controller
         }
 
         $monitorings = $builder->get();
+
+        // One grouped query instead of withMax(): the correlated subquery read every result row of every monitoring.
+        $latestResponseAt = MonitoringResponse::query()
+            ->whereIn('monitoring_id', $monitorings->modelKeys())
+            ->where('location_code', $location)
+            ->groupBy('monitoring_id')
+            ->selectRaw('monitoring_id, max(created_at) as latest_at')
+            ->toBase()
+            ->pluck('latest_at', 'monitoring_id');
+
+        foreach ($monitorings as $monitoring) {
+            $monitoring->setAttribute('latest_response_at_for_location', $latestResponseAt->get($monitoring->id));
+        }
+
+        $this->maintenanceWindowService->loadForMonitorings($monitorings);
 
         return MonitoringResource::collection($monitorings);
     }
