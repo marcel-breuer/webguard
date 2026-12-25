@@ -249,9 +249,9 @@ class SvelteKitQualityGateTest extends TestCase
         $this->assertStringContainsString('overscroll-x-contain', $dataTable);
         $this->assertStringContainsString('[&_table]:min-w-[42rem]', $dataTable);
         $this->assertStringContainsString('h-64 sm:h-72', $monitoringAnalytics);
-        $this->assertStringContainsString('grid-cols-[1.25rem_minmax(0,1fr)]', $monitoringAnalytics);
-        $this->assertStringContainsString('row-span-3 flex justify-center pt-0.5', $monitoringAnalytics);
-        $this->assertStringContainsString('col-start-2 mt-0 grid min-w-0 grid-cols-2', $monitoringAnalytics);
+        $this->assertStringContainsString('<table class="w-full table-fixed text-left text-sm">', $monitoringAnalytics);
+        $this->assertStringContainsString('hidden border-b border-wg-border bg-wg-surface-muted text-xs text-wg-text-muted sm:table-header-group', $monitoringAnalytics);
+        $this->assertStringContainsString('grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-2', $monitoringAnalytics);
         $this->assertStringContainsString('rounded-lg px-2.5 py-1 text-xs font-medium', $monitoringAnalytics);
         $this->assertStringContainsString('sm:-mx-6 sm:-mb-6 sm:px-6', $monitoringForm);
     }
@@ -360,7 +360,7 @@ class SvelteKitQualityGateTest extends TestCase
         $this->assertStringContainsString('aria-invalid={fieldContext?.invalid ? "true"', $textarea);
         $this->assertStringContainsString("document.querySelector<HTMLElement>('[aria-invalid=\"true\"]')?.focus()", $monitoringForm);
         $this->assertStringContainsString('aria-hidden="true"><canvas bind:this={responseTimeCanvas}', $analytics);
-        $this->assertStringContainsString('role="img" aria-label={`Server CPU, RAM, storage, and load history with', $health);
+        $this->assertStringContainsString('role="img" aria-label={text("Server health history, :count readings over :days days"', $health);
         $this->assertStringContainsString('Show chart data', $analytics);
         $this->assertStringContainsString('function metricSummary', $health);
     }
@@ -545,7 +545,7 @@ class SvelteKitQualityGateTest extends TestCase
 
         $this->assertIsString($detail);
         $this->assertIsString($analytics);
-        $this->assertLessThan(mb_strpos($detail, '<ServerHealthOverview'), mb_strpos($detail, '<MonitoringAnalytics'));
+        $this->assertLessThan(mb_strpos($detail, '<MonitoringAnalytics detail='), mb_strpos($detail, '<ServerHealthOverview detail='));
         $this->assertStringContainsString('#if data.monitoring.can_manage', $detail);
         $this->assertStringContainsString('action: data.monitoring.lifecycle_status === "paused" ? "resume" : "pause"', $detail);
         $this->assertStringContainsString('data-webguard-sla-badge data-monitoring=', $detail);
@@ -554,5 +554,13 @@ class SvelteKitQualityGateTest extends TestCase
         $this->assertStringContainsString('spanGaps: false', $analytics);
         $this->assertStringContainsString('point.avg === null ? "—"', $analytics);
         $this->assertStringContainsString('{#if responseTimeDays === 1}', $analytics);
+        $this->assertStringContainsString('grid-cols-2 gap-x-3 gap-y-4 xl:grid-cols-4', $analytics);
+        $this->assertStringContainsString('grid w-fit grid-cols-7 gap-0.5', $analytics);
+        $this->assertStringContainsString('<table class="w-full table-fixed text-left text-sm">', $analytics);
+        $this->assertStringNotContainsString('Raw status', $analytics);
+        $this->assertStringContainsString('No current location results are available.', $analytics);
+        $this->assertStringContainsString('aria-valuenow={Math.min(threshold ?? 100, value ?? 0)}', file_get_contents(base_path('frontend/src/lib/components/ServerHealthOverview.svelte')));
+        $this->assertStringNotContainsString('<MonitoringTypeDiagnostics', $detail);
+        $this->assertStringNotContainsString('<MonitoringLocationList', $detail);
     }
 }

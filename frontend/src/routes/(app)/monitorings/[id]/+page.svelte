@@ -20,8 +20,6 @@
     import MonitoringAnalytics from "#lib/components/MonitoringAnalytics.svelte";
     import MonitoringForm from "#lib/components/MonitoringForm.svelte";
     import ServerHealthOverview from "#lib/components/ServerHealthOverview.svelte";
-    import MonitoringTypeDiagnostics from "#lib/components/MonitoringTypeDiagnostics.svelte";
-    import MonitoringLocationList from "#lib/components/MonitoringLocationList.svelte";
     import StatusBadge from "#lib/components/StatusBadge.svelte";
     import NavIcon from "#lib/components/NavIcon.svelte";
     import { notificationChannelLabel } from "#lib/notification-channels.ts";
@@ -89,16 +87,16 @@
 
     function timestamp(value: string | null): string {
         return formatDateTime(value, "—", {
-            month: "2-digit", day: "2-digit", year: "numeric",
-            hour: "2-digit", minute: "2-digit", second: "2-digit",
+            month: "short", day: "numeric", year: "numeric",
+            hour: "numeric", minute: "2-digit",
         });
     }
 
     function intervalLabel(seconds: number | null): string {
         if (seconds === null || seconds <= 0) return text("Waiting for the first result");
         return seconds % 60 === 0
-            ? translate("Checked every :value minutes", data.locale, data.messages).replace(":value", String(seconds / 60))
-            : translate("Checked every :value seconds", data.locale, data.messages).replace(":value", String(seconds));
+            ? translate("Checked every :value minutes", data.locale, data.messages).replace(":value", formatNumber(seconds / 60))
+            : translate("Checked every :value seconds", data.locale, data.messages).replace(":value", formatNumber(seconds));
     }
 
     function targetUrl(target: string): string | null {
@@ -116,7 +114,7 @@
     }
 
     async function remove(): Promise<void> {
-        if (deleting || !(await requestConfirmation({ title: "Delete monitoring?", description: "Monitoring :name will be permanently deleted.", confirmLabel: "Delete", replacements: { name: data.monitoring.name } }))) return;
+        if (deleting || !(await requestConfirmation({ title: text("Delete monitoring?"), description: text("Monitoring :name will be permanently deleted.").replace(":name", data.monitoring.name), confirmLabel: text("Delete") }))) return;
 
         deleting = true;
         error = "";
@@ -125,14 +123,14 @@
             await requestFirstPartyApi(`/api/monitorings/${data.monitoring.id}`, { method: "DELETE" });
             await goto(appRoutes.monitorings);
         } catch (exception) {
-            error = exception instanceof FirstPartyApiError ? exception.message : "The monitoring could not be deleted.";
+            error = exception instanceof FirstPartyApiError ? exception.message : text("The monitoring could not be deleted.");
         } finally {
             deleting = false;
         }
     }
 
     async function resetResults(): Promise<void> {
-        if (resettingResults || !(await requestConfirmation({ title: "Reset monitoring results?", description: "Reset all results for :name? This also removes its check history and incidents.", confirmLabel: "Reset results", replacements: { name: data.monitoring.name } }))) return;
+        if (resettingResults || !(await requestConfirmation({ title: text("Reset monitoring results?"), description: text("Reset all results for :name? This also removes its check history and incidents.").replace(":name", data.monitoring.name), confirmLabel: text("Reset results") }))) return;
 
         resettingResults = true;
         error = "";
@@ -176,7 +174,7 @@
             editForm = (await requestFirstPartyApi<MonitoringFormOptions>(`/api/monitorings/${data.monitoring.id}/form-options`)).data;
             editOpen = true;
         } catch (exception) {
-            error = exception instanceof FirstPartyApiError ? exception.message : "The monitoring editor could not be loaded.";
+            error = exception instanceof FirstPartyApiError ? exception.message : text("The monitoring editor could not be loaded.");
         } finally {
             editLoading = false;
         }
@@ -196,15 +194,22 @@
 <svelte:head><title>{data.monitoring.name} | WebGuard</title></svelte:head>
 
 <PageContainer width="wide">
-    <PageHeader title={data.monitoring.name} description={data.monitoring.target} back={{ href: appRoutes.monitorings, label: translate("Back to monitorings", data.locale, data.messages) }}>
+    <PageHeader title={data.monitoring.name} back={{ href: appRoutes.monitorings, label: translate("Back to monitorings", data.locale, data.messages) }}>
         {#snippet meta()}
             <Badge variant="neutral" class="rounded-lg px-2.5 py-1 text-xs font-medium">{translate(data.monitoring.type === "http" ? "HTTP" : data.monitoring.type === "server_health" ? "Server health" : data.monitoring.type ?? "Monitoring", data.locale, data.messages)}</Badge>
         {/snippet}
         {#snippet details()}
-            {#if checkLocations.length > 0}<div class="mt-1 flex flex-wrap items-center gap-2 text-xs text-wg-text-muted"><span>Monitoring locations</span><MonitoringLocationList locations={checkLocations} /></div>{/if}
+            <div class="mt-1 flex min-w-0 items-center gap-1.5 text-xs text-wg-text-muted">
+                {#if linkedTarget}
+                    <a class="inline-flex min-w-0 items-center gap-1.5 break-all font-mono text-wg-text-muted underline-offset-2 hover:text-wg-text hover:underline" href={linkedTarget} target="_blank" rel="noreferrer">
+                        {data.monitoring.target}<NavIcon name="external" size={13} />
+                    </a>
+                {:else}
+                    <span class="break-all font-mono">{data.monitoring.target}</span>
+                {/if}
+            </div>
         {/snippet}
         {#snippet actions()}
-            {#if linkedTarget}<Button variant="ghost" size="icon" class="size-9 min-h-9 shrink-0 border-transparent p-0 text-wg-text enabled:hover:bg-wg-surface-muted" href={linkedTarget} target="_blank" rel="noreferrer" aria-label="Open target" title="Open target"><NavIcon name="external" size={16} /></Button>{/if}
             <Button variant="outline" class="min-h-9" onclick={() => (slaBadgeOpen = true)}>{text("Share badge")}</Button>
             {#if data.monitoring.can_manage}
                 <Button variant="outline" class="min-h-9" disabled={lifecyclePending} onclick={toggleLifecycle}>{text(data.monitoring.lifecycle_status === "paused" ? "Resume" : "Pause")}</Button>
@@ -214,7 +219,7 @@
                     <DropdownMenu.Content variant="raised" class="w-48 p-1.5 text-wg-text" sideOffset={8} portalProps={{ to: "#localized-app" }}>
                         <DropdownMenu.Group>
                             <DropdownMenu.Item class="cursor-pointer px-3 py-2" disabled={resettingResults} onSelect={resetResults}>{translate("Reset results", data.locale, data.messages)}</DropdownMenu.Item>
-                            <DropdownMenu.Item variant="destructive" class="cursor-pointer px-3 py-2" disabled={deleting} onSelect={remove}>Delete monitoring</DropdownMenu.Item>
+                            <DropdownMenu.Item variant="destructive" class="cursor-pointer px-3 py-2" disabled={deleting} onSelect={remove}>{text("Delete monitoring")}</DropdownMenu.Item>
                         </DropdownMenu.Group>
                     </DropdownMenu.Content>
                 </DropdownMenu.Root>
@@ -223,7 +228,7 @@
     </PageHeader>
 
         {#if data.monitoring.latest_check === null && data.monitoring.initial_results_wait_minutes !== null && data.monitoring.initial_results_wait_minutes !== undefined}
-            <Alert role="note" class="mb-6 rounded-xl border-wg-border bg-wg-surface-muted p-4 leading-6 text-wg-text dark:border-wg-border dark:bg-wg-surface-muted ">The first check is scheduled on the next monitoring poll and usually starts within about {data.monitoring.initial_results_wait_minutes} {data.monitoring.initial_results_wait_minutes === 1 ? "minute" : "minutes"}. Queue pressure can delay it.</Alert>
+            <Alert role="note" class="mb-6 rounded-xl border-wg-border bg-wg-surface-muted p-4 leading-6 text-wg-text dark:border-wg-border dark:bg-wg-surface-muted ">{text(data.monitoring.initial_results_wait_minutes === 1 ? "The first check is scheduled on the next monitoring poll and usually starts within about :minutes minute. Queue pressure can delay it." : "The first check is scheduled on the next monitoring poll and usually starts within about :minutes minutes. Queue pressure can delay it.").replace(":minutes", formatNumber(data.monitoring.initial_results_wait_minutes))}</Alert>
         {/if}
 
         <section class="mt-5 grid grid-cols-2 border-y border-wg-border md:grid-cols-4" aria-label={text("Monitoring summary")}>
@@ -237,21 +242,19 @@
         {#if monitoringIsFlapping}<p class="mt-2 text-sm text-wg-text-muted">{text("Repeated status alerts are grouped until this monitoring remains stable.")}</p>{/if}
 
         <div class="mt-4 min-w-0">
-            <MonitoringAnalytics detail={data.detail} monitoringId={data.monitoring.id} incidentsMeta={data.incidentsMeta} recentChecksMeta={data.recentChecksMeta} uptimeCalendarMeta={data.uptimeCalendarMeta} availabilityPoints={availabilityRibbonPoints} locationLabels={checkLocations} />
             {#if data.detail.server_health_telemetry}
                 <ServerHealthOverview detail={data.detail} monitoringId={data.monitoring.id} />
             {/if}
-            <MonitoringTypeDiagnostics detail={data.detail} />
+            <MonitoringAnalytics detail={data.detail} monitoringId={data.monitoring.id} incidentsMeta={data.incidentsMeta} recentChecksMeta={data.recentChecksMeta} uptimeCalendarMeta={data.uptimeCalendarMeta} availabilityPoints={availabilityRibbonPoints} locationLabels={checkLocations} />
             {#if error}<Alert variant="destructive" class="mt-4 text-sm">{error}</Alert>{/if}
             <section class="mt-8 border-t border-wg-border pt-5" aria-labelledby="monitoring-context-heading">
                 <h2 id="monitoring-context-heading" class="text-lg font-medium">{text("Monitoring details")}</h2>
                 <div class="mt-3 grid gap-3 md:grid-cols-2">
-                {#if data.monitoring.can_manage}<Card.Root as="section"><Card.Header class="block px-6 py-5"><Card.Title class="font-extrabold">Ownership and groups</Card.Title><p class="mt-1 text-sm text-wg-text-muted">Understand where this monitoring belongs.</p></Card.Header><Card.Content class="grid gap-5 p-6 text-sm"><div><p class="text-[0.6875rem] font-extrabold text-wg-text-muted">Owner</p><p class="mt-1 font-extrabold">{data.detail.summary.ownership.name ?? "Private monitoring"}</p><p class="mt-1 text-wg-text-muted">{data.detail.summary.ownership.type === "team" ? "Team" : "Private"}</p></div><div><p class="text-[0.6875rem] font-extrabold text-wg-text-muted">Groups</p>{#if data.detail.summary.groups.length > 0}<div class="mt-3 flex flex-wrap gap-2">{#each data.detail.summary.groups as group}<Badge variant="outline" class="rounded-full bg-wg-surface-muted px-2.5 py-1 text-xs font-bold text-wg-text">{group.name}</Badge>{/each}</div>{:else}<p class="mt-2 text-wg-text-muted">No groups</p>{/if}</div></Card.Content></Card.Root>{/if}
-                {#if data.detail.ssl || data.detail.domain}<Card.Root as="section"><Card.Header class="block px-6 py-5"><Card.Title class="font-extrabold">Domain and SSL</Card.Title></Card.Header><Card.Content class="p-6">{#if data.detail.ssl}<div class="flex items-start justify-between gap-3"><div><p class="text-sm font-extrabold">SSL certificate</p><p class="mt-1 text-sm text-wg-text-muted">{data.detail.ssl.valid ? `Valid until ${timestamp(data.detail.ssl.expiration)}` : "Certificate validation failed"}</p>{#if data.detail.ssl.issuer}<p class="mt-3 text-[0.6875rem] font-extrabold text-wg-text-muted">Issuer</p><p class="mt-1 break-words text-sm font-bold">{data.detail.ssl.issuer}</p>{/if}</div><Badge variant="dot" class={`mt-1 size-2.5 ${data.detail.ssl.valid ? "bg-wg-status-up-solid" : "bg-wg-status-down-solid"}`} aria-hidden="true" /></div>{/if}{#if data.detail.domain}<div class="relative mt-5 pt-5"><Separator class="absolute inset-x-0 top-0 bg-wg-border" /><p class="text-sm font-extrabold">Domain registration</p><p class="mt-1 text-sm text-wg-text-muted">{data.detail.domain.valid ? `Valid until ${timestamp(data.detail.domain.expires_at)}` : "Domain validation failed"}</p>{#if data.detail.domain.registrar}<p class="mt-3 text-[0.6875rem] font-extrabold text-wg-text-muted">Registrar</p><p class="mt-1 break-words text-sm font-bold">{data.detail.domain.registrar}</p>{/if}</div>{/if}</Card.Content></Card.Root>{/if}
-                <Card.Root as="section"><Card.Header class="block px-6 py-5"><Card.Title class="font-extrabold">Monitoring locations</Card.Title></Card.Header><Card.Content class="p-6">{#if checkLocations.length > 0}<MonitoringLocationList locations={checkLocations} />{:else}<EmptyDescription class="text-sm text-wg-text-muted">No specific regions configured.</EmptyDescription>{/if}</Card.Content></Card.Root>
-                {#if data.monitoring.can_manage}<Card.Root as="section"><Card.Header class="block px-6 py-5"><Card.Title class="font-extrabold">Next maintenance</Card.Title></Card.Header><Card.Content class="p-6">{#if data.detail.maintenance.starts_at}<p class="text-sm font-extrabold">{data.detail.maintenance.active ? "Maintenance active" : "Maintenance scheduled"}</p><p class="mt-1 text-sm text-wg-text-muted">Starts {timestamp(data.detail.maintenance.starts_at)}</p>{:else if data.detail.maintenance.has_recurring_window}<p class="text-sm text-wg-text-muted">A recurring maintenance window is configured.</p>{:else}<EmptyDescription class="text-sm text-wg-text-muted">No maintenance planned.</EmptyDescription>{/if}</Card.Content></Card.Root>
-                <Card.Root as="section"><Card.Header class="block px-6 py-5"><Card.Title class="font-extrabold">Notifications</Card.Title></Card.Header><Card.Content class="p-6">{#if data.detail.summary.notification_channels.length > 0}<p class="text-[0.6875rem] font-extrabold text-wg-text-muted">Channels</p><div class="mt-3 flex flex-wrap gap-2">{#each data.detail.summary.notification_channels as channel}<Badge variant="neutral" class="rounded-full px-2.5 py-1 font-bold text-wg-text">{notificationChannelLabel(channel)}</Badge>{/each}</div>{:else}<EmptyDescription class="text-sm text-wg-text-muted">No channels enabled.</EmptyDescription>{/if}</Card.Content></Card.Root>
-                <Card.Root as="section"><Card.Header class="block px-6 py-5"><Card.Title class="font-extrabold">Status pages</Card.Title></Card.Header><Card.Content class="p-6">{#if data.detail.summary.status_pages.length > 0}<ul class="m-0 grid list-none gap-2 p-0">{#each data.detail.summary.status_pages as statusPage}<li><a class="text-sm font-bold text-wg-text no-underline hover:text-wg-text" href={appRoutes.statusPages}>{statusPage.name}</a></li>{/each}</ul>{:else}<p class="text-sm text-wg-text-muted">Not published on a status page.</p>{/if}</Card.Content></Card.Root>{/if}
+                {#if data.monitoring.can_manage}<Card.Root as="section"><Card.Header class="block px-6 py-5"><Card.Title class="font-extrabold">{text("Ownership and groups")}</Card.Title><p class="mt-1 text-sm text-wg-text-muted">{text("Understand where this monitoring belongs.")}</p></Card.Header><Card.Content class="grid gap-5 p-6 text-sm"><div><p class="text-[0.6875rem] font-extrabold text-wg-text-muted">{text("Owner")}</p><p class="mt-1 font-extrabold">{data.detail.summary.ownership.name ?? text("Private monitoring")}</p><p class="mt-1 text-wg-text-muted">{text(data.detail.summary.ownership.type === "team" ? "Team" : "Private")}</p></div><div><p class="text-[0.6875rem] font-extrabold text-wg-text-muted">{text("Groups")}</p>{#if data.detail.summary.groups.length > 0}<div class="mt-3 flex flex-wrap gap-2">{#each data.detail.summary.groups as group}<Badge variant="outline" class="rounded-full bg-wg-surface-muted px-2.5 py-1 text-xs font-bold text-wg-text">{group.name}</Badge>{/each}</div>{:else}<p class="mt-2 text-wg-text-muted">{text("No groups")}</p>{/if}</div></Card.Content></Card.Root>{/if}
+                {#if data.detail.ssl || data.detail.domain}<Card.Root as="section"><Card.Header class="block px-6 py-5"><Card.Title class="font-extrabold">{text("Domain and SSL")}</Card.Title></Card.Header><Card.Content class="p-6">{#if data.detail.ssl}<div class="flex items-start justify-between gap-3"><div><p class="text-sm font-extrabold">{text("SSL certificate")}</p><p class="mt-1 text-sm text-wg-text-muted">{data.detail.ssl.valid ? text("Valid until :time").replace(":time", timestamp(data.detail.ssl.expiration)) : text("Certificate validation failed")}</p>{#if data.detail.ssl.issuer}<p class="mt-3 text-[0.6875rem] font-extrabold text-wg-text-muted">{text("Issuer")}</p><p class="mt-1 break-words text-sm font-bold">{data.detail.ssl.issuer}</p>{/if}</div><Badge variant="dot" class={`mt-1 size-2.5 ${data.detail.ssl.valid ? "bg-wg-status-up-solid" : "bg-wg-status-down-solid"}`} aria-hidden="true" /></div>{/if}{#if data.detail.domain}<div class="relative mt-5 pt-5"><Separator class="absolute inset-x-0 top-0 bg-wg-border" /><p class="text-sm font-extrabold">{text("Domain registration")}</p><p class="mt-1 text-sm text-wg-text-muted">{data.detail.domain.valid ? text("Valid until :time").replace(":time", timestamp(data.detail.domain.expires_at)) : text("Domain validation failed")}</p>{#if data.detail.domain.registrar}<p class="mt-3 text-[0.6875rem] font-extrabold text-wg-text-muted">{text("Registrar")}</p><p class="mt-1 break-words text-sm font-bold">{data.detail.domain.registrar}</p>{/if}</div>{/if}</Card.Content></Card.Root>{/if}
+                {#if data.monitoring.can_manage}<Card.Root as="section"><Card.Header class="block px-6 py-5"><Card.Title class="font-extrabold">{text("Next maintenance")}</Card.Title></Card.Header><Card.Content class="p-6">{#if data.detail.maintenance.starts_at}<p class="text-sm font-extrabold">{text(data.detail.maintenance.active ? "Maintenance active" : "Maintenance scheduled")}</p><p class="mt-1 text-sm text-wg-text-muted">{text("Starts :time").replace(":time", timestamp(data.detail.maintenance.starts_at))}</p>{:else if data.detail.maintenance.has_recurring_window}<p class="text-sm text-wg-text-muted">{text("A recurring maintenance window is configured.")}</p>{:else}<EmptyDescription class="text-sm text-wg-text-muted">{text("No maintenance planned.")}</EmptyDescription>{/if}</Card.Content></Card.Root>
+                <Card.Root as="section"><Card.Header class="block px-6 py-5"><Card.Title class="font-extrabold">{text("Notifications")}</Card.Title></Card.Header><Card.Content class="p-6">{#if data.detail.summary.notification_channels.length > 0}<p class="text-[0.6875rem] font-extrabold text-wg-text-muted">{text("Channels")}</p><div class="mt-3 flex flex-wrap gap-2">{#each data.detail.summary.notification_channels as channel}<Badge variant="neutral" class="rounded-full px-2.5 py-1 font-bold text-wg-text">{notificationChannelLabel(channel)}</Badge>{/each}</div>{:else}<EmptyDescription class="text-sm text-wg-text-muted">{text("No channels enabled.")}</EmptyDescription>{/if}</Card.Content></Card.Root>
+                <Card.Root as="section"><Card.Header class="block px-6 py-5"><Card.Title class="font-extrabold">{text("Status pages")}</Card.Title></Card.Header><Card.Content class="p-6">{#if data.detail.summary.status_pages.length > 0}<ul class="m-0 grid list-none gap-2 p-0">{#each data.detail.summary.status_pages as statusPage}<li><a class="text-sm font-bold text-wg-text no-underline hover:text-wg-text" href={appRoutes.statusPages}>{statusPage.name}</a></li>{/each}</ul>{:else}<p class="text-sm text-wg-text-muted">{text("Not published on a status page.")}</p>{/if}</Card.Content></Card.Root>{/if}
                 </div>
             </section>
         </div>
@@ -271,7 +274,7 @@
 </Dialog>
 
 {#if editForm}
-    <Dialog bind:open={editOpen} title="Monitoring" description="Basics" size="wide" onclose={closeEdit}>
+    <Dialog bind:open={editOpen} title={text("Monitoring")} description={text("Basics")} size="wide" onclose={closeEdit}>
         <MonitoringForm
             options={editForm}
             action={`/api/monitorings/${editForm.monitoring?.id}`}
