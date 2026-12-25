@@ -137,7 +137,8 @@ final class MonitoringDetailDataController extends Controller
             $responseTimeRange = MonitoringDateRange::pastDays($responseTimeDays);
             $payload['data']['response_times'] = $monitoringResponseTimeService->getResponseTimes(
                 $monitoring,
-                $responseTimeRange->startDate,
+                // The one-day view is a rolling 24 hours, not yesterday plus today.
+                $responseTimeDays === 1 ? now()->subDay() : $responseTimeRange->startDate,
                 $responseTimeRange->endDate,
                 $responseTimeRange->shouldUseResponseTimeAggregates(),
             )->toArray();

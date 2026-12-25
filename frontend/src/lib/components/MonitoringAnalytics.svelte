@@ -14,6 +14,7 @@
     import Button from "#lib/components/Button.svelte";
     import IncidentDiagnosisPanel from "#lib/components/IncidentDiagnosis.svelte";
     import Select from "#lib/components/Select.svelte";
+    import AvailabilityRibbon from "#lib/components/AvailabilityRibbon.svelte";
 
     type Incident = MonitoringDetailData["incidents"][number];
     type RecentCheck = MonitoringDetailData["recent_checks"][number];
@@ -26,9 +27,11 @@
         incidentsMeta: MonitoringDetailMeta["incidents"];
         recentChecksMeta: MonitoringDetailMeta["recent_checks"];
         uptimeCalendarMeta: MonitoringDetailMeta["uptime_calendar"];
+        availabilityPoints: Array<"up" | "down" | "no-data">;
+        locationLabels: Array<{ code: string; name: string }>;
     }
 
-    let { detail, monitoringId, incidentsMeta, recentChecksMeta, uptimeCalendarMeta }: Props = $props();
+    let { detail, monitoringId, incidentsMeta, recentChecksMeta, uptimeCalendarMeta, availabilityPoints, locationLabels }: Props = $props();
     let incidents = $state<Incident[]>([]);
     let currentIncidentsMeta = $state<MonitoringDetailMeta["incidents"]>({ limit: 5, offset: 0, has_more: false, next_offset: null });
     let loadingIncidents = $state(false);
@@ -49,12 +52,13 @@
     let responseTimeCanvas = $state<HTMLCanvasElement | null>(null);
     let responseTimeChart: { destroy: () => void } | null = null;
 
-    const points = $derived(responseTimes.data.filter((point) => point.avg !== null));
-    const latestResponseTime = $derived(points.at(-1) ?? null);
+    const points = $derived(responseTimes.data);
+    const hasResponseTimeData = $derived(points.some((point) => point.avg !== null));
     let uptimeCalendar = $state<MonitoringDetailData["uptime_calendar"]>({});
     let loadingPreviousCalendarMonth = $state(false);
     let uptimeCalendarError = $state("");
     const calendarMonths = $derived(Object.entries(uptimeCalendar).sort(([left], [right]) => left.localeCompare(right)));
+    const calendarWeekdays = $derived(Array.from({ length: 7 }, (_, index) => new Intl.DateTimeFormat(page.data.formatLocale ?? page.data.locale, { weekday: "short", timeZone: "UTC" }).format(new Date(Date.UTC(2024, 0, index + 1)))));
     let calendarCursor = $state<string | null>(null);
     const canLoadPreviousCalendarMonth = $derived(
         calendarCursor !== null
@@ -75,15 +79,17 @@
 
     function timestamp(value: string | null): string {
         return formatDateTime(value, "—", {
-            month: "2-digit", day: "2-digit", year: "numeric",
-            hour: "2-digit", minute: "2-digit", second: "2-digit",
+            month: "short", day: "numeric", year: "numeric",
+            hour: "numeric", minute: "2-digit",
         });
     }
 
     function duration(incident: { down_at: string; up_at: string | null }): string {
         const end = incident.up_at ? new Date(incident.up_at) : new Date();
         const minutes = Math.max(0, Math.round((end.getTime() - new Date(incident.down_at).getTime()) / 60_000));
-        return minutes >= 60 ? `${formatNumber(Math.floor(minutes / 60))}h ${formatNumber(minutes % 60)}m` : `${formatNumber(minutes)}m`;
+        return minutes >= 60
+            ? localized(":hours h :minutes min", { hours: formatNumber(Math.floor(minutes / 60)), minutes: formatNumber(minutes % 60) })
+            : localized(":minutes min", { minutes: formatNumber(minutes) });
     }
 
     function localized(template: string, replacements: Record<string, string | number> = {}): string {
@@ -93,24 +99,22 @@
         );
     }
 
-    function locationEvidence(location: ConsensusLocation): string {
-        if (location.availability === "stale") {
-            return localized(":code — unavailable evidence (stale result; last checked :checked_at)", {
-                code: location.code,
-                checked_at: timestamp(location.checked_at),
-            });
-        }
-
-        if (location.availability === "missing") {
-            return localized(":code — unavailable evidence (no result received)", { code: location.code });
-        }
-
-        return localized(":code — :status · checked :checked_at", {
-            code: location.code,
-            status: localized(location.status === "up" ? "Up" : location.status === "down" ? "Down" : "Unknown"),
-            checked_at: timestamp(location.checked_at),
-        });
+    function locationName(code: string): string {
+        return locationLabels.find((location) => location.code === code)?.name ?? code;
     }
+
+    function locationResult(location: ConsensusLocation): string {
+        if (location.availability === "stale") return localized("Stale result");
+        if (location.availability === "missing") return localized("No result");
+
+        return localized(location.status === "up" ? "Up" : location.status === "down" ? "Down" : "Unknown");
+    }
+
+    function locationStatus(location: ConsensusLocation): "up" | "down" | "unknown" {
+        return location.availability === "reporting" ? location.status : "unknown";
+    }
+
+    const hasCurrentLocationResult = $derived(Boolean(detail.current_check.regional_consensus?.locations?.some((location) => locationStatus(location) !== "unknown")));
 
     function consensusStatusLabel(status: RegionalConsensusSnapshot["status"]): string {
         const labels: Record<RegionalConsensusSnapshot["status"], string> = {
@@ -181,7 +185,7 @@
     }
 
     function calendarOffset(value: string): number[] {
-        const day = new Date(value).getDay();
+        const day = new Date(value).getUTCDay();
         return Array.from({ length: (day + 6) % 7 });
     }
 
@@ -192,7 +196,7 @@
     }
 
     function uptimePercentage(uptime: number | null): string {
-        return uptime === null ? "No data" : formatPercentage(uptime);
+        return uptime === null ? localized("No data") : formatPercentage(uptime);
     }
 
     function previousMonthRange(month: string): { startDate: string; endDate: string } {
@@ -251,12 +255,12 @@
     }
 
     function chartFontFamily(): string {
-        return getComputedStyle(document.body).fontFamily || "ui-sans-serif, system-ui, sans-serif";
+        return getComputedStyle(document.documentElement).getPropertyValue("--wg-font-mono").trim() || "ui-monospace, SFMono-Regular, monospace";
     }
 
     async function renderResponseTimeChart(): Promise<void> {
         const canvas = responseTimeCanvas;
-        if (!canvas || points.length === 0) return;
+        if (!canvas || !hasResponseTimeData) return;
 
         const { createLineChart } = await import("#lib/line-chart.ts");
         responseTimeChart?.destroy();
@@ -264,7 +268,6 @@
         const accent = chartColor("--wg-accent", "#7e22ce");
         const muted = chartColor("--wg-text-muted", "#64748b");
         const border = chartColor("--wg-border", "#d9e0ea");
-        const range = chartColor("--wg-text-muted", "#64748b");
         const fontFamily = chartFontFamily();
 
         responseTimeChart = createLineChart(canvas, {
@@ -272,9 +275,7 @@
             data: {
                 labels: points.map((point) => responseTimeAxisLabel(point.date)),
                 datasets: [
-                    { label: "Min. Response Time", data: points.map((point) => point.min ?? point.avg), borderColor: range, borderWidth: 1.5, borderDash: [4, 4], pointRadius: 0, pointHoverRadius: 4, tension: 0.35 },
-                    { label: "Avg. Response Time", data: points.map((point) => point.avg), borderColor: accent, backgroundColor: "rgb(147 51 234 / 12%)", borderWidth: 2.5, pointRadius: 0, pointHoverRadius: 4, tension: 0.35, fill: true },
-                    { label: "Max. Response Time", data: points.map((point) => point.max ?? point.avg), borderColor: range, borderWidth: 1.5, borderDash: [2, 3], pointRadius: 0, pointHoverRadius: 4, tension: 0.35 },
+                    { label: "Avg. Response Time", data: points.map((point) => point.avg), borderColor: accent, borderWidth: 2, pointRadius: 0, pointHoverRadius: 4, tension: 0.2, spanGaps: false },
                 ],
             },
             options: {
@@ -283,7 +284,7 @@
                 maintainAspectRatio: false,
                 interaction: { mode: "index", intersect: false },
                 plugins: {
-                    legend: { position: "top", labels: { color: muted, usePointStyle: true, pointStyle: "circle", boxWidth: 7, boxHeight: 7, padding: 20, font: { family: fontFamily, size: 12, weight: 600 } } },
+                    legend: { display: false },
                     tooltip: {
                         backgroundColor: chartColor("--wg-text", "#1d1f2b"),
                         titleColor: "#ffffff",
@@ -292,7 +293,7 @@
                         displayColors: true,
                         callbacks: {
                             title: (contexts) => timestamp(points[contexts[0]?.dataIndex]?.date ?? null),
-                            label: (context) => `${context.dataset.label}: ${formatNumber(Math.round(Number(context.parsed.y)))} ms`,
+                            label: (context) => context.parsed.y === null ? localized("No response-time data") : `${context.dataset.label}: ${formatNumber(Math.round(Number(context.parsed.y)))} ms`,
                         },
                     },
                 },
@@ -305,7 +306,7 @@
     }
 
     $effect(() => {
-        if (!responseTimeCanvas || points.length === 0) {
+        if (!responseTimeCanvas || !hasResponseTimeData) {
             responseTimeChart?.destroy();
             responseTimeChart = null;
 
@@ -404,157 +405,189 @@
     }
 </script>
 
+<section class="mt-5" aria-labelledby="response-time-heading">
+    <div class="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between"><h2 id="response-time-heading" class="shrink-0 text-lg font-semibold">{localized("Response time")}</h2><div class="w-40 shrink-0"><Select width="full" density="compact" value={String(responseTimeDays)} onchange={(event) => changeResponseTimePeriod(event.currentTarget.value)} disabled={loadingResponseTimes} class="font-semibold text-wg-text-muted" aria-label={localized("Response time period")}><option value="1">{localized("24 hours")}</option><option value="7">{localized("Last 7 days")}</option><option value="30">{localized("Last 30 days")}</option></Select></div></div>
+    <Surface role="article" class="mt-3 p-4 sm:p-6">
+        {#if hasResponseTimeData}
+            <div class="h-64 sm:h-72" aria-hidden="true"><canvas bind:this={responseTimeCanvas}></canvas></div>
+            {#if responseTimeDays === 1}
+                <div class="mt-3">
+                    <p class="text-xs font-medium text-wg-text-muted">{localized("Availability · last 24 hours")}</p>
+                    <AvailabilityRibbon class="mt-1" points={availabilityPoints} ariaLabel={localized("Last 24 hours availability")} />
+                    <div class="mt-1 flex justify-between font-mono text-[0.625rem] tabular-nums text-wg-text-muted"><span>{localized("24 hours ago")}</span><span>{localized("Now")}</span></div>
+                </div>
+            {/if}
+            <details class="group mt-3 rounded-lg border border-wg-border p-3">
+                <summary class="flex min-h-10 cursor-pointer list-none items-center justify-between gap-3 rounded-md px-1 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wg-focus"><span>{localized("Show chart data")}</span><ChevronDownIcon class="size-4 shrink-0 transition-transform group-open:rotate-180" aria-hidden="true" /></summary>
+                <p class="sr-only">{localized("Average response time summary: minimum :minimum ms, average :average ms, maximum :maximum ms.", { minimum: responseTimes.aggregated.min === null ? "—" : formatNumber(Math.round(responseTimes.aggregated.min)), average: responseTimes.aggregated.avg === null ? "—" : formatNumber(Math.round(responseTimes.aggregated.avg)), maximum: responseTimes.aggregated.max === null ? "—" : formatNumber(Math.round(responseTimes.aggregated.max)) })}</p>
+                <table class="mt-3 w-full text-left text-sm tabular-nums [&_td]:py-1.5 [&_th]:py-1.5 [&_th]:font-medium [&_tbody_tr]:border-t [&_tbody_tr]:border-wg-border"><caption class="sr-only">{localized("Response time chart data, milliseconds")}</caption><thead><tr><th scope="col">{localized("Time")}</th><th scope="col">{localized("Minimum")}</th><th scope="col">{localized("Average")}</th><th scope="col">{localized("Maximum")}</th></tr></thead><tbody>{#each points as point}<tr><th scope="row">{timestamp(point.date)}</th><td>{point.min === null ? "—" : formatNumber(Math.round(point.min))}</td><td>{point.avg === null ? "—" : formatNumber(Math.round(point.avg))}</td><td>{point.max === null ? "—" : formatNumber(Math.round(point.max))}</td></tr>{/each}</tbody></table>
+            </details>
+            <p class="mt-3 text-right text-xs text-wg-text-muted">{localized("Min. :value ms", { value: responseTimes.aggregated.min === null ? "—" : formatNumber(Math.round(responseTimes.aggregated.min)) })}<span class="px-2">·</span>{localized("Avg. :value ms", { value: responseTimes.aggregated.avg === null ? "—" : formatNumber(Math.round(responseTimes.aggregated.avg)) })}<span class="px-2">·</span>{localized("Max. :value ms", { value: responseTimes.aggregated.max === null ? "—" : formatNumber(Math.round(responseTimes.aggregated.max)) })}</p>
+        {:else}<p class="text-sm leading-6 text-wg-text-muted">{loadingResponseTimes ? localized("Loading response-time data…") : localized("Response-time data will appear after the monitoring collects results.")}</p>{/if}
+    </Surface>
+    {#if responseTimesError}<Alert variant="destructive" class="mt-3 text-sm font-bold">{responseTimesError}</Alert>{/if}
+</section>
+
+<section class="mt-4 grid gap-4 lg:grid-cols-2" aria-label={localized("Location status and recent events")}>
+    <Surface as="section" class="p-4 sm:p-5" aria-labelledby="location-status-heading">
+        <h2 id="location-status-heading" class="text-base font-semibold">{localized("Location status")}</h2>
+        {#if detail.current_check.regional_consensus?.locations?.length && hasCurrentLocationResult}
+            <ul class="mt-2 divide-y divide-wg-border">
+                {#each detail.current_check.regional_consensus.locations as location (location.code)}
+                    <li class="flex min-h-9 items-center justify-between gap-3 py-2 text-sm">
+                        <span class="min-w-0 truncate">{locationName(location.code)}</span>
+                        <span class="flex shrink-0 items-center gap-2 text-wg-text-muted">
+                            <span class={`size-2 rounded-full ${locationStatus(location) === "up" ? "bg-wg-status-up-solid" : locationStatus(location) === "down" ? "bg-wg-status-down-solid" : "bg-wg-surface-muted"}`} aria-hidden="true"></span>
+                            {localized(locationStatus(location) === "up" ? "Up" : locationStatus(location) === "down" ? "Down" : "Unknown")}
+                        </span>
+                    </li>
+                {/each}
+            </ul>
+        {:else}
+            <p class="mt-2 text-sm text-wg-text-muted">{localized("No current location results are available.")}</p>
+        {/if}
+    </Surface>
+    <Surface as="section" class="p-4 sm:p-5" aria-labelledby="recent-events-heading">
+        <h2 id="recent-events-heading" class="text-base font-semibold">{localized("Recent events")}</h2>
+        {#if incidents.length > 0}
+            <ul class="mt-2 divide-y divide-wg-border">
+                {#each incidents.slice(0, 4) as incident (incident.id)}
+                    <li class="flex min-h-9 items-center justify-between gap-3 py-2 text-sm">
+                        <span class="flex min-w-0 items-center gap-2">
+                            <span class={`size-2 shrink-0 rounded-full ${incident.up_at ? "bg-wg-status-up-solid" : "bg-wg-status-down-solid"}`} aria-hidden="true"></span>
+                            <span class="truncate">{localized(incident.up_at ? "Recovered" : "Active incident")}</span>
+                        </span>
+                        <time class="shrink-0 font-mono text-xs tabular-nums text-wg-text-muted" datetime={incident.up_at ?? incident.down_at}>{timestamp(incident.up_at ?? incident.down_at)}</time>
+                    </li>
+                {/each}
+            </ul>
+        {:else}
+            <p class="mt-2 text-sm text-wg-text-muted">{localized("No recent events.")}</p>
+        {/if}
+    </Surface>
+</section>
+
 <section class="mt-7" aria-labelledby="uptime-calendar-heading">
-    <h2 id="uptime-calendar-heading" class="text-2xl font-extrabold">Uptime Calendar</h2>
-    {#if canLoadPreviousCalendarMonth}
-        <div class="mt-3 flex justify-start">
-            <Button
-                variant="secondary"
-                class="size-11 px-0"
-                loading={loadingPreviousCalendarMonth}
-                onclick={loadPreviousCalendarMonth}
-                aria-label="Load previous month"
-                title="Load previous month"
-            >
-                <svg class="size-5" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                    <path d="m12.5 15-5-5 5-5" stroke-linecap="round" stroke-linejoin="round" />
-                </svg>
+    <div class="flex items-center justify-between gap-3">
+        <h2 id="uptime-calendar-heading" class="text-lg font-semibold">{localized("Uptime calendar")}</h2>
+        {#if canLoadPreviousCalendarMonth}
+            <Button variant="secondary" class="size-8 px-0" loading={loadingPreviousCalendarMonth} onclick={loadPreviousCalendarMonth} aria-label={localized("Load previous month")} title={localized("Load previous month")}>
+                <svg class="size-4" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m12.5 15-5-5 5-5" stroke-linecap="round" stroke-linejoin="round" /></svg>
             </Button>
-        </div>
-    {/if}
+        {/if}
+    </div>
     {#if calendarMonths.length > 0}
         <Tooltip.Provider>
-            <div class="mt-3 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            <Surface class="mt-2 p-3 sm:p-4">
+                <div class="grid grid-cols-2 gap-x-3 gap-y-4 xl:grid-cols-4">
                 {#each calendarMonths as [month, value]}
-                    <Surface role="article" class="w-full p-6">
-                        <div class="flex items-baseline gap-2"><h3 class="text-lg font-extrabold">{formatMonthYear(new Date(`${month}-01T00:00:00`))}</h3><span class="text-xs font-bold text-wg-text-muted">({value.monthly_average_uptime === null ? "—" : formatPercentage(value.monthly_average_uptime)})</span></div>
-                        <div class="mt-4 grid grid-cols-7 gap-1.5 text-center text-[0.625rem] text-wg-text-muted" aria-hidden="true"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div>
-                        <div class="mt-2 grid grid-cols-7 gap-1.5" aria-label={`Availability for ${month}`}>
+                    <section class="min-w-0" aria-label={localized("Availability for :month", { month: formatMonthYear(new Date(`${month}-01T00:00:00`)) })}>
+                        <div class="flex min-w-0 items-baseline justify-between gap-1"><h3 class="truncate text-xs font-semibold">{formatMonthYear(new Date(`${month}-01T00:00:00`))}</h3><span class="shrink-0 font-mono text-[0.625rem] tabular-nums text-wg-text-muted">{value.monthly_average_uptime === null ? "—" : formatPercentage(value.monthly_average_uptime)}</span></div>
+                        <div class="mx-auto mt-2 grid max-w-40 grid-cols-7 gap-0.5 text-center text-[0.5rem] text-wg-text-muted" aria-hidden="true">{#each calendarWeekdays as weekday}<span>{weekday}</span>{/each}</div>
+                        <div class="mx-auto mt-1 grid max-w-40 grid-cols-7 gap-0.5">
                             {#each calendarOffset(value.days[0]?.date ?? "") as _}
-                                <span class="aspect-square"></span>
+                                <span></span>
                             {/each}
                             {#each value.days as day}
                                 <Tooltip.Root>
                                     <Tooltip.Trigger
-                                        class={`relative aspect-square rounded-[0.2rem] ${uptimeTone(day.uptime_percentage)} focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wg-focus`}
+                                        class={`relative aspect-square min-h-0! w-full min-w-0! rounded-[2px] ${uptimeTone(day.uptime_percentage)} focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wg-focus`}
                                     >
-                                        <span class="sr-only">{calendarDayLabel(day.date)} · {uptimePercentage(day.uptime_percentage)} <span>Uptime</span></span>
+                                        <span class="sr-only">{localized(":date · :percentage uptime", { date: calendarDayLabel(day.date), percentage: uptimePercentage(day.uptime_percentage) })}</span>
                                     </Tooltip.Trigger>
                                     <Tooltip.Content portalProps={{ to: "#localized-app" }} sideOffset={8} class="flex-col gap-0.5 text-center font-bold">
                                         <span>{calendarDayLabel(day.date)}</span>
-                                        <span class="text-sm">{uptimePercentage(day.uptime_percentage)} <span>Uptime</span></span>
+                                        <span class="text-sm">{uptimePercentage(day.uptime_percentage)} {localized("Uptime")}</span>
                                     </Tooltip.Content>
                                 </Tooltip.Root>
                             {/each}
                         </div>
-                    </Surface>
+                    </section>
                 {/each}
-            </div>
+                </div>
+                <div class="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-wg-border pt-3 text-[0.625rem] text-wg-text-muted">
+                    <span class="inline-flex items-center gap-1"><span class="size-2 rounded-sm bg-wg-status-up-solid"></span>≥ 97.5%</span>
+                    <span class="inline-flex items-center gap-1"><span class="size-2 rounded-sm bg-wg-status-degraded-solid"></span>≥ 90%</span>
+                    <span class="inline-flex items-center gap-1"><span class="size-2 rounded-sm bg-wg-status-down-solid"></span>&lt; 90%</span>
+                    <span class="inline-flex items-center gap-1"><span class="size-2 rounded-sm bg-wg-surface-muted"></span>{localized("No data")}</span>
+                </div>
+            </Surface>
         </Tooltip.Provider>
-    {:else}<p class="mt-3 text-sm leading-6 text-wg-text-muted">Daily availability will appear after a full monitoring day.</p>{/if}
+    {:else}<p class="mt-2 text-sm leading-6 text-wg-text-muted">{localized("Daily availability will appear after a full monitoring day.")}</p>{/if}
     {#if uptimeCalendarError}<Alert variant="destructive" class="mt-3 text-sm font-bold">{uptimeCalendarError}</Alert>{/if}
-    <Surface role="article" class="mt-4 px-4 py-4 sm:px-6"><div class="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs text-wg-text-muted"><span class="inline-flex items-center gap-2"><span class="size-3 rounded-sm bg-wg-status-up-solid"></span>≥ 97.5 %</span><span class="inline-flex items-center gap-2"><span class="size-3 rounded-sm bg-wg-status-degraded-solid"></span>≥ 90 % and &lt; 97.5 %</span><span class="inline-flex items-center gap-2"><span class="size-3 rounded-sm bg-wg-status-down-solid"></span>&lt; 90 %</span><span class="inline-flex items-center gap-2"><span class="size-3 rounded-sm bg-wg-surface-muted"></span>N/A</span></div></Surface>
-</section>
-
-<section class="mt-7" aria-labelledby="response-time-heading">
-    <div class="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between"><h2 id="response-time-heading" class="shrink-0 text-2xl font-extrabold">Response Time</h2><Select width="compact" density="compact" value={String(responseTimeDays)} onchange={(event) => changeResponseTimePeriod(event.currentTarget.value)} disabled={loadingResponseTimes} class="font-semibold text-wg-text-muted" aria-label="Response time period"><option value="1">Daily</option><option value="7">Weekly</option><option value="30">Monthly</option></Select></div>
-    <Surface role="article" class="mt-3 p-4 sm:p-6">
-        {#if points.length > 0}
-            <div class="h-64 sm:h-96" aria-hidden="true"><canvas bind:this={responseTimeCanvas}></canvas></div>
-            <details class="group mt-3 rounded-lg border border-wg-border p-3">
-                <summary class="flex min-h-10 cursor-pointer list-none items-center justify-between gap-3 rounded-md px-1 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wg-focus"><span>Show chart data</span><ChevronDownIcon class="size-4 shrink-0 transition-transform group-open:rotate-180" aria-hidden="true" /></summary>
-                <p class="sr-only">Average response time {points.length > 1 && (points.at(-1)?.avg ?? 0) > (points[0]?.avg ?? 0) ? "increased" : "decreased or stayed level"} over the selected period. Minimum {formatNumber(Math.round(responseTimes.aggregated.min ?? 0))} milliseconds, average {formatNumber(Math.round(responseTimes.aggregated.avg ?? 0))} milliseconds, maximum {formatNumber(Math.round(responseTimes.aggregated.max ?? 0))} milliseconds.</p>
-                <table class="mt-3 w-full text-left text-sm"><caption class="sr-only">Response time chart data, milliseconds</caption><thead><tr><th scope="col">Time</th><th scope="col">Minimum</th><th scope="col">Average</th><th scope="col">Maximum</th></tr></thead><tbody>{#each points as point}<tr><th scope="row">{timestamp(point.date)}</th><td>{formatNumber(Math.round(point.min ?? point.avg ?? 0))}</td><td>{formatNumber(Math.round(point.avg ?? 0))}</td><td>{formatNumber(Math.round(point.max ?? point.avg ?? 0))}</td></tr>{/each}</tbody></table>
-            </details>
-        {:else}<p class="text-sm leading-6 text-wg-text-muted">{loadingResponseTimes ? "Loading response-time data…" : "Response-time data will appear after the monitoring collects results."}</p>{/if}
-    </Surface>
-    {#if responseTimesError}<Alert variant="destructive" class="mt-3 text-sm font-bold">{responseTimesError}</Alert>{/if}
-    {#if points.length > 0}<dl class="mt-4 grid gap-4 text-center sm:grid-cols-3"><Surface class="p-5"><dt class="text-sm text-wg-text-muted">Minimum</dt><dd class="mt-1 text-lg font-extrabold">{formatNumber(Math.round(responseTimes.aggregated.min ?? 0))} ms</dd></Surface><Surface class="p-5"><dt class="text-sm text-wg-text-muted">Average</dt><dd class="mt-1 text-lg font-extrabold">{formatNumber(Math.round(responseTimes.aggregated.avg ?? 0))} ms</dd></Surface><Surface class="p-5"><dt class="text-sm text-wg-text-muted">Maximum</dt><dd class="mt-1 text-lg font-extrabold">{formatNumber(Math.round(responseTimes.aggregated.max ?? 0))} ms</dd></Surface></dl>{/if}
 </section>
 
 <section class="mt-7" aria-labelledby="incidents-heading">
-    <h2 id="incidents-heading" class="text-2xl font-extrabold">Incidents</h2>
+    <h2 id="incidents-heading" class="text-lg font-semibold">{localized("Incidents")}</h2>
     {#if incidents.length > 0}
-        <ul class="mt-3 grid gap-3 p-0">
-            {#each incidents as incident}
-                <li class="list-none">
-                    <Surface class="p-4">
-                        <p class="font-bold">{incident.up_at ? "Resolved incident" : "Open incident"}</p>
-                        <p class="mt-1 text-sm text-wg-text-muted">{timestamp(incident.down_at)} · {duration(incident)}</p>
-                        {#if incident.acknowledgement.acknowledged_at}<p class="mt-2 text-sm text-wg-text-muted">{localized("Acknowledged by :name", { name: incident.acknowledgement.acknowledged_by ?? localized("a team member") })}</p>
-                        {:else if !incident.up_at}<p class="mt-2 text-sm text-wg-text-muted">{localized("Waiting for acknowledgement")}</p>{/if}
-                        {#if incident.escalation.step_count > 0}<p class="mt-1 text-sm text-wg-text-muted">{localized("Escalation step :step of :total", { step: incident.escalation.step, total: incident.escalation.step_count })}{#if incident.escalation.next_at} · {localized("Next at :time", { time: timestamp(incident.escalation.next_at) })}{/if}</p>{/if}
-                        {#if incident.acknowledgement.can_acknowledge}<Button class="mt-3" type="button" disabled={acknowledgingIncidentId !== null} aria-busy={acknowledgingIncidentId === incident.id} onclick={() => void acknowledgeIncident(incident.id)}>{localized(acknowledgingIncidentId === incident.id ? "Acknowledging…" : "Acknowledge incident")}</Button>{/if}
-                        <a class="mt-2 inline-flex text-sm font-semibold text-wg-text underline-offset-4 hover:underline" href={`/incidents/${encodeURIComponent(incident.id)}`}>{localized("Incident details")}</a>
-                        {#if incident.diagnosis || !incident.up_at}
-                            <IncidentDiagnosisPanel incidentId={incident.id} diagnosis={incident.diagnosis} />
-                        {/if}
-                        {#if incident.consensus_snapshot}
-                            {@const consensus = incident.consensus_snapshot}
-                            {@const evidence = consensusEvidence(consensus)}
-                            <Surface variant="inset" class="mt-4 rounded-xl border border-wg-border bg-wg-surface-muted/40 shadow-none p-4">
-                                <h3 class="font-bold">Decision evidence</h3>
-                                <p class="mt-2 text-sm leading-6 text-wg-text-muted">
-                                    {localized("Incident opened as :classification because :failed_count of :reporting fresh results failed; :required failures were required from :total selected locations.", {
-                                        classification: localized(consensus.status === "global" ? "Global outage" : "Regional outage"),
-                                        failed_count: evidence.affectedLocations.length,
-                                        reporting: evidence.reportingLocations,
-                                        required: evidence.requiredFailures,
-                                        total: evidence.totalLocations,
-                                    })}
-                                </p>
-                                <p class="mt-3 text-sm"><span class="font-semibold">Failed locations:</span> {evidence.affectedLocations.join(", ") || "—"}</p>
-                                <p class="mt-3 text-sm font-semibold">Location evidence</p>
-                                <ul class="mt-1 grid gap-1 pl-5 text-sm text-wg-text-muted">
-                                    {#each evidence.locations as location (location.code)}
-                                        <li>{locationEvidence(location)}</li>
-                                    {/each}
-                                </ul>
-                        </Surface>
+        <ul class="mt-2 divide-y divide-wg-border">
+            {#each incidents as incident (incident.id)}
+                <li class="py-3">
+                    <div class="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:items-center sm:gap-4">
+                        <div class="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
+                            <span class={`size-2 shrink-0 rounded-full ${incident.up_at ? "bg-wg-status-up-solid" : "bg-wg-status-down-solid"}`} aria-hidden="true"></span>
+                            <span class="font-medium">{localized(incident.up_at ? "Resolved incident" : "Open incident")}</span>
+                            <time class="font-mono text-xs tabular-nums text-wg-text-muted" datetime={incident.down_at}>{timestamp(incident.down_at)}</time>
+                            <span class="font-mono text-xs tabular-nums text-wg-text-muted">{duration(incident)}</span>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-3">
+                            {#if incident.acknowledgement.can_acknowledge}<Button type="button" variant="secondary" class="min-h-8 px-3 text-xs" disabled={acknowledgingIncidentId !== null} aria-busy={acknowledgingIncidentId === incident.id} onclick={() => void acknowledgeIncident(incident.id)}>{localized(acknowledgingIncidentId === incident.id ? "Acknowledging…" : "Acknowledge incident")}</Button>{/if}
+                            <a class="text-sm font-semibold text-wg-text underline-offset-4 hover:underline" href={`/incidents/${encodeURIComponent(incident.id)}`}>{localized("Incident details")}</a>
+                        </div>
+                    </div>
+                    {#if incident.acknowledgement.acknowledged_at}<p class="mt-1 text-xs text-wg-text-muted">{localized("Acknowledged by :name", { name: incident.acknowledgement.acknowledged_by ?? localized("a team member") })}</p>
+                    {:else if !incident.up_at}<p class="mt-1 text-xs text-wg-text-muted">{localized("Waiting for acknowledgement")}</p>{/if}
+                    {#if incident.escalation.step_count > 0}<p class="mt-1 text-xs text-wg-text-muted">{localized("Escalation step :step of :total", { step: incident.escalation.step, total: incident.escalation.step_count })}{#if incident.escalation.next_at} · {localized("Next at :time", { time: timestamp(incident.escalation.next_at) })}{/if}</p>{/if}
+                    {#if incident.consensus_snapshot}
+                        <details class="mt-2 border-t border-wg-border pt-2" open={consensusEvidence(incident.consensus_snapshot).affectedLocations.length > 0}>
+                            <summary class="min-h-8 cursor-pointer text-sm font-medium focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wg-focus">{localized("Decision evidence")}</summary>
+                            <p class="mt-1 text-sm leading-5 text-wg-text-muted">{localized("Incident opened as :classification because :failed_count of :reporting fresh results failed; :required failures were required from :total selected locations.", { classification: localized(incident.consensus_snapshot.status === "global" ? "Global outage" : "Regional outage"), failed_count: consensusEvidence(incident.consensus_snapshot).affectedLocations.length, reporting: consensusEvidence(incident.consensus_snapshot).reportingLocations, required: consensusEvidence(incident.consensus_snapshot).requiredFailures, total: consensusEvidence(incident.consensus_snapshot).totalLocations })}</p>
+                            <p class="mt-2 text-xs text-wg-text-muted">{localized("Failed locations")}: {consensusEvidence(incident.consensus_snapshot).affectedLocations.map(locationName).join(", ") || "—"}</p>
+                            <table class="mt-2 w-full text-left text-xs [&_td]:py-1.5 [&_td]:pr-4 [&_th]:py-1.5 [&_th]:pr-4 [&_th]:font-medium [&_tbody_tr]:border-t [&_tbody_tr]:border-wg-border"><thead class="text-wg-text-muted"><tr><th scope="col">{localized("Location")}</th><th scope="col">{localized("Result")}</th><th scope="col">{localized("Last check")}</th></tr></thead><tbody>{#each consensusEvidence(incident.consensus_snapshot).locations as location (location.code)}<tr><th scope="row">{locationName(location.code)}</th><td>{locationResult(location)}</td><td class="font-mono tabular-nums">{timestamp(location.checked_at)}</td></tr>{/each}</tbody></table>
+                        </details>
                     {/if}
-                    </Surface>
+                    {#if incident.diagnosis || !incident.up_at}<IncidentDiagnosisPanel incidentId={incident.id} diagnosis={incident.diagnosis} />{/if}
                 </li>
             {/each}
         </ul>
     {:else}
-        <EmptyDescription class="mt-3 text-sm text-wg-text-muted">No incidents recorded in this period.</EmptyDescription>
+        <EmptyDescription class="mt-2 text-sm text-wg-text-muted">{localized("No incidents recorded in this period.")}</EmptyDescription>
     {/if}
-    {#if incidentsError}<Alert variant="destructive" class="mt-3 text-sm font-bold">{incidentsError}</Alert>{/if}
-    {#if acknowledgementError}<Alert variant="destructive" class="mt-3 text-sm font-bold">{acknowledgementError}</Alert>{/if}
-    {#if currentIncidentsMeta.has_more}<div class="mt-5 flex justify-center"><Button variant="secondary" loading={loadingIncidents} onclick={loadMoreIncidents}>Load more</Button></div>{/if}
+    {#if incidentsError}<Alert variant="destructive" class="mt-2 text-sm font-bold">{incidentsError}</Alert>{/if}
+    {#if acknowledgementError}<Alert variant="destructive" class="mt-2 text-sm font-bold">{acknowledgementError}</Alert>{/if}
+    {#if currentIncidentsMeta.has_more}<div class="mt-3 flex justify-center"><Button variant="secondary" loading={loadingIncidents} onclick={loadMoreIncidents}>{localized("Load more")}</Button></div>{/if}
 </section>
 
 {#if detail.current_check.regional_consensus}
-    {@const consensus = detail.current_check.regional_consensus}
-    {@const evidence = consensusEvidence(consensus)}
-    <Surface as="section" class="mt-7 p-4 sm:p-6" aria-labelledby="regional-consensus-heading">
-        <h2 id="regional-consensus-heading" class="text-2xl font-extrabold">Current regional consensus</h2>
-        <p class="mt-2 text-sm leading-6 text-wg-text-muted">{consensusExplanation(consensus)}</p>
-        <p class="mt-3 text-sm"><span class="font-semibold">Failed locations:</span> {evidence.affectedLocations.join(", ") || "None"}</p>
-        <p class="mt-3 text-sm font-semibold">Location evidence</p>
-        <ul class="mt-1 grid gap-1 pl-5 text-sm text-wg-text-muted">
-            {#each evidence.locations as location (location.code)}
-                <li>{locationEvidence(location)}</li>
-            {/each}
-        </ul>
+    <Surface as="section" class="mt-5 p-4 sm:p-5" aria-labelledby="regional-consensus-heading">
+        <details open={consensusEvidence(detail.current_check.regional_consensus).affectedLocations.length > 0}>
+            <summary id="regional-consensus-heading" class="cursor-pointer text-base font-semibold focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wg-focus">{localized("Current regional consensus")} · {consensusStatusLabel(detail.current_check.regional_consensus.status)}</summary>
+            <p class="mt-2 text-sm leading-5 text-wg-text-muted">{consensusExplanation(detail.current_check.regional_consensus)}</p>
+            <p class="mt-2 text-xs text-wg-text-muted">{localized("Failed locations")}: {consensusEvidence(detail.current_check.regional_consensus).affectedLocations.map(locationName).join(", ") || localized("None")}</p>
+            <table class="mt-2 w-full text-left text-xs [&_td]:py-1.5 [&_td]:pr-4 [&_th]:py-1.5 [&_th]:pr-4 [&_th]:font-medium [&_tbody_tr]:border-t [&_tbody_tr]:border-wg-border"><thead class="text-wg-text-muted"><tr><th scope="col">{localized("Location")}</th><th scope="col">{localized("Result")}</th><th scope="col">{localized("Last check")}</th></tr></thead><tbody>{#each consensusEvidence(detail.current_check.regional_consensus).locations as location (location.code)}<tr><th scope="row">{locationName(location.code)}</th><td>{locationResult(location)}</td><td class="font-mono tabular-nums">{timestamp(location.checked_at)}</td></tr>{/each}</tbody></table>
+        </details>
     </Surface>
 {/if}
 
 <section class="mt-7" aria-labelledby="recent-checks-heading">
-    <div><h2 id="recent-checks-heading" class="text-2xl font-extrabold">Recent Checks</h2><p class="mt-1 text-sm text-wg-text-muted">{formatNumber(checks.length)} loaded checks · Live and archived data</p></div>
+    <div><h2 id="recent-checks-heading" class="text-lg font-semibold">{localized("Recent Checks")}</h2><p class="mt-1 text-sm text-wg-text-muted">{localized(":count loaded checks · Live and archived data", { count: formatNumber(checks.length) })}</p></div>
     {#if checks.length > 0}
-        <Surface class="relative mt-3 overflow-hidden">
-            {#each checks as check, index (check.id)}
-                <article class="relative z-10 grid grid-cols-[1.25rem_minmax(0,1fr)] gap-x-3 gap-y-3 px-4 py-4 transition-colors hover:bg-wg-surface-muted/50 sm:grid-cols-[1.5rem_minmax(11rem,0.9fr)_minmax(0,1.6fr)_auto] sm:items-center sm:gap-4 sm:px-5 sm:py-5">
-                    {#if index < checks.length - 1}<span class={`pointer-events-none absolute top-[1.625rem] bottom-[-1.625rem] left-[1.625rem] z-[-1] w-px sm:left-8 ${timelineConnectorTone(check.status)}`} aria-hidden="true"></span>{/if}
-                    <div class="row-span-3 flex justify-center pt-0.5 sm:row-span-1 sm:pt-0"><span class={`grid size-5 shrink-0 place-items-center rounded-full border ${timelineDotTone(check.status)}`} aria-label={check.status}>{#if check.status === "unknown"}<span class="text-xs font-extrabold" aria-hidden="true">!</span>{:else}<svg class="size-3" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d={check.status === "up" ? "M6.35 11.15 2.9 7.7l1.05-1.05 2.4 2.4 5.7-5.7L13.1 4.4z" : "m4.05 3 3.95 3.95L11.95 3 13 4.05 9.05 8 13 11.95 11.95 13 8 9.05 4.05 13 3 11.95 6.95 8 3 4.05z"} /></svg>{/if}</span></div>
-                    <div class="min-w-0"><p class="text-sm font-extrabold">{timestamp(check.checked_at)}</p><p class="mt-1 text-xs text-wg-text-muted">{check.source === "live" ? "Live" : "Archived"}</p></div>
-                    <dl class="col-start-2 mt-0 grid min-w-0 grid-cols-2 gap-x-4 gap-y-3 text-sm sm:col-start-auto sm:grid-cols-3 sm:gap-x-5"><div><dt class="text-xs font-medium text-wg-text-muted">Status code</dt><dd class="mt-1 font-semibold tabular-nums">{check.http_status_code ?? "—"}</dd></div><div><dt class="text-xs font-medium text-wg-text-muted">Response time</dt><dd class="mt-1 font-semibold tabular-nums text-wg-text">{check.response_time === null ? "—" : `${formatNumber(Math.round(check.response_time))} ms`}</dd></div><div><dt class="text-xs font-medium text-wg-text-muted">Raw status</dt><dd class="mt-1 font-semibold">{check.status}</dd></div></dl>
-                    <Badge variant="outline" class={`col-start-2 mt-0 inline-flex w-fit max-w-full items-center justify-self-start whitespace-nowrap rounded-lg px-2.5 py-1 text-xs font-medium sm:col-start-auto sm:justify-self-end ${statusTone(check.status)}`}>{check.status === "up" ? "Successful" : check.status}</Badge>
-                </article>
-            {/each}
-        </Surface>
+        <div class="mt-3 overflow-hidden rounded-xl border border-wg-border bg-wg-surface">
+            <table class="w-full table-fixed text-left text-sm">
+                <thead class="hidden border-b border-wg-border bg-wg-surface-muted text-xs text-wg-text-muted sm:table-header-group"><tr><th scope="col" class="px-4 py-3 font-semibold">{localized("Last check")}</th><th scope="col" class="px-4 py-3 font-semibold">{localized("Status")}</th><th scope="col" class="px-4 py-3 font-semibold">{localized("Status code")}</th><th scope="col" class="px-4 py-3 font-semibold">{localized("Response time")}</th></tr></thead>
+                <tbody class="divide-y divide-wg-border">
+                    {#each checks as check (check.id)}
+                        <tr class="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-2 px-4 py-3 sm:table-row sm:px-0 sm:py-0">
+                            <th scope="row" class="min-w-0 text-left font-medium sm:px-4 sm:py-3"><time datetime={check.checked_at}>{timestamp(check.checked_at)}</time><span class="mt-1 block text-xs font-normal text-wg-text-muted sm:hidden">{localized(check.source === "live" ? "Live" : "Archived")}</span></th>
+                            <td class="justify-self-end sm:px-4 sm:py-3"><Badge variant="outline" class={`inline-flex w-fit items-center whitespace-nowrap rounded-lg px-2.5 py-1 text-xs font-medium ${statusTone(check.status)}`}>{localized(check.status === "up" ? "Successful" : check.status === "down" ? "Down" : "Unknown")}</Badge></td>
+                            <td class="col-start-1 row-start-2 text-xs text-wg-text-muted sm:px-4 sm:py-3 sm:text-sm"><span class="sm:hidden">{localized("Status code")}:{" "}</span><span class="font-mono tabular-nums text-wg-text">{check.http_status_code ?? "—"}</span></td>
+                            <td class="col-start-2 row-start-2 text-right text-xs text-wg-text-muted sm:px-4 sm:py-3 sm:text-left sm:text-sm"><span class="sm:hidden">{localized("Response time")}:{" "}</span><span class="font-mono tabular-nums text-wg-text">{check.response_time === null ? "—" : `${formatNumber(Math.round(check.response_time))} ms`}</span></td>
+                        </tr>
+                    {/each}
+                </tbody>
+            </table>
+        </div>
         {#if checksError}<Alert variant="destructive" class="mt-3 text-sm font-bold">{checksError}</Alert>{/if}
         {#if checksMeta.has_more}<div class="mt-5 flex justify-center"><Button variant="secondary" loading={loadingChecks} onclick={loadMoreChecks}>Load more</Button></div>{/if}
-    {:else}<EmptyDescription class="mt-3 text-sm text-wg-text-muted">No checks have been recorded yet.</EmptyDescription>{/if}
+    {:else}<EmptyDescription class="mt-3 text-sm text-wg-text-muted">{localized("No checks have been recorded yet.")}</EmptyDescription>{/if}
 </section>
