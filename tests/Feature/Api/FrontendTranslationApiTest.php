@@ -35,6 +35,9 @@ class FrontendTranslationApiTest extends TestCase
             ->assertJsonPath('data.locale', 'de')
             ->assertJsonPath('data.fallback_locale', 'en')
             ->assertJsonPath('data.messages.Service operations', 'Betrieb')
+            ->assertJsonPath('data.messages.Incident history', 'Vorfallsverlauf')
+            ->assertJsonFragment(['No open incidents.' => 'Keine offenen Vorfälle.'])
+            ->assertJsonPath('data.messages.Response', 'Antwortzeit')
             ->assertJsonPath('data.messages.Checked every :value minutes', 'Alle :value Minuten geprüft')
             ->assertJsonPath('data.messages.Heartbeat', 'Heartbeat')
             ->assertJsonMissingPath('data.messages.dynamic');

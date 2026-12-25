@@ -28,6 +28,31 @@ class SvelteKitQualityGateTest extends TestCase
         $this->assertStringNotContainsString('globalThis.confirm', $palette);
     }
 
+    public function test_dashboard_and_incident_overview_keep_their_actions_while_prioritizing_incidents(): void
+    {
+        $dashboard = file_get_contents(base_path('frontend/src/routes/(app)/dashboard/+page.svelte'));
+        $incidents = file_get_contents(base_path('frontend/src/routes/(app)/incidents/analytics/+page.svelte'));
+
+        $this->assertIsString($dashboard);
+        $this->assertIsString($incidents);
+        $this->assertStringContainsString('dashboard.attention.length === 0', $dashboard);
+        $this->assertStringContainsString('points={[serviceRibbonPoint(service.status)]}', $dashboard);
+        $this->assertStringContainsString('dashboard?.capabilities.can_create_monitoring', $dashboard);
+        $this->assertStringContainsString('dashboard?.capabilities.can_manage_maintenance', $dashboard);
+        $this->assertStringContainsString('href={appRoutes.statusPages}', $dashboard);
+        $this->assertStringContainsString('href={appRoutes.incidents}', $dashboard);
+        $this->assertStringContainsString('href={appRoutes.profile}', $dashboard);
+        $this->assertStringContainsString('const openIncidents = $derived(analytics.incidents.filter((incident) => incident.status === "open"));', $incidents);
+        $this->assertStringContainsString('<PageHeader title={text("Incidents")}', $incidents);
+        $this->assertStringContainsString('function sortHref(', $incidents);
+        $this->assertStringContainsString('name="incident_type"', $incidents);
+        $this->assertStringContainsString('name="severity"', $incidents);
+        $this->assertStringContainsString('name="customer_impact"', $incidents);
+        $this->assertStringContainsString('name="affected_service"', $incidents);
+        $this->assertStringNotContainsString('Monitoring groups', $incidents);
+        $this->assertStringNotContainsString('Status pages</Card.Title>', $incidents);
+    }
+
     public function test_monitoring_import_gateway_endpoints_require_authentication(): void
     {
         $this->postJson('/api/monitoring-imports/preview')->assertUnauthorized();
