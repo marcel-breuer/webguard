@@ -697,6 +697,7 @@ return [
         'Show a compact public trust badge with live status, uptime, incident count, and a link to the public monitoring status.' => 'Show a compact public trust badge with live status, uptime, incident count, and a link to the public monitoring status.',
         'Place this snippet on your website, footer, customer portal, or status overview. The badge is public only while public status is enabled.' => 'Place this snippet on your website, footer, customer portal, or status overview. The badge is public only while public status is enabled.',
         'SLA badge embed code' => 'SLA badge embed code',
+        'Add data-language="de" to force German. Otherwise, the badge follows the page language and defaults to English.' => 'Add data-language="de" to force German. Otherwise, the badge follows the page language and defaults to English.',
         'Copy' => 'Copy',
         'Copied' => 'Copied',
         'Enable Public Status in the monitoring settings to embed the badge.' => 'Enable Public Status in the monitoring settings to embed the badge.',

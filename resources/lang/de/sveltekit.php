@@ -697,6 +697,7 @@ return [
         'Show a compact public trust badge with live status, uptime, incident count, and a link to the public monitoring status.' => 'Zeigen Sie ein kompaktes öffentliches Vertrauens-Badge mit Live-Status, Uptime, Vorfallanzahl und Link zum öffentlichen Monitoring-Status.',
         'Place this snippet on your website, footer, customer portal, or status overview. The badge is public only while public status is enabled.' => 'Platzieren Sie dieses Snippet auf Ihrer Website, im Footer, im Kundenportal oder in einer Statusübersicht. Das Badge ist nur öffentlich, solange der öffentliche Status aktiviert ist.',
         'SLA badge embed code' => 'Einbettungscode für das SLA-Badge',
+        'Add data-language="de" to force German. Otherwise, the badge follows the page language and defaults to English.' => 'Fügen Sie data-language="de" hinzu, um Deutsch festzulegen. Andernfalls folgt das Badge der Seitensprache und verwendet standardmäßig Englisch.',
         'Copy' => 'Kopieren',
         'Copied' => 'Kopiert',
         'Enable Public Status in the monitoring settings to embed the badge.' => 'Aktivieren Sie den öffentlichen Status in den Monitoring-Einstellungen, um das Badge einzubetten.',

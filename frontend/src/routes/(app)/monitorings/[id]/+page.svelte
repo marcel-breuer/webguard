@@ -278,6 +278,7 @@
     <div class="grid gap-4">
         <p class="text-sm text-wg-text-muted">{data.detail.summary.public_status_enabled ? text("Place this snippet on your website, footer, customer portal, or status overview. The badge is public only while public status is enabled.") : text("Enable Public Status in the monitoring settings to embed the badge.")}</p>
         {#if data.detail.summary.public_status_enabled}
+            <p class="text-sm text-wg-text-muted">{text('Add data-language="de" to force German. Otherwise, the badge follows the page language and defaults to English.')}</p>
             <div class="grid gap-2">
                 <div class="flex items-center justify-between gap-3"><span id="sla-badge-snippet-label" class="text-sm font-medium">{text("SLA badge embed code")}</span><Button type="button" variant="outline" onclick={copySlaBadgeSnippet}>{badgeCopied ? text("Copied") : text("Copy")}</Button></div>
                 <Textarea value={slaBadgeSnippet} readonly rows={2} wrap="off" aria-labelledby="sla-badge-snippet-label" class="resize-none overflow-x-auto font-mono text-xs leading-6" />
