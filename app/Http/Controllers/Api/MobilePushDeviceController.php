@@ -11,6 +11,7 @@ use App\Http\Requests\Api\UpdateMobilePushDeviceRequest;
 use App\Http\Resources\External\MobilePushDeviceResource;
 use App\Models\MobilePushDevice;
 use App\Models\User;
+use App\Support\StorageTime;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -58,7 +59,7 @@ class MobilePushDeviceController extends Controller
             'locale' => $validated['locale'] ?? null,
             'timezone' => $validated['timezone'] ?? null,
             'enabled' => (bool) ($validated['enabled'] ?? true),
-            'notifications_authorized_at' => $validated['notifications_authorized_at'] ?? now(),
+            'notifications_authorized_at' => StorageTime::convert($validated['notifications_authorized_at'] ?? null) ?? now(),
             'last_registered_at' => now(),
             'last_seen_at' => now(),
             'revoked_at' => null,
@@ -84,6 +85,10 @@ class MobilePushDeviceController extends Controller
 
         if (array_key_exists('enabled', $validated) && (bool) $validated['enabled']) {
             $validated['revoked_at'] = null;
+        }
+
+        if (array_key_exists('notifications_authorized_at', $validated)) {
+            $validated['notifications_authorized_at'] = StorageTime::convert($validated['notifications_authorized_at']);
         }
 
         $mobilePushDevice->fill($validated)->save();

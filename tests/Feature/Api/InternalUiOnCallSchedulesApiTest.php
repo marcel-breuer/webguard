@@ -19,10 +19,59 @@ use Tests\TestCase;
 
 class InternalUiOnCallSchedulesApiTest extends TestCase
 {
+    private string $originalTimezone;
+
+    private string $originalPhpTimezone;
+
     protected function setUp(): void
     {
         parent::setUp();
+        $this->originalTimezone = (string) config('app.timezone');
+        $this->originalPhpTimezone = date_default_timezone_get();
         Package::factory()->create();
+    }
+
+    protected function tearDown(): void
+    {
+        config(['app.timezone' => $this->originalTimezone]);
+        date_default_timezone_set($this->originalPhpTimezone);
+
+        parent::tearDown();
+    }
+
+    public function test_submitted_override_times_preserve_instants_and_resolve_takeover_boundaries(): void
+    {
+        config(['app.timezone' => 'Europe/Berlin']);
+        date_default_timezone_set('Europe/Berlin');
+        $admin = User::factory()->create();
+        $takeover = User::factory()->create();
+        $team = $this->teamWithMembers($admin, $takeover);
+        $schedule = $team->onCallSchedules()->create(['name' => 'Berlin', 'timezone' => 'Europe/Berlin']);
+        $layer = $schedule->layers()->create([
+            'name' => 'Primary', 'position' => 1, 'rotation_type' => 'daily', 'handoff_time' => '00:00', 'start_date' => '2026-01-01',
+        ]);
+        $layer->participants()->create(['user_id' => $admin->id, 'position' => 1]);
+        $resolver = resolve(OnCallScheduleResolver::class);
+
+        foreach ([
+            ['start' => '2026-01-15T17:00:00Z', 'end' => '2026-01-15T19:00:00Z'],
+            ['start' => '2026-07-15T17:00:00Z', 'end' => '2026-07-15T19:00:00Z'],
+        ] as $dates) {
+            $response = $this->actingAs($admin)->postJson("/api/teams/{$team->id}/on-call-schedules/{$schedule->id}/overrides", [
+                'user_id' => $takeover->id,
+                'starts_at' => $dates['start'],
+                'ends_at' => $dates['end'],
+            ])->assertCreated();
+            $override = $schedule->overrides()->findOrFail($response->json('data.id'))->fresh();
+            $this->assertSame(strtotime($dates['start']), $override->starts_at->getTimestamp());
+            $this->assertSame(strtotime($dates['end']), $override->ends_at->getTimestamp());
+
+            $start = strtotime($dates['start']);
+            $end = strtotime($dates['end']);
+            $this->assertSame($admin->id, $resolver->whoIsOnCall($schedule->fresh(), CarbonImmutable::createFromTimestampUTC($start - 1))?->id);
+            $this->assertSame($takeover->id, $resolver->whoIsOnCall($schedule->fresh(), CarbonImmutable::createFromTimestampUTC($start + 1))?->id);
+            $this->assertSame($admin->id, $resolver->whoIsOnCall($schedule->fresh(), CarbonImmutable::createFromTimestampUTC($end + 1))?->id);
+        }
     }
 
     public function test_schedule_write_is_admin_only_and_members_can_read(): void

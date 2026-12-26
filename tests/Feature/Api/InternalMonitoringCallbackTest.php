@@ -18,11 +18,80 @@ use Tests\TestCase;
 
 class InternalMonitoringCallbackTest extends TestCase
 {
+    private string $originalTimezone;
+
+    private string $originalPhpTimezone;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->originalTimezone = (string) config('app.timezone');
+        $this->originalPhpTimezone = date_default_timezone_get();
+    }
+
     protected function tearDown(): void
     {
         Date::setTestNow();
+        config(['app.timezone' => $this->originalTimezone]);
+        date_default_timezone_set($this->originalPhpTimezone);
 
         parent::tearDown();
+    }
+
+    public function test_submitted_monitoring_timestamps_keep_their_instants_in_berlin(): void
+    {
+        config(['app.timezone' => 'Europe/Berlin']);
+        date_default_timezone_set('Europe/Berlin');
+        Package::factory()->create();
+        $user = User::factory()->create();
+        $instance = $this->serverInstance('berlin-callback-timezone');
+        $monitoring = Monitoring::factory()->for($user)->create([
+            'preferred_location' => $instance->code,
+            'preferred_locations' => [$instance->code],
+        ]);
+        $domain = Monitoring::factory()->domainExpiration()->for($user)->create([
+            'preferred_location' => $instance->code,
+            'preferred_locations' => [$instance->code],
+            'target' => 'timezone.example.test',
+        ]);
+
+        foreach ([
+            ['down' => '2026-01-15T17:00:00Z', 'up' => '2026-01-15T17:30:00Z', 'issued' => '2026-01-01T10:00:00Z', 'expires' => '2026-02-01T10:00:00Z', 'checked' => '2026-01-15T17:10:00Z'],
+            ['down' => '2026-07-15T17:00:00Z', 'up' => '2026-07-15T17:30:00Z', 'issued' => '2026-07-01T10:00:00Z', 'expires' => '2026-08-01T10:00:00Z', 'checked' => '2026-07-15T17:10:00Z'],
+        ] as $dates) {
+            $this->withHeaders($this->instanceHeaders($instance))
+                ->postJson(route('instances.incidents.store'), ['monitoring_id' => $monitoring->id, 'down_at' => $dates['down']])
+                ->assertOk();
+            $incident = Incident::query()->where('monitoring_id', $monitoring->id)->whereNull('up_at')->firstOrFail();
+            $this->assertSame(strtotime($dates['down']), $incident->fresh()->down_at->getTimestamp());
+
+            $this->withHeaders($this->instanceHeaders($instance))
+                ->putJson(route('instances.incidents.update', $monitoring), ['up_at' => $dates['up']])
+                ->assertOk();
+            $this->assertSame(strtotime($dates['up']), $incident->fresh()->up_at->getTimestamp());
+
+            $this->withHeaders($this->instanceHeaders($instance))
+                ->postJson(route('instances.ssl-results.store'), [
+                    'monitoring_id' => $monitoring->id,
+                    'is_valid' => true,
+                    'issued_at' => $dates['issued'],
+                    'expires_at' => $dates['expires'],
+                ])->assertOk();
+            $ssl = MonitoringSslResult::query()->where('monitoring_id', $monitoring->id)->firstOrFail()->fresh();
+            $this->assertSame(strtotime($dates['issued']), $ssl->issued_at->getTimestamp());
+            $this->assertSame(strtotime($dates['expires']), $ssl->expires_at->getTimestamp());
+
+            $this->withHeaders($this->instanceHeaders($instance))
+                ->postJson(route('instances.domain-results.store'), [
+                    'monitoring_id' => $domain->id,
+                    'is_valid' => true,
+                    'expires_at' => $dates['expires'],
+                    'checked_at' => $dates['checked'],
+                ])->assertOk();
+            $domainResult = $domain->fresh()->domainResult;
+            $this->assertSame(strtotime($dates['expires']), $domainResult->expires_at->getTimestamp());
+            $this->assertSame(strtotime($dates['checked']), $domainResult->checked_at->getTimestamp());
+        }
     }
 
     public function test_instance_can_store_and_close_incidents_for_assigned_monitoring(): void

@@ -12,6 +12,7 @@ use App\Jobs\SendStatusPageAnnouncementNotifications;
 use App\Models\EscalationPolicy;
 use App\Models\EscalationPolicyStep;
 use App\Models\Incident;
+use App\Models\IncidentTimelineEvent;
 use App\Models\Monitoring;
 use App\Models\MonitoringGroup;
 use App\Models\Package;
@@ -30,6 +31,53 @@ use Tests\TestCase;
 class MobileStatusPageWorkspaceApiTest extends TestCase
 {
     use RefreshDatabase;
+
+    private string $originalTimezone;
+
+    private string $originalPhpTimezone;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->originalTimezone = (string) config('app.timezone');
+        $this->originalPhpTimezone = date_default_timezone_get();
+    }
+
+    protected function tearDown(): void
+    {
+        config(['app.timezone' => $this->originalTimezone]);
+        date_default_timezone_set($this->originalPhpTimezone);
+
+        parent::tearDown();
+    }
+
+    public function test_submitted_timeline_event_timestamps_preserve_instants_in_berlin(): void
+    {
+        config(['app.timezone' => 'Europe/Berlin']);
+        date_default_timezone_set('Europe/Berlin');
+        ['user' => $user, 'statusPage' => $statusPage, 'incident' => $incident] = $this->workspace();
+        $this->actingAsMobile($user);
+        $base = '/api/mobile/status-pages/' . $statusPage->id . '/incidents/' . $incident->id;
+
+        foreach ([
+            ['occurred' => '2026-01-15T17:10:00Z', 'updated' => '2026-01-15T17:30:00Z'],
+            ['occurred' => '2026-07-15T17:10:00Z', 'updated' => '2026-07-15T17:30:00Z'],
+        ] as $index => $dates) {
+            $this->withHeaders(['Idempotency-Key' => "timezone-timeline-{$index}"])
+                ->postJson($base . '/timeline', [
+                    'title' => 'Timezone event',
+                    'occurred_at' => $dates['occurred'],
+                ])->assertCreated();
+            $timelineEvent = IncidentTimelineEvent::query()->where('incident_id', $incident->id)->orderByDesc('id')->firstOrFail();
+            $this->assertSame(strtotime($dates['occurred']), $timelineEvent->fresh()->occurred_at->getTimestamp());
+
+            $this->patchJson($base . '/timeline/' . $timelineEvent->id, [
+                'title' => 'Updated timezone event',
+                'occurred_at' => $dates['updated'],
+            ])->assertOk();
+            $this->assertSame(strtotime($dates['updated']), $timelineEvent->fresh()->occurred_at->getTimestamp());
+        }
+    }
 
     public function test_incident_workspace_list_eager_loads_resource_relations_for_multiple_incidents(): void
     {

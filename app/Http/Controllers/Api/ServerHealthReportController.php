@@ -10,6 +10,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\ServerHealthReportRequest;
 use App\Models\Monitoring;
 use App\Models\MonitoringResponse;
+use App\Support\StorageTime;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Date;
 
@@ -92,7 +93,7 @@ class ServerHealthReportController extends Controller
             'response_time' => null,
             'server_health_metrics' => $metrics,
             'server_health_report_id' => $reportId,
-            'server_health_sampled_at' => isset($validated['sampled_at']) ? Date::parse($validated['sampled_at']) : null,
+            'server_health_sampled_at' => isset($validated['sampled_at']) ? StorageTime::convert($validated['sampled_at']) : null,
             'created_at' => $timestamp,
             'updated_at' => $timestamp,
         ];
