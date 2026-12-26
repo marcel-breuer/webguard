@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { describe, expect, test } from 'bun:test';
 
-const scriptPath = process.env.BADGE_SCRIPT_PATH ?? new URL('../public/js/badge.js', import.meta.url);
+const scriptPath = process.env.BADGE_SCRIPT_PATH ?? new URL('../../../public/js/badge.js', import.meta.url);
 const script = readFileSync(scriptPath, 'utf8');
 
 class Element {
@@ -46,7 +46,7 @@ function render({ language, pageLanguage = 'en', incidents = 1, data = {}, legac
     const apiData = {
         name: 'Example <img src=x onerror=alert(1)>',
         status: 'up',
-        checked_at: '2025-03-04T15:06:00Z',
+        checked_at: '2025-03-04T12:00:00Z',
         uptime: { '90_days': 99.5 },
         incidents: { '90_days': incidents },
         ssl: { expires_at: '2025-08-01T12:00:00Z' },

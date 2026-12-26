@@ -159,6 +159,7 @@ Project commands (there is no `node` compose service; frontend commands use plai
 | Static analysis | `docker compose -f docker-compose.yml -f docker-compose.override.yml exec php composer analyse` |
 | Migrations | `docker compose -f docker-compose.yml -f docker-compose.override.yml exec php php artisan migrate` |
 | Frontend install | `docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/app" -w /app oven/bun:1 bun install --cwd frontend` |
+| Frontend unit tests | `docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/app" -w /app oven/bun:1.4.5 bun run --cwd frontend test` |
 | Frontend image build | `docker build --target sveltekit_build .` |
 | One queue job | `docker compose -f docker-compose.yml -f docker-compose.override.yml exec queue-default php artisan queue:work redis --once` |
 
@@ -176,7 +177,7 @@ Validation matrix:
 | API contract | Targeted API feature tests and compatibility review |
 | Job/command/scheduler/notification | Targeted feature tests for scheduling and side effects |
 | Database/migration | Migration or compatibility test; use MySQL when SQLite cannot model the risk |
-| Frontend/asset/TypeScript | frontend image build (`docker build --target sveltekit_build .`); topology smoke test for interaction or responsive behavior |
+| Frontend/asset/TypeScript | `bun run --cwd frontend test`, `bun run --cwd frontend check`, `bun run --cwd frontend build`, and `bun run --cwd frontend budget`; topology smoke test for interaction or responsive behavior |
 | Docker/infrastructure/CI | Syntax/configuration review and the narrowest runnable build or workflow-equivalent check |
 | Dependencies | Clean install or update command, lockfile review, relevant tests, and build |
 
@@ -311,7 +312,7 @@ Workflows:
 | --- | --- |
 | `ci.yml` / `changes` | Decides whether the topology smoke test or frontend checks are needed. Frontend scope uses `.github/scripts/should-run-frontend-checks.sh`; topology scope uses `.github/scripts/should-run-topology-smoke.sh`. |
 | `ci.yml` / `tests` | Checks changed PHP files with Pint on pull requests, then runs PHPStan using the committed baseline and the full Pest unit and feature suite (`composer test`) in one CI Docker image. Pull requests may remove PHPStan baseline entries or lower their counts; new entries and increased counts fail CI. |
-| `ci.yml` / `frontend` | For relevant pull requests and pushes to `main`, installs frontend dependencies from the frozen lockfile, runs `bun run check`, `bun run build`, and `bun run budget`. Manual runs also execute these checks. |
+| `ci.yml` / `frontend` | For relevant pull requests and pushes to `main`, installs frontend dependencies from the frozen lockfile, runs `bun run test`, `bun run check`, `bun run build`, and `bun run budget`. Manual runs also execute these checks. |
 | `ci.yml` / `topology` | SvelteKit container topology smoke test on every push to `main` and on pull requests that change runtime or infrastructure files. |
 | `dependabot-auto-merge.yml` | Auto-merge for Dependabot pull requests (`pull_request_target`). Not a test or release step. |
 | `tag.yml` | After a successful `CI` run on `main`, creates the next tag and publishes the GitHub release notes. Also supports manual backfill. |
@@ -325,4 +326,4 @@ Removed workflows and jobs:
 
 Dependency notes: `tag.yml` depends on the `CI` workflow name and the `main` branch through `workflow_run`. Keep the name `CI`, existing job names, and the `main` branch trigger stable. Only `topology` and `frontend` depend on `changes`; the tests job remains independent. Frontend checks run on relevant pushes to `main`; Pint runs only on pull requests. If branch protection requires removed checks (`Quality`, `Coverage`), update the protection rules in GitHub settings. `.github/scripts/check-coverage.php` is unused by any workflow.
 
-Rule: **Vor jedem PR lokal alle Pipeline-Schritte ausführen.** Run every remaining applicable pipeline step locally before opening a pull request: the `tests` job (`composer test`, `composer analyse`, and `bun install --frozen-lockfile` plus Pint on changed PHP files), the frontend job (`bun install --frozen-lockfile`, `bun run check`, `bun run build`, and `bun run budget`) when frontend scope applies, the `topology` smoke test when its scope applies, and a syntax check of `tag.yml` and `ci.yml`. Report any step that cannot run locally and why.
+Rule: **Vor jedem PR lokal alle Pipeline-Schritte ausführen.** Run every remaining applicable pipeline step locally before opening a pull request: the `tests` job (`composer test`, `composer analyse`, and `bun install --frozen-lockfile` plus Pint on changed PHP files), the frontend job (`bun install --frozen-lockfile`, `bun run test`, `bun run check`, `bun run build`, and `bun run budget`) when frontend scope applies, the `topology` smoke test when its scope applies, and a syntax check of `tag.yml` and `ci.yml`. Report any step that cannot run locally and why.
