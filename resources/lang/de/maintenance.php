@@ -3,6 +3,11 @@
 declare(strict_types=1);
 
 return [
+    'demo_limit' => 'Im Demo-Arbeitsbereich sind höchstens 20 Wartungsfenster pro Stunde möglich.',
+    'demo_private_only' => 'Demo-Wartungen dürfen nur Überwachungen in diesem Arbeitsbereich betreffen.',
+    'demo_end_required' => 'Im Demo-Arbeitsbereich ist ein Wartungsende erforderlich.',
+    'demo_window_limit' => 'Demo-Wartungen dürfen höchstens 90 Tage im Voraus beginnen und 30 Tage dauern.',
+    'demo_start_limit' => 'Demo-Wartungen dürfen höchstens 90 Tage im Voraus beginnen.',
     'title' => 'Wartung',
     'schedule' => [
         'heading' => 'Wartung planen',

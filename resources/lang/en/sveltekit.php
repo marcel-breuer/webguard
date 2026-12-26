@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 return [
     'common' => [
+        'Shared demo workspace' => 'Shared demo workspace',
+        'Changes reset every hour. Do not enter personal data.' => 'Changes reset every hour. Do not enter personal data.',
+        'Dismiss demo notice' => 'Dismiss demo notice',
         'Skip to status content' => 'Skip to status content',
         'Actions' => 'Actions',
         'Active' => 'Active',

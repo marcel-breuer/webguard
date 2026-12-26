@@ -15,6 +15,8 @@ Open the local app and choose **Demo** on the sign-in page, or sign in with:
 
 The demo operator can switch between English and German in the app's language settings and choose light, dark, or system theme in appearance settings. Running the seed command again replaces only this demo workspace and refreshes relative dates so the newest check remains recent. Mail uses the local Mailpit service; seeded notification channel deliveries are marked skipped and push credentials are empty, so the fixture does not send email, push, Slack, or webhook traffic.
 
+In the shared demo workspace, visitors can schedule bounded maintenance on private demo monitorings and acknowledge incidents. These changes reset hourly. Do not enter personal data.
+
 To reset the fixture, run the same seed command again. The seeded API reference entry is a disabled placeholder; it is not a usable API credential.
 
 To read the Core version used by a checkout, run `git describe --tags --always` from the Core repository. A running deployment can report its exact build revision only when its deployment exposes a version endpoint or build metadata; compare that revision to the displayed release tag before capturing screenshots.

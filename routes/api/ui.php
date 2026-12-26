@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\Internal\Ui\IncidentAnalyticsController;
 use App\Http\Controllers\Api\Internal\Ui\IncidentDiagnosisController;
 use App\Http\Controllers\Api\Internal\Ui\IncidentWorkspaceController;
 use App\Http\Controllers\Api\Internal\Ui\LocaleController;
+use App\Http\Controllers\Api\Internal\Ui\MonitoringBulkActionController;
 use App\Http\Controllers\Api\Internal\Ui\MonitoringCardsController;
 use App\Http\Controllers\Api\Internal\Ui\MonitoringDetailDataController;
 use App\Http\Controllers\Api\Internal\Ui\MonitoringFormOptionsController;
@@ -18,17 +19,16 @@ use App\Http\Controllers\Api\Internal\Ui\MonitoringGroupIndexController;
 use App\Http\Controllers\Api\Internal\Ui\MonitoringGroupSlaReportController;
 use App\Http\Controllers\Api\Internal\Ui\MonitoringIndexController;
 use App\Http\Controllers\Api\Internal\Ui\MonitoringManagementController;
-use App\Http\Controllers\Api\Internal\Ui\MonitoringTagController;
-use App\Http\Controllers\Api\Internal\Ui\MonitoringBulkActionController;
-use App\Http\Controllers\Api\Internal\Ui\MonitoringSavedViewController;
 use App\Http\Controllers\Api\Internal\Ui\MonitoringOwnershipController;
+use App\Http\Controllers\Api\Internal\Ui\MonitoringSavedViewController;
 use App\Http\Controllers\Api\Internal\Ui\MonitoringSearchController;
 use App\Http\Controllers\Api\Internal\Ui\MonitoringShowController;
+use App\Http\Controllers\Api\Internal\Ui\MonitoringTagController;
 use App\Http\Controllers\Api\Internal\Ui\NotificationInboxController;
 use App\Http\Controllers\Api\Internal\Ui\NotificationSettingsController;
-use App\Http\Controllers\Api\Internal\Ui\OnboardingController;
 use App\Http\Controllers\Api\Internal\Ui\OAuthConsentController;
 use App\Http\Controllers\Api\Internal\Ui\OAuthGrantController;
+use App\Http\Controllers\Api\Internal\Ui\OnboardingController;
 use App\Http\Controllers\Api\Internal\Ui\OnCallScheduleController;
 use App\Http\Controllers\Api\Internal\Ui\PasswordController;
 use App\Http\Controllers\Api\Internal\Ui\ProfileApiKeyController;
@@ -98,8 +98,7 @@ Route::middleware(MeasureInternalUiRequest::class)->group(function (): void {
         ->middleware('role:member,admin')
         ->name('profile.notification-settings.test');
 
-    Route::middleware('auth:web')->group(function (): void {
-    });
+    Route::middleware('auth:web')->group(function (): void {});
 
     Route::middleware('verified')->group(function (): void {
         Route::prefix('admin')->middleware('role:admin')->as('admin.')->group(function (): void {
@@ -195,7 +194,7 @@ Route::middleware(MeasureInternalUiRequest::class)->group(function (): void {
         Route::get('/maintenance/capabilities', [MobileMaintenanceController::class, 'capabilities'])->name('maintenance.capabilities');
         Route::get('/maintenance/one-off', [MobileMaintenanceController::class, 'oneOffIndex'])->name('maintenance.one-off.index');
         Route::get('/maintenance/recurring', [MobileMaintenanceController::class, 'recurringIndex'])->name('maintenance.recurring.index');
-        Route::post('/maintenance', [MobileMaintenanceController::class, 'store'])->name('maintenance.store');
+        Route::post('/maintenance', [MobileMaintenanceController::class, 'store'])->middleware(App\Http\Middleware\ThrottleDemoSandbox::class)->name('maintenance.store');
         Route::patch('/maintenance/recurring/{maintenanceWindow}', [MobileMaintenanceController::class, 'updateRecurring'])->name('maintenance.recurring.update');
         Route::delete('/maintenance/one-off/{monitoring}', [MobileMaintenanceController::class, 'cancelOneOff'])->name('maintenance.one-off.destroy');
         Route::get('/dashboard', DashboardController::class)->name('dashboard');
@@ -206,7 +205,7 @@ Route::middleware(MeasureInternalUiRequest::class)->group(function (): void {
         Route::get('/incidents/{incident}/diagnosis', [IncidentDiagnosisController::class, 'show'])->name('incidents.diagnosis.show');
         Route::post('/incidents/{incident}/diagnosis', [IncidentDiagnosisController::class, 'recompute'])->name('incidents.diagnosis.recompute');
         Route::get('/incidents/{incident}/workspace', [IncidentWorkspaceController::class, 'show'])->name('incidents.workspace.show');
-        Route::post('/incidents/{incident}/acknowledge', IncidentAcknowledgementController::class)->name('incidents.acknowledge');
+        Route::post('/incidents/{incident}/acknowledge', IncidentAcknowledgementController::class)->middleware(App\Http\Middleware\ThrottleDemoSandbox::class)->name('incidents.acknowledge');
         Route::post('/monitoring-imports/preview', [MonitoringImportController::class, 'preview'])->middleware('throttle:10,1')->name('monitoring-imports.preview');
         Route::post('/monitoring-imports/confirm', [MonitoringImportController::class, 'confirm'])->middleware('throttle:10,1')->name('monitoring-imports.confirm');
         Route::get('/monitorings', MonitoringIndexController::class)->name('monitorings.index');

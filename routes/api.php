@@ -64,10 +64,10 @@ Route::post('/v1/server-health/monitorings/{monitoring}', BearerServerHealthRepo
     ->name('server-health.bearer.legacy.store');
 
 Route::any('/mcp', McpController::class)
-    ->middleware([\App\Http\Middleware\AuthenticateMcpRequest::class, 'mcp.read', 'throttle:60,1'])
+    ->middleware([App\Http\Middleware\AuthenticateMcpRequest::class, 'mcp.read', 'throttle:60,1'])
     ->name('mcp');
 
-Route::group(['prefix' => 'api-keys', 'as' => 'api-keys.', 'middleware' => ['auth:sanctum', 'api-key.manage']], function (): void {
+Route::group(['prefix' => 'api-keys', 'as' => 'api-keys.', 'middleware' => ['auth:sanctum', 'api-key.manage', App\Http\Middleware\BlockDemoWrites::class]], function (): void {
     Route::get('/', [ApiKeyController::class, 'index'])->name('index');
     Route::post('/', [ApiKeyController::class, 'store'])->name('store');
     Route::get('/{apiKey}', [ApiKeyController::class, 'show'])->whereNumber('apiKey')->name('show');
@@ -78,7 +78,7 @@ Route::post('/mobile/login', [MobileAuthController::class, 'login'])
     ->middleware('throttle:5,1')
     ->name('mobile.login');
 
-Route::group(['prefix' => 'mobile', 'as' => 'mobile.', 'middleware' => ['auth:sanctum', 'api-key.deny']], function (): void {
+Route::group(['prefix' => 'mobile', 'as' => 'mobile.', 'middleware' => ['auth:sanctum', 'api-key.deny', App\Http\Middleware\BlockDemoWrites::class]], function (): void {
     Route::get('/me', [MobileAuthController::class, 'me'])->name('me');
     Route::post('/logout', [MobileAuthController::class, 'logout'])->name('logout');
 

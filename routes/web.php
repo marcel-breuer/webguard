@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-use App\Http\Controllers\HeartbeatPingController;
-use App\Http\Controllers\IncidentAcknowledgementController;
-use App\Http\Controllers\LegacyPublicStatusPageController;
 use App\Http\Controllers\Api\OAuthController;
 use App\Http\Controllers\Api\OAuthRevocationController;
 use App\Http\Controllers\Api\OAuthTokenController;
+use App\Http\Controllers\HeartbeatPingController;
+use App\Http\Controllers\IncidentAcknowledgementController;
+use App\Http\Controllers\LegacyPublicStatusPageController;
 use App\Http\Controllers\OnCallCalendarController;
 use App\Http\Controllers\PublicCrawlerPolicyController;
 use App\Http\Controllers\PublicStatusPageLogoController;
@@ -138,7 +138,7 @@ Route::group(
 );
 
 Route::group(
-    ['prefix' => 'api', 'as' => 'app.', 'middleware' => ['auth:sanctum', TrackApiUsage::class, RequireExternalApiAbility::class]],
+    ['prefix' => 'api', 'as' => 'app.', 'middleware' => ['auth:sanctum', TrackApiUsage::class, RequireExternalApiAbility::class, App\Http\Middleware\BlockDemoWrites::class]],
     function (): void {
         require __DIR__ . '/api/ui.php';
         require __DIR__ . '/api/internal.php';

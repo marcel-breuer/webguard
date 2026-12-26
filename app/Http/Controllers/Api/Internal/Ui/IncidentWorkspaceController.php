@@ -9,6 +9,7 @@ use App\Http\Resources\External\MobileIncidentWorkspaceResource;
 use App\Models\User;
 use App\Services\IncidentDiagnosisAccessService;
 use App\Services\IncidentTimelineService;
+use App\Support\DemoSandboxPolicy;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -26,8 +27,15 @@ final class IncidentWorkspaceController extends Controller
         $model = $this->incidentDiagnosisAccessService->findVisible($user, $incident);
         $model->load(['monitoring.team', 'updates', 'followUps.assignedUser', 'timelineEvents', 'acknowledgedBy', 'escalationPolicy.steps']);
 
-        return response()->json([
-            'data' => (new MobileIncidentWorkspaceResource($model, $this->incidentTimelineService))->resolve($request),
-        ]);
+        $data = (new MobileIncidentWorkspaceResource($model, $this->incidentTimelineService))->resolve($request);
+        if ($user->isDemo()) {
+            $data['acknowledgement']['can_acknowledge'] = app(DemoSandboxPolicy::class)->allows($user, 'app.incidents.acknowledge')
+                && $model->monitoring->user_id === $user->id
+                && $model->monitoring->team_id === null
+                && $model->up_at === null
+                && $model->acknowledged_at === null;
+        }
+
+        return response()->json(['data' => $data]);
     }
 }

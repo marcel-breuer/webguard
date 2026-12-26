@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 return [
     'common' => [
+        'Shared demo workspace' => 'Gemeinsamer Demo-Arbeitsbereich',
+        'Changes reset every hour. Do not enter personal data.' => 'Änderungen werden stündlich zurückgesetzt. Keine persönlichen Daten eingeben.',
+        'Dismiss demo notice' => 'Demo-Hinweis schließen',
         'Skip to status content' => 'Zum Statusinhalt springen',
         'Actions' => 'Aktionen',
         'Active' => 'Aktiv',
