@@ -139,6 +139,8 @@ return [
         'Webhook' => 'Webhook',
         'Heartbeat' => 'Heartbeat',
         'WebGuard Status' => 'WebGuard-Status',
+        'One target, checked from four locations' => 'Ein Ziel, geprüft von vier Standorten',
+        'Last updated' => 'Zuletzt aktualisiert',
         'Weekly' => 'Wöchentlich',
         'Close dialog' => 'Dialog schließen',
         'Cookie preferences' => 'Cookie-Einstellungen',

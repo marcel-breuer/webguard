@@ -157,7 +157,10 @@ class PublicStatusPayloadApiTest extends TestCase
         $queries = DB::getQueryLog();
         DB::disableQueryLog();
 
-        $response->assertJsonCount(8, 'data.components.0.monitorings');
+        $response
+            ->assertJsonCount(8, 'data.components.0.monitorings')
+            ->assertJsonPath('data.components.0.monitorings.0.maintenance_window.active', true)
+            ->assertJsonPath('data.components.0.monitorings.0.maintenance_window.recurring', true);
         $this->assertLessThanOrEqual(6, collect($queries)->filter(static fn (array $query): bool => str_contains($query['query'], 'monitoring_response_results'))->count());
         $this->assertLessThanOrEqual(1, collect($queries)->filter(static fn (array $query): bool => str_contains($query['query'], 'maintenance_windows'))->count());
         $this->assertLessThanOrEqual(1, collect($queries)->filter(static fn (array $query): bool => str_contains($query['query'], 'monitoring_daily_results'))->count());
@@ -187,6 +190,42 @@ class PublicStatusPayloadApiTest extends TestCase
         $this->getJson(route('public.status.show', $statusPage))
             ->assertOk()
             ->assertJsonPath('data.announcement', null);
+    }
+
+    public function test_public_status_payload_projects_open_ended_maintenance_windows_safely(): void
+    {
+        Date::setTestNow('2026-08-23 10:00:00');
+        $user = $this->user();
+        $monitoring = Monitoring::factory()->for($user)->create([
+            'maintenance_from' => Date::now()->subMinutes(30),
+            'maintenance_until' => null,
+            'public_label_enabled' => true,
+        ]);
+        $statusPage = StatusPage::query()->create([
+            'user_id' => $user->id,
+            'name' => 'Acme Status',
+            'is_public' => true,
+        ]);
+        $statusPage->components()->create(['name' => 'Core services', 'position' => 0])
+            ->monitorings()
+            ->attach($monitoring->id, ['position' => 0]);
+
+        $expectedKeys = ['starts_at', 'ends_at', 'active', 'recurring'];
+        $statusPageWindow = $this->getJson(route('public.status.show', $statusPage))
+            ->assertOk()
+            ->json('data.components.0.monitorings.0.maintenance_window');
+        $monitoringWindow = $this->getJson(route('public.status.show', $monitoring))
+            ->assertOk()
+            ->json('data.monitoring.maintenance_window');
+
+        foreach ([$statusPageWindow, $monitoringWindow] as $window) {
+            $this->assertIsArray($window);
+            $this->assertSame($expectedKeys, array_keys($window));
+            $this->assertSame($monitoring->maintenance_from->toIso8601String(), $window['starts_at']);
+            $this->assertNull($window['ends_at']);
+            $this->assertTrue($window['active']);
+            $this->assertFalse($window['recurring']);
+        }
     }
 
     public function test_private_public_status_resources_are_not_exposed(): void

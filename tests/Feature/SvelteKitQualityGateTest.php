@@ -97,23 +97,48 @@ class SvelteKitQualityGateTest extends TestCase
     public function test_auth_and_public_status_redesign_preserves_safe_screen_order_and_controls(): void
     {
         $auth = file_get_contents(base_path('frontend/src/lib/components/AuthWorkspace.svelte'));
+        $authLayout = file_get_contents(base_path('frontend/src/lib/components/GuestAuthLayout.svelte'));
+        $authVisual = file_get_contents(base_path('frontend/src/lib/components/AuthSignalMap.svelte'));
+        $appCss = file_get_contents(base_path('frontend/src/app.css'));
         $status = file_get_contents(base_path('frontend/src/routes/status/[id]/+page.svelte'));
 
         $this->assertIsString($auth);
+        $this->assertIsString($authLayout);
+        $this->assertIsString($authVisual);
+        $this->assertIsString($appCss);
         $this->assertIsString($status);
         $this->assertStringContainsString('class="mb-6 grid grid-cols-2', $auth);
+        $this->assertStringContainsString('role="group" class="mb-6 grid grid-cols-2 gap-1 overflow-visible p-1"', $auth);
+        $this->assertStringContainsString('bg-wg-surface text-wg-text shadow-sm dark:bg-wg-surface-selected', $auth);
+        $this->assertStringNotContainsString('variant={mode === "login" ? "primary" : "quiet"}', $auth);
         $this->assertStringNotContainsString('grid-cols-3', $auth);
         $this->assertStringContainsString('class="pr-12" name="password"', $auth);
         $this->assertStringContainsString('onclick={loginDemo}', $auth);
+        $this->assertStringContainsString('lg:grid-cols-[minmax(0,400px)_minmax(0,1fr)]', $authLayout);
+        $this->assertStringContainsString('<AuthSignalMap />', $authLayout);
+        $this->assertStringContainsString('aria-hidden="true"', $authVisual);
+        $this->assertStringContainsString('@media (prefers-reduced-motion: reduce)', $appCss);
+        $this->assertStringContainsString('auth-globe-land-mask.svg', $appCss);
+        $this->assertStringContainsString('stroke-dashoffset', $appCss);
         $this->assertStringContainsString('text(data.status === "up" ? "All systems operational"', $status);
         $this->assertStringContainsString('"unknown" ? "Status unavailable"', $status);
         $translations = app(\App\Services\FrontendTranslationCatalog::class)->payload('de')['messages'];
         $this->assertSame('Demo ausprobieren', $translations['Try the demo']);
         $this->assertSame('Status nicht verfügbar', $translations['Status unavailable']);
+        $this->assertSame('Ein Ziel, geprüft von vier Standorten', $translations['One target, checked from four locations']);
         $this->assertGreaterThan(
-            mb_strpos($status, 'aria-labelledby="active-incidents-heading"'),
+            mb_strpos($status, 'aria-labelledby="incidents-heading"'),
             mb_strpos($status, 'aria-label={text("Service components")}'),
         );
+        $this->assertGreaterThan(
+            mb_strpos($status, 'aria-label={text("Service components")}'),
+            mb_strpos($status, 'text("Scheduled maintenance")'),
+        );
+        $this->assertGreaterThan(
+            mb_strpos($status, 'text("Scheduled maintenance")'),
+            mb_strpos($status, 'text("Subscribe to updates")'),
+        );
+        $this->assertStringContainsString('component.monitorings.length !== 1 || component.monitorings[0]?.status !== component.status', $status);
         $this->assertStringContainsString('AvailabilityRibbon', $status);
     }
 
