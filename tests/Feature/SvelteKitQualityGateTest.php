@@ -35,14 +35,21 @@ class SvelteKitQualityGateTest extends TestCase
 
         $this->assertIsString($dashboard);
         $this->assertIsString($incidents);
-        $this->assertStringContainsString('dashboard.attention.length === 0', $dashboard);
-        $this->assertStringNotContainsString('AvailabilityRibbon', $dashboard);
-        $this->assertStringNotContainsString('serviceRibbonPoint', $dashboard);
+        $this->assertStringContainsString('attentionRows.length === 0', $dashboard);
+        $this->assertStringContainsString('dashboard.attention_details.map', $dashboard);
+        $this->assertStringContainsString('.slice(0, 8)', $dashboard);
+        $this->assertStringContainsString('dashboard.trend as point', $dashboard);
+        $this->assertStringContainsString('dashboard.recent_incidents as incident', $dashboard);
+        $this->assertStringNotContainsString('dashboard-website-search', $dashboard);
+        $this->assertStringNotContainsString('Your websites', $dashboard);
         $this->assertStringContainsString('dashboard?.capabilities.can_create_monitoring', $dashboard);
         $this->assertStringContainsString('dashboard?.capabilities.can_manage_maintenance', $dashboard);
         $this->assertStringContainsString('href={appRoutes.statusPages}', $dashboard);
         $this->assertStringContainsString('href={appRoutes.incidents}', $dashboard);
         $this->assertStringContainsString('href={appRoutes.profile}', $dashboard);
+        $this->assertStringContainsString('statusHref("attention")', $dashboard);
+        $this->assertStringContainsString('statusHref("maintenance")', $dashboard);
+        $this->assertStringContainsString('statusHref("paused")', $dashboard);
         $this->assertStringContainsString('const openIncidents = $derived(analytics.incidents.filter((incident) => incident.status === "open"));', $incidents);
         $this->assertStringContainsString('<PageHeader title={text("Incidents")}', $incidents);
         $this->assertStringContainsString('function sortHref(', $incidents);

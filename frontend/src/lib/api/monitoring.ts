@@ -32,6 +32,16 @@ export interface DashboardResponse {
             monitoring_name: string | null;
             monitoring_target: string | null;
         }>;
+        attention_details: Array<{
+            type: "incident" | "down" | "unknown" | "stale" | "certificate" | "domain" | "performance";
+            monitoring_id: string;
+            monitoring_name: string;
+            monitoring_target: string;
+            reason: string;
+            since: string | null;
+            days_left: number | null;
+            incident_id: string | null;
+        }>;
         maintenance: Array<{
             monitoring_id: string;
             monitoring_name: string;

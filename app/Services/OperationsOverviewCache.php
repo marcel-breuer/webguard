@@ -45,6 +45,28 @@ final class OperationsOverviewCache
     }
 
     /**
+     * @template TValue of array<string, mixed>
+     * @param  Closure(): TValue  $callback
+     * @return TValue
+     */
+    public function rememberUserProjection(User $user, string $projection, Closure $callback): array
+    {
+        if (! $this->supportsTaggedCache()) {
+            return $callback();
+        }
+
+        try {
+            return Cache::tags($this->tags($user))->remember(
+                $this->key($user) . ':' . $projection,
+                self::TTL_SECONDS,
+                $callback,
+            );
+        } catch (Throwable) {
+            return $callback();
+        }
+    }
+
+    /**
      * @param  list<string>  $monitoringIds
      * @param  Closure(): list<array{date:string,label:string,uptime_percentage:float|null,has_data:bool}>  $callback
      * @return list<array{date:string,label:string,uptime_percentage:float|null,has_data:bool}>
