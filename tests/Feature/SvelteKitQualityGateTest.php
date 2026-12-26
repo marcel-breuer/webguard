@@ -284,7 +284,7 @@ class SvelteKitQualityGateTest extends TestCase
         $this->assertStringContainsString('<table class="w-full table-fixed text-left text-sm">', $monitoringAnalytics);
         $this->assertStringContainsString('hidden border-b border-wg-border bg-wg-surface-muted text-xs text-wg-text-muted sm:table-header-group', $monitoringAnalytics);
         $this->assertStringContainsString('grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-2', $monitoringAnalytics);
-        $this->assertStringContainsString('rounded-lg px-2.5 py-1 text-xs font-medium', $monitoringAnalytics);
+        $this->assertStringContainsString('rounded-full px-2.5 py-1 text-xs font-medium', $monitoringAnalytics);
         $this->assertStringContainsString('sm:-mx-6 sm:-mb-6 sm:px-6', $monitoringForm);
     }
 

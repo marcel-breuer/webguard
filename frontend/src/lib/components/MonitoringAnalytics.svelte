@@ -296,8 +296,8 @@
                             if (!chartArea) return `${accent}1f`;
 
                             const gradient = ctx.createLinearGradient(0, chartArea.top, 0, chartArea.bottom);
-                            gradient.addColorStop(0, `${accent}00`);
-                            gradient.addColorStop(1, `${accent}1f`);
+                            gradient.addColorStop(0, `${accent}1f`);
+                            gradient.addColorStop(1, `${accent}00`);
 
                             return gradient;
                         },
@@ -613,7 +613,7 @@
                     {#each checks as check (check.id)}
                         <tr class="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-2 px-4 py-3 sm:table-row sm:px-0 sm:py-0">
                             <th scope="row" class="min-w-0 text-left font-medium sm:px-4 sm:py-3"><time datetime={check.checked_at}>{timestamp(check.checked_at)}</time><span class="mt-1 block text-xs font-normal text-wg-text-muted sm:hidden">{localized(check.source === "live" ? "Live" : "Archived")}</span></th>
-                            <td class="justify-self-end sm:px-4 sm:py-3"><Badge variant="outline" class={`inline-flex w-fit items-center whitespace-nowrap rounded-lg px-2.5 py-1 text-xs font-medium ${statusTone(check.status)}`}>{localized(check.status === "up" ? "Successful" : check.status === "down" ? "Down" : "Unknown")}</Badge></td>
+                            <td class="justify-self-end sm:px-4 sm:py-3"><Badge variant="outline" class={`inline-flex w-fit items-center whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium ${statusTone(check.status)}`}>{localized(check.status === "up" ? "Successful" : check.status === "down" ? "Down" : "Unknown")}</Badge></td>
                             <td class="col-start-1 row-start-2 text-xs text-wg-text-muted sm:px-4 sm:py-3 sm:text-sm"><span class="sm:hidden">{localized("Status code")}:{" "}</span><span class="font-mono tabular-nums text-wg-text">{check.http_status_code ?? "—"}</span></td>
                             <td class="col-start-2 row-start-2 text-right text-xs text-wg-text-muted sm:px-4 sm:py-3 sm:text-left sm:text-sm"><span class="sm:hidden">{localized("Response time")}:{" "}</span><span class="font-mono tabular-nums text-wg-text">{check.response_time === null ? "—" : `${formatNumber(Math.round(check.response_time))} ms`}</span></td>
                         </tr>
