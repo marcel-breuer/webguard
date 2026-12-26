@@ -4,15 +4,22 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Api;
 
+use App\Enums\MonitoringLifecycleStatus;
+use App\Enums\MonitoringPerformanceStatus;
 use App\Enums\MonitoringStatus;
 use App\Enums\MonitoringType;
 use App\Enums\TeamRole;
+use App\Models\Incident;
 use App\Models\Monitoring;
 use App\Models\MonitoringDailyResult;
+use App\Models\MonitoringDomainResult;
+use App\Models\MonitoringPerformanceState;
 use App\Models\MonitoringResponse;
+use App\Models\MonitoringSslResult;
 use App\Models\Package;
 use App\Models\Team;
 use App\Models\User;
+use App\Services\DashboardAttentionService;
 use App\Services\OperationsOverviewCache;
 use App\Services\OperationsOverviewPayloadService;
 use Illuminate\Support\Facades\Cache;
@@ -79,6 +86,104 @@ class InternalUiDashboardApiTest extends TestCase
             ->assertJsonPath('data.on_call.on_call_now.0.team_name', 'Operations')
             ->assertJsonPath('data.on_call.my_next_shift.schedule_name', 'Primary rotation')
             ->assertJsonPath('data.on_call.my_next_shift.starts_at', '2026-03-31T09:00:00+00:00');
+    }
+
+    public function test_dashboard_attention_includes_action_items_and_only_visible_monitorings(): void
+    {
+        Date::setTestNow('2026-12-26 12:00:00');
+        Cache::flush();
+        Package::factory()->create(['monitoring_limit' => 20]);
+        $user = User::factory()->create();
+        $otherUser = User::factory()->create();
+
+        $incidentMonitoring = Monitoring::factory()->for($user)->create(['name' => 'Open incident service']);
+        $incident = Incident::query()->create(['monitoring_id' => $incidentMonitoring->id, 'down_at' => Date::now()->subHours(3)]);
+        $certificateMonitoring = Monitoring::factory()->for($user)->create(['name' => 'Certificate service', 'ssl_expiry_warning_days' => 14]);
+        MonitoringSslResult::query()->create([
+            'monitoring_id' => $certificateMonitoring->id,
+            'expires_at' => Date::now()->addDays(6),
+            'is_valid' => true,
+        ]);
+        $domainMonitoring = Monitoring::factory()->for($user)->create(['name' => 'Expired domain']);
+        MonitoringDomainResult::query()->create([
+            'monitoring_id' => $domainMonitoring->id,
+            'expires_at' => Date::now()->subDays(2),
+            'is_valid' => true,
+            'checked_at' => Date::now()->subDays(3),
+        ]);
+        $soonDomain = Monitoring::factory()->for($user)->create(['name' => 'Domain within default window']);
+        MonitoringDomainResult::query()->create([
+            'monitoring_id' => $soonDomain->id,
+            'expires_at' => Date::now()->addDays(6),
+            'is_valid' => true,
+            'checked_at' => Date::now(),
+        ]);
+        $untrusted = Monitoring::factory()->for($user)->create(['name' => 'Untrusted certificate']);
+        MonitoringSslResult::query()->create([
+            'monitoring_id' => $untrusted->id,
+            'expires_at' => Date::now()->addDays(90),
+            'is_valid' => false,
+        ]);
+        $paused = Monitoring::factory()->for($user)->create(['name' => 'Paused service', 'status' => MonitoringLifecycleStatus::PAUSED]);
+        MonitoringSslResult::query()->create([
+            'monitoring_id' => $paused->id,
+            'expires_at' => Date::now()->addDays(2),
+            'is_valid' => true,
+        ]);
+        $slow = Monitoring::factory()->for($user)->create(['name' => 'Slow service']);
+        MonitoringPerformanceState::query()->create([
+            'monitoring_id' => $slow->id,
+            'status' => MonitoringPerformanceStatus::DEGRADED,
+            'consecutive_breaches' => 3,
+            'degraded_at' => Date::now()->subMinutes(20),
+        ]);
+        $hidden = Monitoring::factory()->for($otherUser)->create(['name' => 'Private other service', 'ssl_expiry_warning_days' => 14]);
+        MonitoringSslResult::query()->create([
+            'monitoring_id' => $hidden->id,
+            'expires_at' => Date::now()->addDays(2),
+            'is_valid' => true,
+        ]);
+        foreach (range(1, 7) as $number) {
+            $monitoring = Monitoring::factory()->for($user)->create(['name' => 'Incident service ' . $number]);
+            Incident::query()->create(['monitoring_id' => $monitoring->id, 'down_at' => Date::now()->subMinutes($number)]);
+        }
+
+        $response = $this->actingAs($user)->getJson(route('app.dashboard'));
+
+        $response->assertOk()
+            ->assertJsonFragment(['type' => 'incident', 'incident_id' => $incident->id, 'monitoring_name' => 'Open incident service'])
+            ->assertJsonFragment(['type' => 'certificate', 'monitoring_name' => 'Certificate service', 'days_left' => 6])
+            ->assertJsonFragment(['type' => 'domain', 'monitoring_name' => 'Expired domain', 'reason' => 'Expired'])
+            ->assertJsonFragment(['type' => 'certificate', 'monitoring_name' => 'Untrusted certificate', 'reason' => 'Invalid', 'days_left' => 90])
+            ->assertJsonFragment(['type' => 'domain', 'monitoring_name' => 'Domain within default window', 'days_left' => 6])
+            ->assertJsonFragment(['type' => 'performance', 'monitoring_name' => 'Slow service'])
+            ->assertJsonMissing(['monitoring_name' => 'Paused service'])
+            ->assertJsonMissing(['monitoring_name' => 'Private other service']);
+        $this->assertSame(8, count(array_filter($response->json('data.attention_details'), static fn (array $item): bool => $item['type'] === 'incident')));
+    }
+
+    public function test_dashboard_attention_query_count_does_not_grow_with_monitoring_count(): void
+    {
+        Cache::flush();
+        Package::factory()->create(['monitoring_limit' => 200]);
+        $user = User::factory()->create();
+        Monitoring::factory()->for($user)->create();
+        $service = resolve(DashboardAttentionService::class);
+
+        $queryCounts = [];
+        DB::listen(function () use (&$queryCounts): void {
+            $queryCounts[count($queryCounts)] = 1;
+        });
+        $before = count($queryCounts);
+        $service->for($user);
+        $singleMonitoringQueries = count($queryCounts) - $before;
+
+        Monitoring::factory()->count(99)->for($user)->create();
+        $before = count($queryCounts);
+        $service->for($user);
+        $hundredMonitoringQueries = count($queryCounts) - $before;
+
+        $this->assertSame($singleMonitoringQueries, $hundredMonitoringQueries);
     }
 
     public function test_large_dashboard_keeps_pagination_and_custom_check_intervals(): void

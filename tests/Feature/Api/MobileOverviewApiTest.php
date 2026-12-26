@@ -64,6 +64,7 @@ class MobileOverviewApiTest extends TestCase
             ->assertJsonPath('data.attention.0.type', 'incident')
             ->assertJsonPath('data.attention.0.monitoring_id', $down->id)
             ->assertJsonPath('data.recent_incidents.0.id', $incident->id)
+            ->assertJsonMissingPath('data.attention_details')
             ->assertJsonPath('meta.service_pagination.total', 3);
     }
 
