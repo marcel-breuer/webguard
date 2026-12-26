@@ -155,10 +155,13 @@ The production Dockerfile uses BuildKit cache mounts for Composer and Bun depend
 The application keeps crawler access disabled by default. Its dynamic `robots.txt` permits `/status/` and `/sitemap.xml`, blocks subscriber token paths, and advertises the sitemap; the sitemap includes only status pages with `is_public` enabled. Published status pages render server-side with indexable metadata, while legacy monitoring-label pages remain `noindex`. Laravel responses retain the `X-Robots-Tag` no-index policy except for the crawler policy and sitemap routes. Set `APP_URL` to the canonical public URL so the sitemap advertises the correct absolute address.
 
 ```env
-AUTORUN_LARAVEL_SCRIBE_GENERATE=false
+AUTORUN_LARAVEL_SCRIBE_GENERATE=true
 ```
 
-Scribe generation remains optional and is unrelated to public search indexing.
+The API reference at `/api/reference` is generated during container startup and by
+`./start-dev.sh`. It uses an isolated in-memory SQLite database so examples do not
+expose application records. Set `AUTORUN_LARAVEL_SCRIBE_GENERATE=false` to skip
+generation during container startup.
 
 ### Bundled Database and Redis
 
@@ -386,7 +389,7 @@ DOCKER_MAILPIT_SMTP_PORT=1025
 DOCKER_MAILPIT_UI_PORT=8025
 DOCKER_SSL_MODE=off
 WEBGUARD_NETWORK=webguard-network
-AUTORUN_LARAVEL_SCRIBE_GENERATE=false
+AUTORUN_LARAVEL_SCRIBE_GENERATE=true
 ```
 
 If you already have an older `.env`, align it with `.env.example` before using Docker.

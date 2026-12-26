@@ -28,6 +28,7 @@ yarn-error.log
 .DS_STORE
 .DS_Store
 .scribe
+/resources/views/scribe/
 GEMINI.md
 .nvmrc
 .gemini/

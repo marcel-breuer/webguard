@@ -13,6 +13,10 @@ storage/logs
 storage/framework/cache/*
 storage/framework/sessions/*
 storage/framework/views/*
+resources/views/scribe
+public/vendor/scribe
+storage/app/private/scribe
+.scribe
 bootstrap/cache/*.php
 public/build
 README.md
