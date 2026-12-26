@@ -38,6 +38,7 @@ class MonitoringController extends Controller
             'reported_at' => ['nullable', 'date'],
             'observation' => ['nullable', 'array'],
             'observation.observed_at' => ['nullable', 'date'],
+            'observation.keyword_matched' => ['nullable', 'boolean'],
             'vital_values' => ['nullable', 'array'],
             'vital_values.transport_succeeded' => ['nullable', 'boolean'],
             'vital_values.connection_succeeded' => ['nullable', 'boolean'],
@@ -54,6 +55,12 @@ class MonitoringController extends Controller
 
         /** @var Monitoring $monitoring */
         $monitoring = Monitoring::query()->findOrFail($validated['monitoring_id']);
+
+        $keywordMatched = $validated['observation']['keyword_matched'] ?? null;
+
+        if ($monitoring->type === MonitoringType::KEYWORD && $keywordMatched !== null) {
+            $validated['vital_values']['keyword_matched'] = (bool) $keywordMatched;
+        }
 
         if (! isset($validated['status']) && ! isset($validated['http_status_code']) && ! isset($validated['vital_values'])) {
             return response()->json([

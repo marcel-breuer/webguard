@@ -112,7 +112,7 @@ An unassigned monitoring returns `403` with
 
 | Endpoint | Required fields | Optional fields | Success response |
 | --- | --- | --- | --- |
-| `POST /monitoring-responses` | `monitoring_id` plus legacy `status` or sufficient raw evidence | `http_status_code` (100-599), `response_time` (>= 0), `vital_values`, `check_interval_seconds` (60-65535), `observation.observed_at`, `reported_at` | `{"message":"Monitoring response stored successfully."}` |
+| `POST /monitoring-responses` | `monitoring_id` plus legacy `status` or sufficient raw evidence | `http_status_code` (100-599), `response_time` (>= 0), `vital_values`, `check_interval_seconds` (60-65535), `observation.observed_at`, `observation.keyword_matched` (keyword only), `reported_at` | `{"message":"Monitoring response stored successfully."}` |
 | `POST /incidents` | `monitoring_id`, `down_at` | — | `{"message":"Incident stored successfully."}` |
 | `PUT /incidents/{monitoring}` | `up_at` | — | `{"message":"Incident updated successfully."}` |
 | `POST /ssl-results` | `monitoring_id`, `is_valid` | `expires_at`, `issuer`, `issued_at`, `reported_at` | `{"message":"SSL result stored successfully."}` |
@@ -126,8 +126,14 @@ observations to seven days. Callback receipt remains in `created_at`.
 
 `status` must be a valid Core monitoring-status enum when supplied. It is a
 legacy compatibility fallback; new scanner versions should omit it and send raw
-evidence instead. `vital_values.transport_succeeded` records HTTP/keyword
-transport outcomes, `connection_succeeded` records ping/port outcomes,
+evidence instead. For keyword monitorings, send nullable boolean
+`observation.keyword_matched`; Core stores it as `vital_values.keyword_matched`.
+`false` means the request reached the server but the configured keyword was
+missing. `true` means it was found, after which the configured HTTP status
+ranges still determine availability. When this value is absent, Core uses the
+reported status for keyword failures before applying the HTTP status rule.
+`vital_values.transport_succeeded` records HTTP/keyword transport outcomes,
+`connection_succeeded` records ping/port outcomes,
 `observed_values` records DNS values, and heartbeat callbacks use
 `heartbeat_received` or `heartbeat_overdue`. Core derives availability from the
 monitoring configuration and this evidence. See [derived monitoring health](../architecture/derived-monitoring-health.md) for the full contract and rollout order.
@@ -153,8 +159,9 @@ incident returns `404` with `{"message":"No open incident found."}`.
 
 Callbacks may include `reported_at` (RFC 3339 date/time) to identify when the
 instance sent the callback. Monitoring response callbacks may also include
-`observation.observed_at`, the RFC 3339 time the check began. Core ignores the
-rest of `observation`. Both timestamps are optional for backward compatibility.
+`observation.observed_at`, the RFC 3339 time the check began, and
+`observation.keyword_matched` for keyword monitorings. The timestamps are
+optional for backward compatibility.
 Core ignores clock skew up to five seconds; for larger skew it adjusts the
 observation time by `received_at - reported_at`. The adjusted time is capped at
 receipt time and is discarded when it is more than 24 hours old. If either

@@ -100,6 +100,17 @@ class IncidentDiagnosisRulesTest extends TestCase
         $this->assertSame('client_error_not_found', $hypotheses[0]['summary']['key']);
     }
 
+    public function test_missing_keyword_is_not_diagnosed_as_an_http_error(): void
+    {
+        $hypotheses = $this->evaluate([
+            'monitoringType' => MonitoringType::KEYWORD,
+            'failingChecks' => [$this->check(['http_status_code' => 503, 'keyword_matched' => false])],
+        ]);
+
+        $this->assertSame('unknown', $hypotheses[0]['category']);
+        $this->assertNotContains('server_error', array_column($hypotheses, 'category'));
+    }
+
     public function test_slow_failing_checks_are_timeouts(): void
     {
         $hypotheses = $this->evaluate([
@@ -249,6 +260,7 @@ class IncidentDiagnosisRulesTest extends TestCase
             'checked_at' => '2026-11-08T11:59:00+00:00',
             'http_status_code' => null,
             'transport_failed' => false,
+            'keyword_matched' => null,
             'connection_failed' => false,
             'response_time_ms' => null,
             'failure_reason' => null,

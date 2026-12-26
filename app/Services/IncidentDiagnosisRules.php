@@ -237,7 +237,10 @@ final class IncidentDiagnosisRules
      */
     private function httpStatus(IncidentDiagnosisEvidence $incidentDiagnosisEvidence): array
     {
-        $checks = $incidentDiagnosisEvidence->failingChecks;
+        $checks = array_values(array_filter(
+            $incidentDiagnosisEvidence->failingChecks,
+            static fn (array $check): bool => $check['keyword_matched'] !== false,
+        ));
         $total = count($checks);
         $serverCodes = [];
         $clientCodes = [];

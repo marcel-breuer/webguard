@@ -171,7 +171,7 @@ final class IncidentDiagnosisEvidenceCollector
     }
 
     /**
-     * @return array{location_code: string|null, checked_at: string, http_status_code: int|null, transport_failed: bool, connection_failed: bool, response_time_ms: float|null, failure_reason: string|null, heartbeat_overdue: bool, server_health_breaches: list<string>}
+     * @return array{location_code: string|null, checked_at: string, http_status_code: int|null, transport_failed: bool, keyword_matched: bool|null, connection_failed: bool, response_time_ms: float|null, failure_reason: string|null, heartbeat_overdue: bool, server_health_breaches: list<string>}
      */
     private function failingCheck(Monitoring $monitoring, MonitoringResponse $monitoringResponse): array
     {
@@ -183,6 +183,7 @@ final class IncidentDiagnosisEvidenceCollector
             'checked_at' => $monitoringResponse->created_at->toIso8601String(),
             'http_status_code' => $monitoringResponse->http_status_code,
             'transport_failed' => ($vitalValues['transport_succeeded'] ?? null) === false,
+            'keyword_matched' => is_bool($vitalValues['keyword_matched'] ?? null) ? $vitalValues['keyword_matched'] : null,
             'connection_failed' => ($vitalValues['connection_succeeded'] ?? null) === false,
             'response_time_ms' => $monitoringResponse->response_time,
             'failure_reason' => $failureReason === '' ? null : mb_substr($failureReason, 0, self::FAILURE_REASON_MAX_LENGTH),

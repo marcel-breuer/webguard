@@ -15,13 +15,19 @@ The authenticated scanner endpoint accepts the existing fields plus optional `vi
 
 | Monitoring type | Required new evidence | Derived availability |
 | --- | --- | --- |
-| HTTP / keyword | HTTP status code, or `transport_succeeded: false` with a failure reason | Expected HTTP-status ranges decide `up`/`down`; a transport failure is `down`. |
+| HTTP | HTTP status code, or `transport_succeeded: false` with a failure reason | Expected HTTP-status ranges decide `up`/`down`; a transport failure is `down`. |
+| Keyword | `observation.keyword_matched` and HTTP status code, or `transport_succeeded: false` with a failure reason | A missing keyword is `down`; a found keyword still must have an expected HTTP status. Without `keyword_matched`, reported `down` remains `down`, then the HTTP status rule applies. |
 | Ping / port | `connection_succeeded` | `true` is `up`; `false` is `down`. |
 | DNS record | `observed_values` | The Core compares observed and configured expected values. |
 | Heartbeat | `heartbeat_received` or `heartbeat_overdue` | Received is `up`; overdue is `down`. |
 | Server health | CPU, RAM, or storage metrics | Configured thresholds decide `up`/`down`. |
 
 If the Core cannot derive a status and no legacy status is present, it returns `unknown`. Scanner responses must never include an invented response time for a failed transport request.
+
+The instance sends `keyword_matched` inside `observation`; Core validates and
+stores it in `vital_values` so history, availability, incident handling, and
+regional consensus use the same evaluator. Existing rows without the field
+continue to use their reported status when it is `down`.
 
 ## Performance state
 
