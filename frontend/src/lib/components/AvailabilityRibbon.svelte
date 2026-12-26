@@ -23,6 +23,6 @@
 
 <div class={`flex w-full min-w-0 max-w-full items-center gap-0.5 overflow-hidden ${className}`} role="img" aria-label={ariaLabel}>
     {#each points as point, index (`${index}-${point}`)}
-        <span class={`h-5 min-w-1 flex-1 rounded-[2px] ${colorClass[point]}`} title={pointLabels[index]} aria-hidden="true"></span>
+        <span class={`h-6 min-w-1 flex-1 rounded-[3px] ${colorClass[point]}`} title={pointLabels[index]} aria-hidden="true"></span>
     {/each}
 </div>

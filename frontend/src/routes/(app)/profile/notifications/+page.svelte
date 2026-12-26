@@ -60,7 +60,7 @@
 <PageContainer width="narrow">
     <PageHeader title="Notification settings" description="Choose where WebGuard should send alerts. Monitor-specific channel selection remains available on each monitoring." back={{ href: appRoutes.profile, label: t("Profile settings") }} />
 
-    <nav class="sticky top-0 z-20 -mx-4 mb-4 flex gap-2 overflow-x-auto border-b border-wg-border bg-wg-surface px-4 py-2 sm:mx-0 sm:rounded-md sm:px-2" aria-label={t("Notification settings sections")}>
+    <nav class="wg-bar sticky top-0 z-20 -mx-4 mb-4 flex gap-2 overflow-x-auto border-b px-4 py-2 sm:mx-0 sm:rounded-md sm:px-2" aria-label={t("Notification settings sections")}>
         {#each [["settings-quiet-hours", "Quiet hours"], ["settings-channels", "Alert channels"], ["settings-summaries", "Email summaries"]] as [id, label]}
             <a class="shrink-0 rounded-md px-2.5 py-1.5 text-sm text-wg-text-muted no-underline hover:bg-wg-surface-selected hover:text-wg-text focus-visible:outline-2 focus-visible:outline-wg-focus" href={`#${id}`}>{t(label)}</a>
         {/each}

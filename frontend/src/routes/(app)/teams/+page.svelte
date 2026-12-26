@@ -33,7 +33,7 @@
     {#if teams.length === 0}
         <EmptyState title={text("No teams yet")} description={text("Create a team to share monitoring ownership and collaborate with colleagues.")} />
     {:else}
-        <section class="overflow-visible rounded-xl border border-wg-border" aria-label={text("Teams")}>
+        <section class="wg-panel overflow-visible" aria-label={text("Teams")}>
             <div class="hidden grid-cols-[minmax(0,1.8fr)_7rem_8rem_8rem_2.25rem] gap-4 border-b border-wg-border px-4 py-3 text-xs text-wg-text-muted sm:grid"><span>{text("Team")}</span><span>{text("Role")}</span><span class="text-right">{text("Members")}</span><span class="text-right">{text("Monitorings")}</span><span></span></div>
             {#each teams as team (team.id)}
                 <article class="grid grid-cols-[minmax(0,1fr)_2.25rem] gap-x-3 gap-y-2 border-b border-wg-border px-4 py-3 last:border-b-0 sm:grid-cols-[minmax(0,1.8fr)_7rem_8rem_8rem_2.25rem] sm:items-center sm:gap-4 sm:py-4">

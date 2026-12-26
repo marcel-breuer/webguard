@@ -111,7 +111,7 @@
             {#if windowsFor(section.key).length > 0}
                 <section aria-labelledby={`maintenance-${section.key}`}>
                     <h2 id={`maintenance-${section.key}`} class="mb-3 text-lg font-semibold">{text(section.title)}<span class="ml-2 text-sm font-normal tabular-nums text-wg-text-muted">{formatNumber(windowsFor(section.key).length)}</span></h2>
-                    <div class="divide-y divide-wg-border rounded-xl border border-wg-border">
+                    <div class="wg-panel divide-y divide-wg-border overflow-hidden">
                         {#each windowsFor(section.key) as window (`${window.kind}-${window.id}`)}
                             <article class={`flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between ${window.state === "active" ? "bg-wg-status-maintenance/10" : ""}`}>
                                 <div class="min-w-0"><div class="flex flex-wrap items-center gap-2"><h3 class="m-0 break-words font-semibold">{window.target.name}</h3>{#if window.kind === "recurring"}<span class="text-xs text-wg-text-muted">{text("Recurring")}</span>{/if}</div>
@@ -124,7 +124,7 @@
                 </section>
             {/if}
         {/each}
-        {#if data.oneOff.data.length === 0 && data.recurring.data.length === 0}<p class="rounded-xl border border-wg-border px-4 py-5 text-sm text-wg-text-muted">{text("No maintenance is scheduled.")}</p>{/if}
+        {#if data.oneOff.data.length === 0 && data.recurring.data.length === 0}<p class="wg-panel px-4 py-5 text-sm text-wg-text-muted">{text("No maintenance is scheduled.")}</p>{/if}
     </section>
 </PageContainer>
 

@@ -418,7 +418,7 @@
     {:else}
     {@const counts = monitorings.meta.counts ?? { all: monitorings.meta.total, attention: 0, paused: 0, maintenance: 0 }}
     {@const timeline = monitorings.meta.timeline ?? []}
-    <section class="mb-4 rounded-panel border border-wg-border bg-wg-surface px-4 py-4 sm:px-5" aria-label={text("Fleet summary")}>
+    <section class="wg-panel mb-4 px-4 py-4 sm:px-5" aria-label={text("Fleet summary")}>
         <div class="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
             <div><h2 class="text-xl font-semibold">{fleetHeadline(counts, timeline)}</h2><p class="mt-1 text-sm text-wg-text-muted">{text("Fleet status over the last 24 hours")}</p></div>
             <div class="text-left sm:text-right"><p class="font-mono text-lg tabular-nums">{fleetUptime(timeline)}</p><p class="text-xs text-wg-text-muted">{text("Fleet uptime, last 24 hours")}</p></div>
@@ -434,9 +434,9 @@
     </section>
 
     <section class="mb-3 grid min-w-0 grid-cols-2 gap-2 lg:grid-cols-[auto_minmax(10rem,1fr)_auto_auto] lg:items-center" aria-label={text("Monitoring filters")}>
-        <div class="col-span-2 flex max-w-full gap-0.5 overflow-x-auto rounded-control border border-wg-border bg-wg-surface p-1 lg:col-span-1" role="group" aria-label={text("Quick views")}>
+        <div class="wg-inset col-span-2 flex max-w-full gap-0.5 overflow-x-auto p-1 lg:col-span-1" role="group" aria-label={text("Quick views")}>
             {#each [["all", "All", counts.all], ["attention", "Needs attention", counts.attention], ["paused", "Paused", counts.paused], ["maintenance", "Maintenance", counts.maintenance]] as [view, label, count]}
-                <button data-quick-view={view} type="button" aria-pressed={quickView === view} class={`flex min-h-8 shrink-0 items-center gap-1.5 rounded-md px-2 text-[11px] font-medium focus-visible:outline-2 focus-visible:outline-wg-focus sm:text-xs lg:px-2.5 ${quickView === view ? "bg-wg-surface-selected text-wg-text" : "text-wg-text-muted hover:bg-wg-surface-muted"}`} onkeydown={quickViewKeydown} onclick={() => setQuickView(view as QuickView)}>{text(String(label))}<span class="font-mono text-[11px] tabular-nums">{formatNumber(Number(count))}</span></button>
+                <button data-quick-view={view} type="button" aria-pressed={quickView === view} class={`flex min-h-8 shrink-0 items-center gap-1.5 rounded-control px-2 text-[11px] font-medium focus-visible:outline-2 focus-visible:outline-wg-focus sm:text-xs lg:px-2.5 ${quickView === view ? "bg-wg-surface text-wg-text shadow-sm dark:bg-wg-surface-selected" : "text-wg-text-muted hover:bg-wg-surface-muted"}`} onkeydown={quickViewKeydown} onclick={() => setQuickView(view as QuickView)}>{text(String(label))}<span class="font-mono text-[11px] tabular-nums">{formatNumber(Number(count))}</span></button>
             {/each}
         </div>
         <form class="relative col-span-2 min-w-0 lg:col-span-1" onsubmit={(event) => { event.preventDefault(); applySearch(); }}>

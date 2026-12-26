@@ -45,23 +45,26 @@ with `php artisan webguard:seed-screenshot-demo` in the PHP service first.
 
 `bun run --cwd frontend reflow` uses the same seeded stack and variables to check that the main routes need no horizontal scrolling at 320 CSS px (equivalent to 400% zoom) and that the WCAG 1.4.12 text spacing overrides neither cause horizontal scrolling nor clip text. Zoom at 200% is covered by the same layout because it resolves to a 640 px viewport, which is above the tested width.
 
-Run `bun run frontend:contrast` to evaluate the light and dark WebGuard tokens.
-It prints the current token table and fails if text falls below 4.5:1 or the
-focus indicator below 3:1. The application uses solid graphite surfaces with
+Run `bun run --cwd frontend contrast` to evaluate the light and dark WebGuard
+tokens. It prints the current token table and fails if text falls below 4.5:1,
+the focus indicator below 3:1, or boxed control boundaries below 3:1. The
+application uses a cool graphite canvas, white raised panels, muted insets, and
 hairline borders; chart and ribbon status marks use the solid status tokens.
 Current results:
 
 | Pair | Light | Dark | Minimum |
 | --- | ---: | ---: | ---: |
-| Body text / canvas | 14.91:1 | 16.07:1 | 4.5:1 |
-| Muted text / surface | 7.42:1 | 8.01:1 | 4.5:1 |
-| Link / surface | 16.37:1 | 15.28:1 | 4.5:1 |
+| Body text / canvas | 16.69:1 | 17.58:1 | 4.5:1 |
+| Muted text / surface | 7.91:1 | 8.54:1 | 4.5:1 |
+| Link / surface | 18.33:1 | 16.22:1 | 4.5:1 |
 | Primary / button | 6.98:1 | 7.03:1 | 4.5:1 |
+| Control boundary / surface | 3.42:1 | 4.27:1 | 3.0:1 |
 | Healthy status | 6.51:1 | 8.49:1 | 4.5:1 |
 | Down status | 6.13:1 | 7.02:1 | 4.5:1 |
 | Degraded status | 6.20:1 | 8.89:1 | 4.5:1 |
 | Maintenance status | 6.25:1 | 6.54:1 | 4.5:1 |
-| Focus ring / canvas | 6.36:1 | 7.24:1 | 3.0:1 |
+| Destructive confirm / button | 4.82:1 | 5.81:1 | 4.5:1 |
+| Focus ring / canvas | 6.36:1 | 7.53:1 | 3.0:1 |
 
 These deterministic token checks do not replace axe, keyboard, screen reader,
 zoom, reflow, or text-spacing verification.
