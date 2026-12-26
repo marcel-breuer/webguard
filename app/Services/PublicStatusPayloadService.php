@@ -342,7 +342,6 @@ class PublicStatusPayloadService
     private function monitoringIncidents(Monitoring $monitoring): array
     {
         $activeIncidents = Incident::query()
-            ->with(['updates' => fn ($query) => $query->whereNull('suppressed_at')->oldest()])
             ->where('monitoring_id', $monitoring->id)
             ->whereNull('up_at')
             ->latest('down_at')
@@ -350,7 +349,6 @@ class PublicStatusPayloadService
         $resolvedLimit = max(0, 10 - $activeIncidents->count());
         $resolvedIncidents = $resolvedLimit > 0
             ? Incident::query()
-                ->with(['updates' => fn ($query) => $query->whereNull('suppressed_at')->oldest()])
                 ->where('monitoring_id', $monitoring->id)
                 ->whereNotNull('up_at')
                 ->whereBetween('down_at', [Date::now()->subDays(90)->startOfDay(), Date::now()->endOfDay()])
@@ -364,11 +362,8 @@ class PublicStatusPayloadService
                 'monitoring_name' => $monitoring->name,
                 'down_at' => $incident->down_at->toIso8601String(),
                 'up_at' => $incident->up_at?->toIso8601String(),
-                'updates' => array_values($incident->updates->map(fn ($update): array => [
-                    'status' => $update->status->value,
-                    'message' => $update->message,
-                    'published_at' => $update->created_at?->toIso8601String(),
-                ])->all()),
+                // Incident updates are written for status pages, not for single monitor pages.
+                'updates' => [],
             ])
             ->values()
             ->all());

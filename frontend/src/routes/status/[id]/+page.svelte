@@ -113,7 +113,7 @@
 
     function calendarDayLabel(value: string): string {
         return formatDateTime(value, "Not recorded", {
-            month: "short", day: "numeric", year: "numeric",
+            month: "short", day: "numeric", year: "numeric", timeZone: "UTC",
         });
     }
 
@@ -179,7 +179,7 @@
     const statusPageServices = $derived.by(() => [...new Map(
         (data.components ?? []).flatMap((component) => component.monitorings).map((monitoring) => [monitoring.id, monitoring]),
     ).values()]);
-    const statusHeadline = $derived(publicStatusHeadlineKey(data.status, data.kind, statusPageServices));
+    const statusHeadline = $derived(publicStatusHeadlineKey(data.status, data.kind, statusPageServices, data.incidents.some((incident) => incident.up_at === null)));
     const statusLabel = $derived(text(statusHeadline));
     const statusToneClass = $derived(statusHeadline === "Partial service disruption"
         ? "text-wg-status-degraded-foreground"
@@ -188,6 +188,13 @@
             : statusHeadline === "All systems operational"
                 ? "text-wg-status-up-foreground"
                 : "text-wg-text");
+    const statusTileClasses = $derived(statusHeadline === "All systems operational"
+        ? "border-wg-status-up bg-wg-status-up text-wg-status-up-foreground"
+        : statusHeadline === "Major service outage"
+            ? "border-wg-status-down bg-wg-status-down text-wg-status-down-foreground"
+            : statusHeadline === "Partial service disruption"
+                ? "border-wg-status-degraded bg-wg-status-degraded text-wg-status-degraded-foreground"
+                : "border-wg-border bg-wg-surface-muted text-wg-text");
     const activeIncidents = $derived(data.incidents.filter((incident) => incident.up_at === null));
     const activeIncident = $derived(activeIncidents[0] ?? null);
     const additionalAffectedServices = $derived([...new Set(activeIncidents
@@ -271,9 +278,19 @@
         </header>
 
         <Card.Root as="section" class="wg-panel mt-8 p-5 sm:p-8" role="region" aria-label={text("Overall service status")}>
-            <div class="min-w-0">
+            <div class="flex items-start gap-5 sm:gap-6">
+                <div class={`grid size-16 shrink-0 place-items-center rounded-2xl border sm:size-20 ${statusTileClasses}`}>
+                    {#if statusHeadline === "All systems operational"}
+                        <CircleCheck class="size-8 sm:size-10" aria-hidden="true" />
+                    {:else if statusHeadline === "Status unavailable"}
+                        <CircleHelp class="size-8 sm:size-10" aria-hidden="true" />
+                    {:else}
+                        <TriangleAlert class="size-8 sm:size-10" aria-hidden="true" />
+                    {/if}
+                </div>
+                <div class="min-w-0 pt-1">
                     {#if activeIncident}<p class={`text-sm font-semibold ${statusToneClass}`}>{statusLabel}</p>{/if}
-                    <h2 class={`mt-1 text-2xl leading-tight font-semibold sm:text-[2rem] ${activeIncident ? "text-wg-text" : statusToneClass}`}>{activeIncident?.monitoring_name ?? statusLabel}</h2>
+                    <h2 class="mt-1 text-2xl leading-tight font-semibold sm:text-[2rem]">{activeIncident?.monitoring_name ?? statusLabel}</h2>
                     {#if activeIncident}
                         <p class="mt-3 text-sm text-wg-text-muted">{text("Ongoing")}{" · "}{text("Started")} <time datetime={activeIncident.down_at}>{dateTime(activeIncident.down_at)}</time></p>
                         {#if latestActiveUpdate}<p class="mt-3 max-w-3xl leading-6 text-wg-text-muted">{latestActiveUpdate.message}</p>{/if}
@@ -283,58 +300,41 @@
                     {:else if statusUpdatedAt}
                         <p class="mt-3 text-sm text-wg-text-muted">{text("Last updated")} <time datetime={statusUpdatedAt}>{dateTime(statusUpdatedAt)}</time></p>
                     {/if}
+                </div>
             </div>
             {#if data.kind === "status_page" && data.summary}
                 <dl class="mt-6 grid grid-cols-2 gap-x-4 gap-y-5 border-t border-wg-border pt-5 sm:grid-cols-4">
                     <div class="min-w-0">
                         <dt class="text-sm text-wg-text-muted">{text("Services operational")}</dt>
-                        <dd class="mt-1 font-mono text-lg font-semibold tabular-nums">{localized(":operational of :total", {
+                        <dd class="mt-1 text-xl font-semibold tabular-nums">{localized(":operational of :total", {
                             operational: formatNumber(data.summary.operational_services),
                             total: formatNumber(data.summary.total_services),
                         })}</dd>
                     </div>
                     <div class="min-w-0">
                         <dt class="text-sm text-wg-text-muted">{text("30 day uptime")}</dt>
-                        <dd class="mt-1 font-mono text-lg font-semibold tabular-nums">{percentage(data.summary.uptime_30_days)}</dd>
+                        <dd class="mt-1 text-xl font-semibold tabular-nums">{percentage(data.summary.uptime_30_days)}</dd>
                     </div>
                     <div class="min-w-0">
                         <dt class="text-sm text-wg-text-muted">{text("90 day uptime")}</dt>
-                        <dd class="mt-1 font-mono text-lg font-semibold tabular-nums">{percentage(data.summary.uptime_90_days)}</dd>
+                        <dd class="mt-1 text-xl font-semibold tabular-nums">{percentage(data.summary.uptime_90_days)}</dd>
                     </div>
                     <div class="min-w-0">
                         <dt class="text-sm text-wg-text-muted">{text("Incidents in 90 days")}</dt>
-                        <dd class="mt-1 font-mono text-lg font-semibold tabular-nums">{formatNumber(data.summary.incidents_90_days)}</dd>
+                        <dd class="mt-1 text-xl font-semibold tabular-nums">{formatNumber(data.summary.incidents_90_days)}</dd>
                     </div>
                 </dl>
             {/if}
         </Card.Root>
 
-        {#if data.incidents.length > 0}
+        {#if activeIncidents.length > 0}
             <Card.Root as="section" class="wg-panel mt-6 p-5 sm:p-7" aria-labelledby="incidents-heading">
-                <h2 id="incidents-heading" class="text-lg font-semibold">{text("Recent incidents")}</h2>
-                {#if activeIncidents.length > 0}
-                    <h3 class="mt-5 text-sm font-medium text-wg-text-muted">{text("Ongoing incidents")}</h3>
-                    <ol class="mt-3 border-s border-wg-border ps-5">
-                        {#each activeIncidents as incident, index (`active-${incident.monitoring_name}-${index}`)}
-                            {@render IncidentEntry(incident)}
-                        {/each}
-                    </ol>
-                {/if}
-                {#each resolvedIncidentGroups as group (group.label)}
-                    <h3 class="mt-6 text-sm font-medium text-wg-text-muted">{group.label}</h3>
-                    <ol class="mt-3 border-s border-wg-border ps-5">
-                        {#each group.incidents as incident, index (`resolved-${incident.monitoring_name}-${index}`)}
-                            {@render IncidentEntry(incident)}
-                        {/each}
-                    </ol>
-                {/each}
-            </Card.Root>
-        {/if}
-
-        {#if data.incidents.length === 0}
-            <Card.Root as="section" class="wg-panel mt-6 p-5 sm:p-7" aria-labelledby="incidents-heading">
-                <h2 id="incidents-heading" class="text-lg font-semibold">{text("Recent incidents")}</h2>
-                <Empty.Root class="mt-4 items-start border-0 p-0 text-left"><Empty.Description>{text("No resolved incidents have been recorded.")}</Empty.Description></Empty.Root>
+                <h2 id="incidents-heading" class="text-lg font-semibold">{text("Ongoing incidents")}</h2>
+                <ol class="mt-5 border-s border-wg-border ps-5">
+                    {#each activeIncidents as incident, index (`active-${incident.monitoring_name}-${index}`)}
+                        {@render IncidentEntry(incident)}
+                    {/each}
+                </ol>
             </Card.Root>
         {/if}
 
@@ -443,13 +443,31 @@
         {#if data.kind === "monitoring" && data.monitoring}
             <section class="mt-8" aria-labelledby="uptime-heading">
                 <h2 id="uptime-heading" class="text-lg font-semibold">{text("Uptime")}</h2>
-                <Card.Root class="wg-panel mt-4 inline-block min-w-48 p-5">
-                    <p class="font-semibold">{text("Last")} {formatNumber(7)} {text("days")}</p>
-                    <p class="mt-3 text-3xl font-semibold text-wg-text">{percentage(data.monitoring.uptime["7"]?.uptime.percentage ?? null)}</p>
-                    <p class="mt-2 text-sm text-wg-text-muted">{formatNumber(data.monitoring.uptime["7"]?.downtime.incidents_count ?? 0)} {text("incidents")}</p>
-                </Card.Root>
+                <div class="mt-4 grid gap-4 sm:grid-cols-3">
+                    {#each [7, 30, 90] as days}
+                        <Card.Root class="wg-panel p-5">
+                            <p class="font-semibold">{text("Last")} {formatNumber(days)} {text("days")}</p>
+                            <p class="mt-3 text-3xl font-semibold text-wg-text">{percentage(data.monitoring.uptime[String(days)]?.uptime.percentage ?? null)}</p>
+                            <p class="mt-2 text-sm text-wg-text-muted">{formatNumber(data.monitoring.uptime[String(days)]?.downtime.incidents_count ?? 0)} {text("incidents")}</p>
+                        </Card.Root>
+                    {/each}
+                </div>
             </section>
         {/if}
+
+        <Card.Root as="section" class="wg-panel mt-8 p-5 sm:p-7" aria-labelledby="past-incidents-heading">
+            <h2 id="past-incidents-heading" class="text-lg font-semibold">{text("Past incidents")}</h2>
+            {#each resolvedIncidentGroups as group (group.label)}
+                <h3 class="mt-6 text-sm font-medium text-wg-text-muted">{group.label}</h3>
+                <ol class="mt-3 border-s border-wg-border ps-5">
+                    {#each group.incidents as incident, index (`resolved-${incident.monitoring_name}-${index}`)}
+                        {@render IncidentEntry(incident)}
+                    {/each}
+                </ol>
+            {:else}
+                <Empty.Root class="mt-4 items-start border-0 p-0 text-left"><Empty.Description>{text("No resolved incidents have been recorded.")}</Empty.Description></Empty.Root>
+            {/each}
+        </Card.Root>
 
         <Card.Root as="section" class="wg-panel mt-8 p-5 sm:p-7">
             <div class="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
@@ -477,41 +495,16 @@
 </main>
 
 {#snippet AvailabilityHistory(history: AvailabilityHistoryPresentation)}
-    <div class="mt-4">
-        <div class="sm:hidden">
-            <div class="flex items-center gap-3">
-                <div class="min-w-0 flex-1">
-                    <AvailabilityRibbon
-                        class="h-4"
-                        points={history.compact.points}
-                        pointLabels={history.compact.pointLabels}
-                        ariaLabel={history.compact.ariaLabel}
-                    />
-                </div>
-                <span class="shrink-0 font-mono text-sm font-semibold tabular-nums">{percentage(history.compact.uptime)}</span>
-            </div>
-            <div class="mt-1 flex justify-between text-xs text-wg-text-muted">
-                <span>{text(history.compact.startLabel)}</span>
-                <span>{text(history.compact.endLabel)}</span>
-            </div>
+    <div class="mt-3 sm:hidden">{@render AvailabilityRange(history.compact)}</div>
+    <div class="mt-3 hidden sm:block">{@render AvailabilityRange(history.wide)}</div>
+{/snippet}
+
+{#snippet AvailabilityRange(range: AvailabilityRangePresentation)}
+    <div class="flex items-start gap-4">
+        <div class="min-w-0 flex-1">
+            <AvailabilityRibbon class="h-7" points={range.points} pointLabels={range.pointLabels} ariaLabel={range.ariaLabel} startLabel={text(range.startLabel)} endLabel={text(range.endLabel)} />
         </div>
-        <div class="hidden sm:block">
-            <div class="flex items-center gap-3">
-                <div class="min-w-0 flex-1">
-                    <AvailabilityRibbon
-                        class="h-4"
-                        points={history.wide.points}
-                        pointLabels={history.wide.pointLabels}
-                        ariaLabel={history.wide.ariaLabel}
-                    />
-                </div>
-                <span class="shrink-0 font-mono text-sm font-semibold tabular-nums">{percentage(history.wide.uptime)}</span>
-            </div>
-            <div class="mt-1 flex justify-between text-xs text-wg-text-muted">
-                <span>{text(history.wide.startLabel)}</span>
-                <span>{text(history.wide.endLabel)}</span>
-            </div>
-        </div>
+        <span class="flex h-11 min-w-18 shrink-0 items-center justify-end text-sm font-semibold tabular-nums">{percentage(range.uptime)}</span>
     </div>
 {/snippet}
 

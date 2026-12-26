@@ -10,8 +10,10 @@ export function publicStatusHeadlineKey(
     status: "up" | "down" | "unknown",
     kind: "status_page" | "monitoring",
     services: Array<{ id: string; status: "up" | "down" | "unknown" }> = [],
+    hasOpenIncident = false,
 ): PublicStatusHeadlineKey {
-    if (status === "up") return "All systems operational";
+    // An incident can stay open after the checks recover.
+    if (status === "up") return hasOpenIncident ? "Partial service disruption" : "All systems operational";
     if (status === "unknown") return "Status unavailable";
     if (kind !== "status_page") return "Major service outage";
 

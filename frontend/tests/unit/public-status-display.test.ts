@@ -21,6 +21,11 @@ describe("public status headlines", () => {
             { id: "one", status: "down" },
         ])).toBe("Major service outage");
     });
+
+    it("does not report all systems operational while an incident is open", () => {
+        expect(publicStatusHeadlineKey("up", "status_page", [{ id: "one", status: "up" }], true)).toBe("Partial service disruption");
+        expect(publicStatusHeadlineKey("up", "status_page", [{ id: "one", status: "up" }])).toBe("All systems operational");
+    });
 });
 
 describe("public status availability windows", () => {

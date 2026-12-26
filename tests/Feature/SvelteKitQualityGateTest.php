@@ -122,7 +122,7 @@ class SvelteKitQualityGateTest extends TestCase
         $this->assertStringContainsString('@media (prefers-reduced-motion: reduce)', $appCss);
         $this->assertStringContainsString('auth-globe-land-mask.svg', $appCss);
         $this->assertStringContainsString('stroke-dashoffset', $appCss);
-        $this->assertStringContainsString('publicStatusHeadlineKey(data.status, data.kind, statusPageServices)', $status);
+        $this->assertStringContainsString('publicStatusHeadlineKey(data.status, data.kind, statusPageServices', $status);
         $this->assertStringContainsString('status === "down" ? "Down" : "Unknown"', $status);
         $translations = app(\App\Services\FrontendTranslationCatalog::class)->payload('de')['messages'];
         $this->assertSame('Demo ausprobieren', $translations['Try the demo']);

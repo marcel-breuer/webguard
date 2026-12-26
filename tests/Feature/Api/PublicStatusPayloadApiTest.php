@@ -286,7 +286,7 @@ class PublicStatusPayloadApiTest extends TestCase
         $this->getJson(route('public.status.show', $monitoring))
             ->assertOk()
             ->assertJsonCount(12, 'data.incidents')
-            ->assertJsonPath('data.incidents.0.updates.0.message', 'Investigating a public incident.');
+            ->assertJsonPath('data.incidents.0.updates', []);
     }
 
     public function test_public_status_page_query_count_is_constant_for_one_or_many_monitorings(): void

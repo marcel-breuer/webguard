@@ -61,6 +61,7 @@ return [
         'Description' => 'Description',
         'Duration' => 'Duration',
         'Running for' => 'Running for',
+        'Past incidents' => 'Past incidents',
         ':count day' => ':count day',
         ':count days' => ':count days',
         ':count hour' => ':count hour',
