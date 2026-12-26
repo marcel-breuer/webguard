@@ -113,6 +113,25 @@ class InternalUiIncidentAnalyticsApiTest extends TestCase
             ->assertJsonCount(0, 'data.incidents');
     }
 
+    public function test_open_incidents_are_listed_even_when_the_history_page_has_none(): void
+    {
+        $package = Package::factory()->create(['monitoring_limit' => 20]);
+        $user = User::factory()->create(['package_id' => $package->id]);
+        $monitoring = Monitoring::factory()->for($user)->create();
+        $openIncident = $this->incidentFor($monitoring, ['down_at' => now()->subDays(5)]);
+
+        foreach (range(1, 10) as $index) {
+            $this->incidentFor($monitoring, ['down_at' => now()->subHours($index), 'up_at' => now()]);
+        }
+
+        $this->actingAs($user)->getJson(route('app.incidents.analytics'))
+            ->assertOk()
+            ->assertJsonPath('data.metrics.open', 1)
+            ->assertJsonCount(1, 'data.open_incidents')
+            ->assertJsonPath('data.open_incidents.0.id', $openIncident->id)
+            ->assertJsonCount(10, 'data.incidents');
+    }
+
     public function test_incident_analytics_batches_consensus_and_maintenance_queries(): void
     {
         Date::setTestNow('2026-08-23 12:00:00');

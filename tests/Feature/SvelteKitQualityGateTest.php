@@ -50,7 +50,7 @@ class SvelteKitQualityGateTest extends TestCase
         $this->assertStringContainsString('statusHref("attention")', $dashboard);
         $this->assertStringContainsString('statusHref("maintenance")', $dashboard);
         $this->assertStringContainsString('statusHref("paused")', $dashboard);
-        $this->assertStringContainsString('const openIncidents = $derived(analytics.incidents.filter((incident) => incident.status === "open"));', $incidents);
+        $this->assertStringContainsString('const openIncidents = $derived(analytics.open_incidents);', $incidents);
         $this->assertStringContainsString('<PageHeader title={text("Incidents")}', $incidents);
         $this->assertStringContainsString('function sortHref(', $incidents);
         $this->assertStringContainsString('name="incident_type"', $incidents);
