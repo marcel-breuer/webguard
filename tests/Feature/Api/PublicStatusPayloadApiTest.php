@@ -157,7 +157,10 @@ class PublicStatusPayloadApiTest extends TestCase
         $queries = DB::getQueryLog();
         DB::disableQueryLog();
 
-        $response->assertJsonCount(8, 'data.components.0.monitorings');
+        $response
+            ->assertJsonCount(8, 'data.components.0.monitorings')
+            ->assertJsonPath('data.components.0.monitorings.0.maintenance_window.active', true)
+            ->assertJsonPath('data.components.0.monitorings.0.maintenance_window.recurring', true);
         $this->assertLessThanOrEqual(6, collect($queries)->filter(static fn (array $query): bool => str_contains($query['query'], 'monitoring_response_results'))->count());
         $this->assertLessThanOrEqual(1, collect($queries)->filter(static fn (array $query): bool => str_contains($query['query'], 'maintenance_windows'))->count());
         $this->assertLessThanOrEqual(1, collect($queries)->filter(static fn (array $query): bool => str_contains($query['query'], 'monitoring_daily_results'))->count());

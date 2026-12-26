@@ -73,6 +73,7 @@ class PublicStatusPayloadService
                     'type' => $monitoring->type->value,
                     'status' => $status,
                     'is_under_maintenance' => $monitoring->isUnderMaintenance(),
+                    'maintenance_window' => $monitoring->currentOrUpcomingMaintenanceWindow(),
                     'last_checked_at' => $monitoring->latestResponseResult?->updated_at?->toIso8601String(),
                 ];
             })->values();

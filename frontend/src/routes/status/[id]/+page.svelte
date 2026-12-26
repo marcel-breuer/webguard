@@ -36,21 +36,34 @@
     }
 
     let { data, form }: Props = $props();
+    let appearanceOpen = $state(false);
+    let localeOpen = $state(false);
 
     function text(value: string): string {
         return translate(value, data.locale, data.messages);
     }
 
-    const statusLabel = $derived(text(data.status === "up" ? "All systems operational" : data.status === "down" ? "Major service outage" : data.status === "unknown" ? "Status unavailable" : "Partial service disruption"));
-    const statusClasses = $derived(data.status === "up" ? "border-wg-status-up bg-wg-status-up text-wg-status-up-foreground" : data.status === "down" ? "border-wg-status-down bg-wg-status-down text-wg-status-down-foreground" : data.status === "unknown" ? "border-wg-border bg-wg-surface-muted text-wg-text" : "border-wg-status-degraded bg-wg-status-degraded text-wg-status-degraded-foreground");
-    const maintenanceComponents = $derived((data.components ?? []).filter((component) => component.has_maintenance));
-    const activeIncidents = $derived(data.incidents.filter((incident) => incident.up_at === null));
-    const resolvedIncidents = $derived(data.incidents.filter((incident) => incident.up_at !== null));
-    const stateLabel = (status: string) => text(status === "up" ? "Operational" : status === "down" ? "Down" : "Unknown");
-    const uptime90 = $derived(data.monitoring?.uptime["90"]?.uptime.percentage ?? null);
-    const calendarDays = $derived(Object.values(data.uptime_calendar ?? {}).flatMap((month) => month.days).filter((day) => day.date.slice(0, 10) <= new Date().toISOString().slice(0, 10)).slice(-30));
-    const calendarPoints = $derived(calendarDays.map((day) => day.uptime_percentage === null ? "no-data" as const : day.uptime_percentage >= 97.5 ? "up" as const : day.uptime_percentage >= 90 ? "degraded" as const : "down" as const));
-    const calendarPointLabels = $derived(calendarDays.map((day) => `${calendarDayLabel(day.date)}: ${percentage(day.uptime_percentage)} ${text("Uptime")}`));
+    function statusAccentForeground(value: string | null | undefined): string | undefined {
+        if (!value) return undefined;
+
+        const hex = value.replace(/^#/, "");
+        if (!/^(?:[\da-f]{3}|[\da-f]{6})$/i.test(hex)) return undefined;
+
+        const channels = hex.length === 3
+            ? hex.split("").map((channel) => Number.parseInt(channel + channel, 16))
+            : [0, 2, 4].map((index) => Number.parseInt(hex.slice(index, index + 2), 16));
+        const linear = channels.map((channel) => {
+            const value = channel / 255;
+            return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+        });
+        const luminance = linear[0] * 0.2126 + linear[1] * 0.7152 + linear[2] * 0.0722;
+        const darkLuminance = 0.006;
+        const darkContrast = (luminance + 0.05) / (darkLuminance + 0.05);
+        const lightContrast = 1.05 / (luminance + 0.05);
+
+        return darkContrast >= lightContrast ? "#17101f" : "#ffffff";
+    }
+
     function dateTime(value: string | null): string {
         return formatDateTime(value, text("Not recorded"));
     }
@@ -77,41 +90,263 @@
         });
     }
 
+    const statusLabel = $derived(text(data.status === "up" ? "All systems operational" : data.status === "down" ? "Major service outage" : data.status === "unknown" ? "Status unavailable" : "Partial service disruption"));
+    const statusTileClasses = $derived(data.status === "up" ? "border-wg-status-up bg-wg-status-up text-wg-status-up-foreground" : data.status === "down" ? "border-wg-status-down bg-wg-status-down text-wg-status-down-foreground" : data.status === "unknown" ? "border-wg-border bg-wg-surface-muted text-wg-text" : "border-wg-status-degraded bg-wg-status-degraded text-wg-status-degraded-foreground");
+    const activeIncidents = $derived(data.incidents.filter((incident) => incident.up_at === null));
+    const activeIncident = $derived(activeIncidents[0] ?? null);
+    const resolvedIncidents = $derived(data.incidents.filter((incident) => incident.up_at !== null));
+    const stateLabel = (status: string) => text(status === "up" ? "Operational" : status === "down" ? "Down" : "Unknown");
+    const uptime90 = $derived(data.monitoring?.uptime["90"]?.uptime.percentage ?? null);
+    const calendarDays = $derived(Object.values(data.uptime_calendar ?? {}).flatMap((month) => month.days).filter((day) => day.date.slice(0, 10) <= new Date().toISOString().slice(0, 10)).slice(-30));
+    const calendarPoints = $derived(calendarDays.map((day) => day.uptime_percentage === null ? "no-data" as const : day.uptime_percentage >= 97.5 ? "up" as const : day.uptime_percentage >= 90 ? "degraded" as const : "down" as const));
+    const calendarPointLabels = $derived(calendarDays.map((day) => `${calendarDayLabel(day.date)}: ${percentage(day.uptime_percentage)} ${text("Uptime")}`));
+    const statusUpdatedAt = $derived([
+        data.monitoring?.last_checked_at,
+        ...(data.components ?? []).flatMap((component) => component.monitorings.map((monitoring) => monitoring.last_checked_at)),
+        ...data.incidents.flatMap((incident) => [
+            incident.down_at,
+            incident.up_at,
+            ...incident.updates.map((update) => update.published_at),
+        ]),
+    ].filter((timestamp): timestamp is string => timestamp !== null).sort((left, right) => Date.parse(right) - Date.parse(left))[0] ?? null);
+    const latestActiveUpdate = $derived(activeIncident?.updates.at(-1) ?? null);
+    const maintenanceEntries = $derived((data.components ?? []).flatMap((component) => component.monitorings
+        .filter((monitoring) => monitoring.maintenance_window !== null)
+        .map((monitoring) => ({ componentName: component.name, monitoring }))));
+
 </script>
 
-<svelte:head><title>{text(data.name)} | WebGuard Status</title><meta name="description" content={text(data.description ?? `Current status for ${data.name}.`)} /><meta name="robots" content={data.kind === "status_page" ? "index, follow" : "noindex, nofollow"} /></svelte:head>
+<svelte:head>
+    <title>{text(data.name)} | WebGuard Status</title>
+    <meta name="description" content={text(data.description ?? `Current status for ${data.name}.`)} />
+    <meta name="robots" content={data.kind === "status_page" ? "index, follow" : "noindex, nofollow"} />
+</svelte:head>
 
 <a class="status-skip-link" href="#status-content">{text("Skip to status content")}</a>
-<main id="status-content" class="min-h-screen px-4 py-8 sm:px-6 sm:py-14" style:--wg-accent={data.kind === "status_page" ? data.accent_color ?? undefined : undefined}>
-    <div class="mx-auto w-full max-w-4xl">
-        <header><div class="flex items-center justify-between gap-4"><a class="flex min-w-0 items-center gap-3 text-wg-text no-underline" href="/" aria-label="WebGuard">{#if data.kind === "status_page" && data.logo_url}<img class="size-10 shrink-0 object-contain" src={data.logo_url} alt="" />{:else}<img class="size-10 shrink-0 rounded-xl bg-white object-contain p-0.5" src="/brand/webguard-logo-128.webp" alt="" />{/if}<span class="font-extrabold tracking-tight">WebGuard</span></a><div class="flex gap-2" aria-label={text("Page preferences")}><AppearanceSelector endpoint={null} menuAlign="right" menuPlacement="below" variant="surface" /><LocaleSelector initialLocale={data.locale} endpoint={null} menuAlign="right" menuPlacement="below" variant="surface" /></div></div><h1 class="mt-5 text-[1.75rem] leading-9 font-semibold">{text(data.name)}</h1>{#if data.description}<p class="mt-4 max-w-2xl leading-7 text-wg-text-muted">{text(data.description)}</p>{/if}{#if data.kind === "monitoring" && data.monitoring?.target}<a class="mt-4 inline-block break-all text-sm font-bold text-wg-text" href={data.monitoring.target} target="_blank" rel="noreferrer">{data.monitoring.target}</a>{/if}{#if data.kind === "status_page" && data.footer_text}<p class="mx-auto mt-4 max-w-2xl text-sm text-wg-text-muted">{data.footer_text}</p>{/if}</header>
-
-        <Alert.Root role="region" class={`mt-8 rounded-panel border px-5 py-4 shadow-none ${statusClasses}`} aria-label={text("Overall service status")}>
-            <div class="flex items-center gap-4">
-                {#if data.status === "up"}<CircleCheck class="size-6 shrink-0" aria-hidden="true" />{:else if data.status === "down"}<TriangleAlert class="size-6 shrink-0" aria-hidden="true" />{:else}<CircleHelp class="size-6 shrink-0" aria-hidden="true" />{/if}
-                <h2 class="text-lg font-semibold">{statusLabel}</h2>
+<main
+    id="status-content"
+    class="min-h-screen px-4 py-8 sm:px-6 sm:py-12"
+    style:--wg-accent={data.kind === "status_page" ? data.accent_color ?? undefined : undefined}
+    style:--wg-accent-contrast={data.kind === "status_page" ? statusAccentForeground(data.accent_color) : undefined}
+>
+    <div class="mx-auto w-full max-w-5xl">
+        <header>
+            <div class="flex items-center justify-between gap-4">
+                <a class="flex min-w-0 items-center gap-3 text-wg-text no-underline" href="/" aria-label="WebGuard">
+                    {#if data.kind === "status_page" && data.logo_url}
+                        <img class="size-10 shrink-0 object-contain" src={data.logo_url} alt="" />
+                    {:else}
+                        <img class="size-10 shrink-0 rounded-xl bg-white object-contain p-0.5" src="/brand/webguard-logo-128.webp" alt="" />
+                    {/if}
+                    <span class="font-semibold tracking-tight">WebGuard</span>
+                </a>
+                <div class="flex shrink-0 gap-2" aria-label={text("Page preferences")}>
+                    <AppearanceSelector endpoint={null} bind:open={appearanceOpen} onOpen={() => (localeOpen = false)} menuAlign="right" menuPlacement="below" variant="surface" />
+                    <LocaleSelector initialLocale={data.locale} endpoint={null} bind:open={localeOpen} onOpen={() => (appearanceOpen = false)} menuAlign="right" menuPlacement="below" variant="surface" />
+                </div>
             </div>
-        </Alert.Root>
+            <h1 class="mt-8 text-3xl leading-tight font-semibold">{text(data.name)}</h1>
+            {#if data.description}<p class="mt-3 max-w-2xl leading-7 text-wg-text-muted">{text(data.description)}</p>{/if}
+            {#if data.kind === "monitoring" && data.monitoring?.target}<a class="mt-3 inline-block break-all text-sm font-bold text-wg-text" href={data.monitoring.target} target="_blank" rel="noreferrer">{data.monitoring.target}</a>{/if}
+        </header>
 
-        {#if activeIncidents.length > 0}<section class="mt-6" aria-labelledby="active-incidents-heading"><Card.Root class="border-wg-status-down p-5 sm:p-6"><h2 id="active-incidents-heading" class="text-base font-semibold">{text("Active incidents")}</h2><ul class="mt-3 divide-y divide-wg-border">{#each activeIncidents as incident, index (`active-${incident.monitoring_name}-${index}`)}<li class="py-3 first:pt-0 last:pb-0"><div class="flex flex-wrap items-center justify-between gap-2"><span class="font-semibold">{incident.monitoring_name}</span><span class="text-sm text-wg-text-muted">{text("Ongoing")} · {text("Started")} <time datetime={incident.down_at}>{dateTime(incident.down_at)}</time></span></div>{@render Updates(incident.updates)}</li>{/each}</ul></Card.Root></section>{/if}
+        <Card.Root as="section" class="wg-panel mt-8 p-5 sm:p-8" role="region" aria-label={text("Overall service status")}>
+            <div class="flex items-start gap-5 sm:gap-6">
+                <div class={`grid size-16 shrink-0 place-items-center rounded-2xl border sm:size-20 ${statusTileClasses}`}>
+                    {#if data.status === "up"}
+                        <CircleCheck class="size-8 sm:size-10" aria-hidden="true" />
+                    {:else if data.status === "down"}
+                        <TriangleAlert class="size-8 sm:size-10" aria-hidden="true" />
+                    {:else}
+                        <CircleHelp class="size-8 sm:size-10" aria-hidden="true" />
+                    {/if}
+                </div>
+                <div class="min-w-0 pt-1">
+                    {#if activeIncident}<p class="text-sm font-semibold text-wg-status-down-foreground">{statusLabel}</p>{/if}
+                    <h2 class="mt-1 text-2xl leading-tight font-semibold sm:text-[2rem]">{activeIncident?.monitoring_name ?? statusLabel}</h2>
+                    {#if activeIncident}
+                        <p class="mt-3 text-sm text-wg-text-muted">{text("Ongoing")} · {text("Started")} <time datetime={activeIncident.down_at}>{dateTime(activeIncident.down_at)}</time></p>
+                        {#if latestActiveUpdate}<p class="mt-3 max-w-3xl leading-6 text-wg-text-muted">{latestActiveUpdate.message}</p>{/if}
+                    {:else if statusUpdatedAt}
+                        <p class="mt-3 text-sm text-wg-text-muted">{text("Last updated")} <time datetime={statusUpdatedAt}>{dateTime(statusUpdatedAt)}</time></p>
+                    {/if}
+                </div>
+            </div>
+        </Card.Root>
 
-        {#if data.kind === "status_page" && maintenanceComponents.length > 0}<section class="mt-6" aria-labelledby="maintenance-heading"><Card.Root class="border-wg-border p-5 sm:p-6"><h2 id="maintenance-heading" class="text-base font-semibold">{text("Scheduled maintenance")}</h2><ul class="mt-4 grid gap-2">{#each maintenanceComponents as component (component.id)}<li class="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-wg-surface-muted px-4 py-3"><span class="font-semibold">{component.name}</span><Badge class="bg-wg-status-maintenance text-wg-status-maintenance-foreground">{text("Maintenance")}</Badge></li>{/each}</ul></Card.Root></section>{/if}
+        {#if data.incidents.length > 0}
+            <Card.Root as="section" class="wg-panel mt-6 p-5 sm:p-7" aria-labelledby="incidents-heading">
+                <h2 id="incidents-heading" class="text-lg font-semibold">{text("Recent incidents")}</h2>
+                <ol class="mt-5 border-s border-wg-border ps-5">
+                    {#each data.incidents as incident, index (`${incident.monitoring_name}-${index}`)}
+                        <li class="relative pb-6 last:pb-0">
+                            <span class={`absolute -start-[1.63rem] top-1.5 size-2.5 rounded-full ring-4 ring-wg-surface ${incident.up_at === null ? "bg-wg-status-down-solid" : "bg-wg-status-up-solid"}`} aria-hidden="true"></span>
+                            <article>
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <h3 class="font-semibold">{incident.monitoring_name}</h3>
+                                    <Badge class={incident.up_at === null ? "bg-wg-status-down text-wg-status-down-foreground" : "bg-wg-status-up text-wg-status-up-foreground"}>{text(incident.up_at === null ? "Ongoing" : "Resolved")}</Badge>
+                                </div>
+                                <p class="mt-2 text-sm text-wg-text-muted">{text("Started")} <time datetime={incident.down_at}>{dateTime(incident.down_at)}</time>{#if incident.up_at} · {text("Resolved")} <time datetime={incident.up_at}>{dateTime(incident.up_at)}</time>{/if}</p>
+                                {@render Updates(incident.updates)}
+                            </article>
+                        </li>
+                    {/each}
+                </ol>
+            </Card.Root>
+        {/if}
 
-        {#if data.kind === "status_page" && data.announcement}<Alert.Root role="region" class="mt-6 rounded-panel border border-wg-border bg-wg-surface p-5 text-wg-text sm:p-6" aria-labelledby="status-page-announcement"><p class="text-xs font-medium text-wg-text-muted">{text("Announcement")}</p><h2 id="status-page-announcement" class="mt-2 text-base font-semibold">{text(data.announcement.title)}</h2><p class="mt-3 whitespace-pre-line leading-6">{text(data.announcement.message)}</p>{#if data.announcement.published_at}<p class="mt-4 text-xs text-wg-text-muted ">{text("Published")} {dateTime(data.announcement.published_at)}</p>{/if}</Alert.Root>{/if}
+        {#if maintenanceEntries.length > 0}
+            <Card.Root as="section" class="wg-panel mt-6 p-5 sm:p-7" aria-labelledby="maintenance-heading">
+                <h2 id="maintenance-heading" class="text-lg font-semibold">{text("Scheduled maintenance")}</h2>
+                <ol class="mt-5 border-s border-wg-border ps-5">
+                    {#each maintenanceEntries as entry (`${entry.componentName}-${entry.monitoring.id}`)}
+                        <li class="relative pb-6 last:pb-0">
+                            <span class={`absolute -start-[1.63rem] top-1.5 size-2.5 rounded-full ring-4 ring-wg-surface ${entry.monitoring.maintenance_window?.active ? "bg-wg-status-degraded-solid" : "bg-wg-text-muted"}`} aria-hidden="true"></span>
+                            <article>
+                                <div class="flex flex-wrap items-start justify-between gap-2">
+                                    <div class="min-w-0">
+                                        <h3 class="font-semibold">{entry.monitoring.name}</h3>
+                                        <p class="mt-1 text-sm text-wg-text-muted">{text(entry.componentName)}</p>
+                                    </div>
+                                    <Badge class="bg-wg-status-maintenance text-wg-status-maintenance-foreground">{text(entry.monitoring.maintenance_window?.active ? "Maintenance in progress" : "Upcoming maintenance")}</Badge>
+                                </div>
+                                {#if entry.monitoring.maintenance_window}
+                                    <p class="mt-3 text-sm text-wg-text-muted"><time datetime={entry.monitoring.maintenance_window.starts_at}>{dateTime(entry.monitoring.maintenance_window.starts_at)}</time> – <time datetime={entry.monitoring.maintenance_window.ends_at}>{dateTime(entry.monitoring.maintenance_window.ends_at)}</time></p>
+                                {/if}
+                            </article>
+                        </li>
+                    {/each}
+                </ol>
+            </Card.Root>
+        {/if}
 
-        {#if data.kind === "status_page"}<section class="mt-8 grid gap-4" aria-label={text("Service components")}>{#each data.components ?? [] as component (component.id)}<Card.Root as="section" class="p-5 sm:p-6"><div class="flex flex-wrap items-start justify-between gap-3"><div class="min-w-0"><h2 class="text-base font-semibold">{text(component.name)}</h2>{#if component.description}<p class="mt-2 text-sm leading-6 text-wg-text-muted">{text(component.description)}</p>{/if}</div>{@render StatusIndicator(component.status)}</div><div class="mt-4 divide-y divide-wg-border">{#each component.monitorings as monitoring (monitoring.id)}<div class="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between"><div class="min-w-0"><p class="font-semibold">{monitoring.name}</p><p class="mt-1 text-sm text-wg-text-muted">{monitoringTypeLabel(monitoring.type)}{#if monitoring.last_checked_at}{" · "}{text("Last checked")} {dateTime(monitoring.last_checked_at)}{/if}</p></div><div class="flex shrink-0 flex-wrap items-center gap-2">{#if monitoring.is_under_maintenance}<Badge class="gap-1.5 bg-wg-status-maintenance text-wg-status-maintenance-foreground"><TriangleAlert class="size-4" aria-hidden="true" />{text("Maintenance")}</Badge>{/if}{@render StatusIndicator(monitoring.status)}</div></div>{/each}</div></Card.Root>{/each}</section>{:else if data.monitoring}<Card.Root as="section" class="mt-6 p-5 sm:p-6"><div class="flex flex-wrap items-start justify-between gap-4"><div><h2 class="text-base font-semibold">{text(data.name)}</h2><p class="mt-2 text-sm text-wg-text-muted">{monitoringTypeLabel(data.monitoring.type)}{#if data.monitoring.last_checked_at} · {text("Last checked")} {dateTime(data.monitoring.last_checked_at)}{/if}</p></div><div class="flex flex-wrap gap-2">{#if data.monitoring.is_under_maintenance}<Badge class="gap-1.5 bg-wg-status-maintenance text-wg-status-maintenance-foreground"><TriangleAlert class="size-4" aria-hidden="true" />{text("Maintenance")}</Badge>{/if}{@render StatusIndicator(data.status)}</div></div>{#if data.monitoring.maintenance_window}<Alert.Root variant="inline" role="note" class="mt-5 rounded-xl bg-wg-status-maintenance p-4 text-sm text-wg-status-maintenance-foreground"><Alert.Title class="font-bold">{text(data.monitoring.maintenance_window.active ? "Maintenance in progress" : "Upcoming maintenance")}</Alert.Title><Alert.Description class="mt-1 text-inherit [text-wrap:wrap]">{dateTime(data.monitoring.maintenance_window.starts_at)} · {data.monitoring.maintenance_window.ends_at ? dateTime(data.monitoring.maintenance_window.ends_at) : text("Open-ended")}</Alert.Description></Alert.Root>{/if}{#if data.monitoring.http_status_code}<p class="mt-5 text-sm text-wg-text-muted">HTTP {data.monitoring.http_status_code}</p>{/if}</Card.Root>{/if}
+        {#if data.kind === "status_page" && data.announcement}
+            <Alert.Root role="region" class="wg-panel mt-6 p-5 text-wg-text sm:p-7" aria-labelledby="status-page-announcement">
+                <p class="text-sm font-medium text-wg-text-muted">{text("Announcement")}</p>
+                <h2 id="status-page-announcement" class="mt-2 text-lg font-semibold">{text(data.announcement.title)}</h2>
+                <p class="mt-3 whitespace-pre-line leading-6">{text(data.announcement.message)}</p>
+                {#if data.announcement.published_at}<p class="mt-4 text-sm text-wg-text-muted">{text("Published")} <time datetime={data.announcement.published_at}>{dateTime(data.announcement.published_at)}</time></p>{/if}
+            </Alert.Root>
+        {/if}
 
-        {#if calendarDays.length > 0}<Card.Root as="section" class="mt-8 p-5 sm:p-6">
-            <h2 class="text-base font-semibold">{text("30-day uptime")}</h2>
-            <p class="mt-2 text-sm text-wg-text-muted">{text("Each bar represents a day of aggregated availability.")}</p>
-            <AvailabilityRibbon class="mt-5 h-8 w-full" points={calendarPoints} pointLabels={calendarPointLabels} ariaLabel={text("Daily availability over the last 30 days")} />
-        </Card.Root>{/if}
+        {#if data.kind === "status_page"}
+            <Card.Root as="section" class="wg-panel mt-8 overflow-hidden p-0" aria-label={text("Service components")}>
+                <header class="px-5 pt-5 sm:px-7 sm:pt-7">
+                    <h2 class="text-lg font-semibold">{text("Service components")}</h2>
+                    {#if calendarDays.length > 0}
+                        <div class="wg-inset mt-5 p-4">
+                            <p class="text-sm font-medium text-wg-text-muted">{text("Daily availability over the last 30 days")}</p>
+                            <AvailabilityRibbon class="mt-3 h-6" points={calendarPoints} pointLabels={calendarPointLabels} ariaLabel={text("Daily availability over the last 30 days")} />
+                        </div>
+                    {/if}
+                </header>
+                <div class="mt-5 divide-y divide-wg-border">
+                    {#each data.components ?? [] as component (component.id)}
+                        <section class="px-5 py-5 sm:px-7" aria-labelledby={`component-${component.id}`}>
+                            <div class="flex flex-wrap items-center justify-between gap-3">
+                                <div class="min-w-0">
+                                    <h3 id={`component-${component.id}`} class="text-base font-semibold">{text(component.name)}</h3>
+                                    {#if component.description}<p class="mt-1 text-sm leading-6 text-wg-text-muted">{text(component.description)}</p>{/if}
+                                </div>
+                                <div class="flex shrink-0 flex-wrap items-center gap-2">
+                                    {#if component.has_maintenance}<Badge class="bg-wg-status-maintenance text-wg-status-maintenance-foreground">{text("Maintenance")}</Badge>{/if}
+                                    {@render StatusIndicator(component.status)}
+                                </div>
+                            </div>
+                            {#if component.monitorings.length > 0}
+                                <div class="mt-4 divide-y divide-wg-border">
+                                    {#each component.monitorings as monitoring (monitoring.id)}
+                                        <div class="flex flex-col gap-2 py-4 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between">
+                                            <div class="min-w-0">
+                                                <p class="font-medium">{text(monitoring.name)}</p>
+                                                <p class="mt-1 text-sm text-wg-text-muted">{monitoringTypeLabel(monitoring.type)}{#if monitoring.last_checked_at} · {text("Last checked")} {dateTime(monitoring.last_checked_at)}{/if}</p>
+                                            </div>
+                                            <div class="flex shrink-0 flex-wrap items-center gap-2">
+                                                {#if monitoring.is_under_maintenance}<Badge class="bg-wg-status-maintenance text-wg-status-maintenance-foreground">{text("Maintenance")}</Badge>{/if}
+                                                {@render StatusIndicator(monitoring.status)}
+                                            </div>
+                                        </div>
+                                    {/each}
+                                </div>
+                            {/if}
+                        </section>
+                    {/each}
+                </div>
+            </Card.Root>
+        {:else if data.monitoring}
+            <Card.Root as="section" class="wg-panel mt-6 p-5 sm:p-7">
+                <div class="flex flex-wrap items-start justify-between gap-4">
+                    <div>
+                        <h2 class="text-lg font-semibold">{text(data.name)}</h2>
+                        <p class="mt-2 text-sm text-wg-text-muted">{monitoringTypeLabel(data.monitoring.type)}{#if data.monitoring.last_checked_at} · {text("Last checked")} {dateTime(data.monitoring.last_checked_at)}{/if}</p>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                        {#if data.monitoring.is_under_maintenance}<Badge class="bg-wg-status-maintenance text-wg-status-maintenance-foreground">{text("Maintenance")}</Badge>{/if}
+                        {@render StatusIndicator(data.status)}
+                    </div>
+                </div>
+                {#if data.monitoring.maintenance_window}
+                    <Alert.Root variant="inline" role="note" class="wg-inset mt-5 p-4 text-sm text-wg-text">
+                        <Alert.Title class="font-semibold">{text(data.monitoring.maintenance_window.active ? "Maintenance in progress" : "Upcoming maintenance")}</Alert.Title>
+                        <Alert.Description class="mt-1 text-inherit [text-wrap:wrap]"><time datetime={data.monitoring.maintenance_window.starts_at}>{dateTime(data.monitoring.maintenance_window.starts_at)}</time> · <time datetime={data.monitoring.maintenance_window.ends_at}>{dateTime(data.monitoring.maintenance_window.ends_at)}</time></Alert.Description>
+                    </Alert.Root>
+                {/if}
+                {#if data.monitoring.http_status_code}<p class="mt-5 text-sm text-wg-text-muted">HTTP {data.monitoring.http_status_code}</p>{/if}
+            </Card.Root>
+        {/if}
 
-        {#if data.kind === "monitoring" && data.monitoring}<section class="mt-8"><h2 class="text-base font-semibold">{text("Uptime")}</h2><div class="mt-4 grid gap-4 sm:grid-cols-3">{#each [7, 30, 90] as days}<Card.Root class="p-5"><p class="font-bold">{text("Last")} {formatNumber(days)} {text("days")}</p><p class="mt-3 text-3xl font-bold text-wg-text">{percentage(data.monitoring.uptime[String(days)]?.uptime.percentage ?? null)}</p>{#if days === 90 && uptime90 !== null}<div class="mt-4"><svg class="h-2 w-full overflow-hidden rounded-full" role="progressbar" aria-label={text("Last 90 days")} aria-valuemin="0" aria-valuemax="100" aria-valuenow={Math.min(100, Math.max(0, uptime90))}><rect width="100%" height="100%" class="fill-wg-surface-muted" /><rect width={`${Math.min(100, Math.max(0, uptime90))}%`} height="100%" class="fill-wg-status-up-foreground" /></svg></div>{/if}<p class="mt-2 text-sm text-wg-text-muted">{formatNumber(data.monitoring.uptime[String(days)]?.downtime.incidents_count ?? 0)} {text("incidents")}</p></Card.Root>{/each}</div></section>{/if}
+        {#if data.kind === "monitoring" && data.monitoring}
+            <section class="mt-8" aria-labelledby="uptime-heading">
+                <h2 id="uptime-heading" class="text-lg font-semibold">{text("Uptime")}</h2>
+                <div class="mt-4 grid gap-4 sm:grid-cols-3">
+                    {#each [7, 30, 90] as days}
+                        <Card.Root class="wg-panel p-5">
+                            <p class="font-semibold">{text("Last")} {formatNumber(days)} {text("days")}</p>
+                            <p class="mt-3 text-3xl font-semibold text-wg-text">{percentage(data.monitoring.uptime[String(days)]?.uptime.percentage ?? null)}</p>
+                            {#if days === 90 && uptime90 !== null}
+                                <div class="mt-4">
+                                    <svg class="h-2 w-full overflow-hidden rounded-full" role="progressbar" aria-label={text("Last 90 days")} aria-valuemin="0" aria-valuemax="100" aria-valuenow={Math.min(100, Math.max(0, uptime90))}>
+                                        <rect width="100%" height="100%" class="fill-wg-surface-muted" />
+                                        <rect width={`${Math.min(100, Math.max(0, uptime90))}%`} height="100%" class="fill-wg-status-up-foreground" />
+                                    </svg>
+                                </div>
+                            {/if}
+                            <p class="mt-2 text-sm text-wg-text-muted">{formatNumber(data.monitoring.uptime[String(days)]?.downtime.incidents_count ?? 0)} {text("incidents")}</p>
+                        </Card.Root>
+                    {/each}
+                </div>
+            </section>
+        {/if}
 
-        <Card.Root as="section" class="mt-8 p-5 sm:p-6"><div class="flex flex-col gap-4 md:flex-row md:items-start md:justify-between"><div><h2 class="text-base font-semibold">{text("Subscribe to updates")}</h2><p class="mt-2 text-sm leading-6 text-wg-text-muted">{text("Receive email notifications when this status changes.")}</p></div><form method="POST" class="grid w-full gap-3 md:max-w-md" use:enhance novalidate><Label class="sr-only" for="subscriber-email">{text("Email address")}</Label><div class="flex flex-col gap-3 sm:flex-row"><Input id="subscriber-email" class="min-w-0 flex-1" name="email" type="email" autocomplete="email" required placeholder="you@example.com" aria-describedby={form?.error ? "subscriber-email-error" : undefined} value={form?.email ?? ""} /><Button type="submit">{text("Subscribe")}</Button></div>{#if data.subscriptionNotice}<Alert.Root variant="inline" class="text-sm font-bold text-wg-status-up-foreground" role="status" aria-live="polite">{text(data.subscriptionNotice)}</Alert.Root>{/if}{#if form?.message}<Alert.Root variant="inline" class="text-sm font-bold text-wg-status-up-foreground" role="status" aria-live="polite">{text(form.message)}</Alert.Root>{/if}{#if form?.error}<Alert.Root id="subscriber-email-error" variant="destructive" role="alert" aria-live="assertive"><Alert.Description>{text(form.error)}</Alert.Description></Alert.Root>{/if}</form></div></Card.Root>
+        <Card.Root as="section" class="wg-panel mt-8 p-5 sm:p-7">
+            <div class="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+                <div>
+                    <h2 class="text-lg font-semibold">{text("Subscribe to updates")}</h2>
+                    <p class="mt-2 max-w-md text-sm leading-6 text-wg-text-muted">{text("Receive email notifications when this status changes.")}</p>
+                </div>
+                <form method="POST" class="grid w-full gap-3 md:max-w-md" use:enhance novalidate>
+                    <Label class="sr-only" for="subscriber-email">{text("Email address")}</Label>
+                    <div class="flex flex-col gap-3 sm:flex-row">
+                        <Input id="subscriber-email" class="min-w-0 flex-1" name="email" type="email" autocomplete="email" required placeholder="you@example.com" aria-describedby={form?.error ? "subscriber-email-error" : undefined} value={form?.email ?? ""} />
+                        <Button type="submit">{text("Subscribe")}</Button>
+                    </div>
+                    {#if data.subscriptionNotice}<Alert.Root variant="inline" class="text-sm font-semibold text-wg-status-up-foreground" role="status" aria-live="polite">{text(data.subscriptionNotice)}</Alert.Root>{/if}
+                    {#if form?.message}<Alert.Root variant="inline" class="text-sm font-semibold text-wg-status-up-foreground" role="status" aria-live="polite">{text(form.message)}</Alert.Root>{/if}
+                    {#if form?.error}<Alert.Root id="subscriber-email-error" variant="destructive" role="alert" aria-live="assertive"><Alert.Description>{text(form.error)}</Alert.Description></Alert.Root>{/if}
+                </form>
+            </div>
+        </Card.Root>
 
-        <Card.Root as="section" class="mt-8 p-5 sm:p-6"><h2 class="text-base font-semibold">{text("Recent incidents")}</h2>{#if resolvedIncidents.length === 0}<Empty.Root class="mt-4 items-start border-0 p-0 text-left"><Empty.Description>{text("No resolved incidents have been recorded.")}</Empty.Description></Empty.Root>{:else}<div class="mt-4 divide-y divide-wg-border">{#each resolvedIncidents as incident, index (`${incident.monitoring_name}-${index}`)}<article class="py-5 first:pt-0 last:pb-0"><div class="flex flex-wrap items-center justify-between gap-3"><h3 class="font-bold">{incident.monitoring_name}</h3><Badge class="bg-wg-status-up text-wg-status-up-foreground">{text("Resolved")}</Badge></div><p class="mt-2 text-sm text-wg-text-muted">{text("Started")} <time datetime={incident.down_at}>{dateTime(incident.down_at)}</time> · {text("Resolved")} <time datetime={incident.up_at}>{dateTime(incident.up_at)}</time></p>{@render Updates(incident.updates)}</article>{/each}</div>{/if}</Card.Root>
+        {#if data.incidents.length === 0}
+            <Card.Root as="section" class="wg-panel mt-6 p-5 sm:p-7" aria-labelledby="incidents-heading">
+                <h2 id="incidents-heading" class="text-lg font-semibold">{text("Recent incidents")}</h2>
+                <Empty.Root class="mt-4 items-start border-0 p-0 text-left"><Empty.Description>{text("No resolved incidents have been recorded.")}</Empty.Description></Empty.Root>
+            </Card.Root>
+        {/if}
+
+        {#if data.kind === "status_page" && data.footer_text}
+            <footer class="mt-8 border-t border-wg-border py-5 text-sm leading-6 text-wg-text-muted">{text(data.footer_text)}</footer>
+        {/if}
     </div>
 </main>
 
@@ -122,4 +357,19 @@
     </Badge>
 {/snippet}
 
-{#snippet Updates(updates: typeof data.incidents[number]["updates"])}{#if updates.length > 0}<ul class="mt-3 grid gap-3">{#each updates as update, updateIndex (`${update.published_at}-${updateIndex}`)}<li class="rounded-lg bg-wg-surface-muted p-3"><p class="flex items-center gap-2 text-sm font-semibold"><span class="size-2 shrink-0 rounded-full bg-wg-surface-selected" aria-hidden="true"></span>{updateStatusLabel(update.status)}</p><p class="mt-1 text-sm leading-6 text-wg-text-muted">{update.message}</p><p class="mt-1 text-xs text-wg-text-muted"><time datetime={update.published_at}>{dateTime(update.published_at)}</time></p></li>{/each}</ul>{/if}{/snippet}
+{#snippet Updates(updates: typeof data.incidents[number]["updates"])}
+    {#if updates.length > 0}
+        <ol class="mt-4 border-s border-wg-border ps-4">
+            {#each updates as update, updateIndex (`${update.published_at}-${updateIndex}`)}
+                <li class="relative pb-4 last:pb-0">
+                    <span class="absolute -start-[1.3rem] top-1.5 size-2 rounded-full bg-wg-surface-selected" aria-hidden="true"></span>
+                    <p class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-semibold">
+                        <span>{updateStatusLabel(update.status)}</span>
+                        {#if update.published_at}<time class="font-normal text-wg-text-muted" datetime={update.published_at}>{dateTime(update.published_at)}</time>{/if}
+                    </p>
+                    <p class="mt-1 leading-6 text-wg-text-muted">{update.message}</p>
+                </li>
+            {/each}
+        </ol>
+    {/if}
+{/snippet}

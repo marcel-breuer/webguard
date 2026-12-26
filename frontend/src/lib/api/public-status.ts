@@ -33,6 +33,7 @@ export interface PublicStatusPayload {
             type: string;
             status: "up" | "down" | "unknown";
             is_under_maintenance: boolean;
+            maintenance_window: { active: boolean; starts_at: string; ends_at: string; recurring: boolean } | null;
             last_checked_at: string | null;
         }>;
     }>;
