@@ -174,7 +174,7 @@ class MobileMaintenanceApiTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.0.can_manage', false)
             ->assertJsonPath('data.0.target.manageable_monitoring_ids', []);
-        $this->deleteJson('/api/mobile/maintenance/one-off/' . $monitoring->id)->assertNotFound();
+        $this->deleteJson('/api/mobile/maintenance/one-off/' . $monitoring->id)->assertForbidden();
         $this->patchJson('/api/mobile/maintenance/recurring/' . $maintenanceWindow->id, ['enabled' => false])->assertForbidden();
 
         $this->assertDatabaseHas('monitorings', ['id' => $monitoring->id, 'maintenance_from' => '2026-03-30 14:00:00']);

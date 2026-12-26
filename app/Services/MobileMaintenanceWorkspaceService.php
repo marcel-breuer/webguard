@@ -121,6 +121,10 @@ final class MobileMaintenanceWorkspaceService
         $fingerprint = hash('sha256', json_encode(Arr::sortRecursive($attributes), JSON_THROW_ON_ERROR));
 
         return DB::transaction(function () use ($user, $attributes, $idempotencyKey, $fingerprint): array {
+            if ($user->isDemo()) {
+                User::query()->whereKey($user->getKey())->lockForUpdate()->firstOrFail();
+            }
+
             $operation = MobileMaintenanceOperation::query()
                 ->where('user_id', $user->id)
                 ->where('idempotency_key', $idempotencyKey)
@@ -134,6 +138,26 @@ final class MobileMaintenanceWorkspaceService
                 }
 
                 return ['operation' => $operation, 'created' => false];
+            }
+
+            if ($user->isDemo() && MobileMaintenanceOperation::query()->where('user_id', $user->id)->where('operation', 'schedule')->count() >= 20) {
+                throw ValidationException::withMessages(['mode' => [__('maintenance.demo_limit')]]);
+            }
+
+            $targetMonitorings = $this->targetMonitorings($user, $attributes);
+            $targets = (clone $targetMonitorings)->get(['monitorings.id', 'maintenance_from', 'maintenance_until']);
+            $monitoringIds = $targets->pluck('id')->all();
+            $groupContainsForeignMonitoring = $user->isDemo() && $attributes['scope'] === 'group'
+                && DB::table('monitoring_group_monitoring')
+                    ->join('monitorings', 'monitoring_group_monitoring.monitoring_id', '=', 'monitorings.id')
+                    ->where('monitoring_group_monitoring.monitoring_group_id', (string) $attributes['monitoring_group_id'])
+                    ->where(fn ($builder) => $builder->where('monitorings.user_id', '!=', $user->id)
+                        ->orWhereNull('monitorings.user_id')
+                        ->orWhereNotNull('monitorings.team_id'))
+                    ->exists();
+            if ($user->isDemo() && ($monitoringIds === [] || $groupContainsForeignMonitoring
+                || count($monitoringIds) !== $this->requestedTargetCount($attributes))) {
+                throw ValidationException::withMessages(['scope' => [__('maintenance.demo_private_only')]]);
             }
 
             if ($attributes['mode'] === 'recurring') {
@@ -151,14 +175,32 @@ final class MobileMaintenanceWorkspaceService
                 ]);
                 $result = ['kind' => 'recurring', 'maintenance_window_id' => $maintenanceWindow->id];
             } else {
-                $updatedCount = $this->targetMonitorings($user, $attributes)->update([
-                    'maintenance_from' => StorageTime::convert($attributes['maintenance_from']),
-                    'maintenance_until' => isset($attributes['maintenance_until'])
-                        ? StorageTime::convert($attributes['maintenance_until'])
-                        : null,
+                $plannedMaintenanceFrom = StorageTime::convertRequired($attributes['maintenance_from']);
+                $plannedMaintenanceUntil = isset($attributes['maintenance_until'])
+                    ? StorageTime::convert($attributes['maintenance_until'])
+                    : null;
+                $updatedCount = (clone $targetMonitorings)->update([
+                    'maintenance_from' => $plannedMaintenanceFrom,
+                    'maintenance_until' => $plannedMaintenanceUntil,
                 ]);
                 $maintenanceWindow = null;
                 $result = ['kind' => 'one_off', 'updated_count' => $updatedCount];
+            }
+
+            if ($user->isDemo()) {
+                $result['_demo_reset_monitoring_ids'] = $attributes['mode'] === 'one_off' ? $monitoringIds : [];
+                $result['_demo_previous_maintenance'] = $attributes['mode'] === 'one_off'
+                    ? $targets->mapWithKeys(fn (Monitoring $monitoring): array => [$monitoring->id => [
+                        'maintenance_from' => $monitoring->maintenance_from?->toIso8601String(),
+                        'maintenance_until' => $monitoring->maintenance_until?->toIso8601String(),
+                    ]])->all()
+                    : [];
+                if ($attributes['mode'] === 'one_off') {
+                    $result['_demo_planned_maintenance'] = [
+                        'maintenance_from' => $plannedMaintenanceFrom->toIso8601String(),
+                        'maintenance_until' => $plannedMaintenanceUntil?->toIso8601String(),
+                    ];
+                }
             }
 
             $operation = MobileMaintenanceOperation::query()->create([
@@ -170,7 +212,9 @@ final class MobileMaintenanceWorkspaceService
                 'result' => $result,
             ]);
 
-            if ($attributes['mode'] === 'recurring') {
+            if ($user->isDemo()) {
+                // Demo writes stay local to the sandbox and never notify subscribers.
+            } elseif ($attributes['mode'] === 'recurring') {
                 $maintenanceWindow = MaintenanceWindow::query()->findOrFail($operation->maintenance_window_id);
                 $this->plannedMaintenanceNotificationService->notifyForRecurring($maintenanceWindow);
             } else {
@@ -242,6 +286,10 @@ final class MobileMaintenanceWorkspaceService
     {
         $query = Monitoring::query()->manageableBy($user);
 
+        if ($user->isDemo()) {
+            $query->where('user_id', $user->id)->whereNull('team_id');
+        }
+
         if ($attributes['scope'] === 'group') {
             return $query->whereHas('groups', fn (Builder $builder): Builder => $builder->whereKey((string) $attributes['monitoring_group_id']));
         }
@@ -252,5 +300,17 @@ final class MobileMaintenanceWorkspaceService
     private function monitoringForManagement(User $user, string $monitoring): Monitoring
     {
         return Monitoring::query()->manageableBy($user)->whereKey($monitoring)->firstOrFail();
+    }
+
+    /** @param array<string, mixed> $attributes */
+    private function requestedTargetCount(array $attributes): int
+    {
+        if ($attributes['scope'] === 'monitoring') {
+            return 1;
+        }
+
+        return (int) DB::table('monitoring_group_monitoring')
+            ->where('monitoring_group_id', (string) $attributes['monitoring_group_id'])
+            ->count();
     }
 }

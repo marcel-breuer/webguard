@@ -138,7 +138,7 @@ Route::group(
 );
 
 Route::group(
-    ['prefix' => 'api', 'as' => 'app.', 'middleware' => ['auth:sanctum', TrackApiUsage::class, RequireExternalApiAbility::class]],
+    ['prefix' => 'api', 'as' => 'app.', 'middleware' => ['auth:sanctum', TrackApiUsage::class, RequireExternalApiAbility::class, \App\Http\Middleware\BlockDemoWrites::class]],
     function (): void {
         require __DIR__ . '/api/ui.php';
         require __DIR__ . '/api/internal.php';

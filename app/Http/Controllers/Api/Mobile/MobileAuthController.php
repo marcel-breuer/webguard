@@ -24,6 +24,8 @@ class MobileAuthController extends Controller
             throw $mobileLoginRequest->failedLogin();
         }
 
+        abort_if($user->isDemo(), 403);
+
         $token = $user->createToken('ios-app:' . $mobileLoginRequest->deviceName())->plainTextToken;
 
         return response()->json([

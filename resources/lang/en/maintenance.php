@@ -3,6 +3,11 @@
 declare(strict_types=1);
 
 return [
+    'demo_limit' => 'The demo workspace allows up to 20 maintenance windows per hour.',
+    'demo_private_only' => 'Demo maintenance can only target monitorings in this workspace.',
+    'demo_end_required' => 'A maintenance end time is required in the demo workspace.',
+    'demo_window_limit' => 'Demo maintenance can start at most 90 days ahead and last up to 30 days.',
+    'demo_start_limit' => 'Demo maintenance can start at most 90 days ahead.',
     'title' => 'Maintenance',
     'schedule' => [
         'heading' => 'Schedule maintenance',

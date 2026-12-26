@@ -195,7 +195,7 @@ Route::middleware(MeasureInternalUiRequest::class)->group(function (): void {
         Route::get('/maintenance/capabilities', [MobileMaintenanceController::class, 'capabilities'])->name('maintenance.capabilities');
         Route::get('/maintenance/one-off', [MobileMaintenanceController::class, 'oneOffIndex'])->name('maintenance.one-off.index');
         Route::get('/maintenance/recurring', [MobileMaintenanceController::class, 'recurringIndex'])->name('maintenance.recurring.index');
-        Route::post('/maintenance', [MobileMaintenanceController::class, 'store'])->name('maintenance.store');
+        Route::post('/maintenance', [MobileMaintenanceController::class, 'store'])->middleware(\App\Http\Middleware\ThrottleDemoSandbox::class)->name('maintenance.store');
         Route::patch('/maintenance/recurring/{maintenanceWindow}', [MobileMaintenanceController::class, 'updateRecurring'])->name('maintenance.recurring.update');
         Route::delete('/maintenance/one-off/{monitoring}', [MobileMaintenanceController::class, 'cancelOneOff'])->name('maintenance.one-off.destroy');
         Route::get('/dashboard', DashboardController::class)->name('dashboard');
@@ -206,7 +206,7 @@ Route::middleware(MeasureInternalUiRequest::class)->group(function (): void {
         Route::get('/incidents/{incident}/diagnosis', [IncidentDiagnosisController::class, 'show'])->name('incidents.diagnosis.show');
         Route::post('/incidents/{incident}/diagnosis', [IncidentDiagnosisController::class, 'recompute'])->name('incidents.diagnosis.recompute');
         Route::get('/incidents/{incident}/workspace', [IncidentWorkspaceController::class, 'show'])->name('incidents.workspace.show');
-        Route::post('/incidents/{incident}/acknowledge', IncidentAcknowledgementController::class)->name('incidents.acknowledge');
+        Route::post('/incidents/{incident}/acknowledge', IncidentAcknowledgementController::class)->middleware(\App\Http\Middleware\ThrottleDemoSandbox::class)->name('incidents.acknowledge');
         Route::post('/monitoring-imports/preview', [MonitoringImportController::class, 'preview'])->middleware('throttle:10,1')->name('monitoring-imports.preview');
         Route::post('/monitoring-imports/confirm', [MonitoringImportController::class, 'confirm'])->middleware('throttle:10,1')->name('monitoring-imports.confirm');
         Route::get('/monitorings', MonitoringIndexController::class)->name('monitorings.index');

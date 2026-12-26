@@ -10,12 +10,15 @@
     import * as DropdownMenu from "#lib/components/ui/dropdown-menu/index.ts";
     import * as Sheet from "#lib/components/ui/sheet/index.ts";
     import * as Sidebar from "#lib/components/ui/sidebar/index.ts";
+    import { Alert, AlertDescription, AlertTitle } from "#lib/components/ui/alert/index.ts";
     import { Badge } from "#lib/components/ui/badge/index.ts";
     import { Button } from "#lib/components/ui/button/index.ts";
     import { onMount } from "svelte";
+    import { page } from "$app/state";
     import { appRoutes } from "#lib/routes.ts";
     import { requestFirstPartyApi } from "#lib/api/client.ts";
     import { formatNumber } from "#lib/i18n/format.ts";
+    import { translate } from "#lib/i18n/localize.ts";
     import MonitoringSearch from "#lib/components/MonitoringSearch.svelte";
     import AppearanceSelector from "#lib/components/AppearanceSelector.svelte";
     import LocaleSelector from "#lib/components/LocaleSelector.svelte";
@@ -61,10 +64,12 @@
     let mobileOpen = $state(false);
     let monitoringSearchOpen = $state(false);
     let unreadNotificationCount = $state(0);
+    let demoNoticeVisible = $state(false);
     let expandedSections = $state<Record<string, boolean>>({ Operations: true, Collaboration: true, Administration: true });
 
     const collapseStorageKey = "webguard.sidebar.collapsed";
     const notificationCountEvent = "webguard:notifications-count";
+    const text = (value: string): string => translate(value, page.data.locale, page.data.messages);
     const compact = $derived(collapsed && !isMobileViewport);
     const isAdmin = $derived(session.user.role === "admin");
 
@@ -85,6 +90,8 @@
 
         window.addEventListener(notificationCountEvent, handleNotificationCountEvent);
         collapsed = localStorage.getItem(collapseStorageKey) === "true";
+        const demoNoticeKey = "webguard.demo-notice.dismissed";
+        demoNoticeVisible = session.user.role === "demo" && sessionStorage.getItem(demoNoticeKey) !== "true";
         const mediaQuery = window.matchMedia("(max-width: 54rem)");
         const syncViewport = (): void => {
             isMobileViewport = mediaQuery.matches;
@@ -116,6 +123,11 @@
     function setCollapsed(value: boolean): void {
         collapsed = value;
         localStorage.setItem(collapseStorageKey, String(collapsed));
+    }
+
+    function dismissDemoNotice(): void {
+        demoNoticeVisible = false;
+        sessionStorage.setItem("webguard.demo-notice.dismissed", "true");
     }
 
     function isActive(href: string): boolean {
@@ -169,7 +181,18 @@
             {/if}
         </Sheet.Root>
 
-        <main id="main-content" tabindex="-1" inert={mobileOpen} class="min-w-0 outline-none">{@render children?.()}</main>
+        <main id="main-content" tabindex="-1" inert={mobileOpen} class="min-w-0 outline-none">
+            {#if demoNoticeVisible}
+                <div class="px-4 pt-4 sm:px-6">
+                    <Alert class="relative pr-12">
+                        <AlertTitle>{text("Shared demo workspace")}</AlertTitle>
+                        <AlertDescription>{text("Changes reset every hour. Do not enter personal data.")}</AlertDescription>
+                        <Button variant="ghost" class="absolute right-2 top-2 size-8 min-h-8 p-0" type="button" aria-label={text("Dismiss demo notice")} onclick={dismissDemoNotice}><XIcon class="size-4" /></Button>
+                    </Alert>
+                </div>
+            {/if}
+            {@render children?.()}
+        </main>
     </div>
 </Sidebar.Provider>
 
@@ -215,8 +238,10 @@
     <Sidebar.Footer class="relative grid gap-2 p-3">
         <Separator class="absolute inset-x-0 top-0 bg-wg-border" />
         <div class="flex items-center gap-2">
-            <AppearanceSelector initialTheme={session.user.theme} bind:open={appearanceOpen} onOpen={() => (localeOpen = false)} />
-            <LocaleSelector initialLocale={session.user.locale} bind:open={localeOpen} onOpen={() => (appearanceOpen = false)} />
+            {#if session.user.role !== "demo"}
+                <AppearanceSelector initialTheme={session.user.theme} bind:open={appearanceOpen} onOpen={() => (localeOpen = false)} />
+                <LocaleSelector initialLocale={session.user.locale} bind:open={localeOpen} onOpen={() => (appearanceOpen = false)} />
+            {/if}
         </div>
         <DropdownMenu.Root>
             <DropdownMenu.Trigger>

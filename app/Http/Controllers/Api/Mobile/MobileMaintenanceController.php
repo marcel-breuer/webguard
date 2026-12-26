@@ -13,6 +13,7 @@ use App\Models\MaintenanceWindow;
 use App\Models\Monitoring;
 use App\Models\User;
 use App\Services\MobileMaintenanceWorkspaceService;
+use App\Support\DemoSandboxPolicy;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -25,13 +26,16 @@ class MobileMaintenanceController extends Controller
         $user = $request->user();
         $monitorings = Monitoring::query()
             ->manageableBy($user)
+            ->when($user->isDemo() && $request->routeIs('app.maintenance.capabilities') && app(DemoSandboxPolicy::class)->allows($user, 'app.maintenance.store'), fn ($query) => $query->where('user_id', $user->id)->whereNull('team_id'))
             ->orderBy('name')
             ->orderBy('id')
             ->get(['id', 'name', 'team_id']);
 
         return response()->json([
             'data' => [
-                'can_schedule' => ! $user->isDemo() && $monitorings->isNotEmpty(),
+                'can_schedule' => ($user->isDemo()
+                    ? $request->routeIs('app.maintenance.capabilities') && app(DemoSandboxPolicy::class)->allows($user, 'app.maintenance.store')
+                    : true) && $monitorings->isNotEmpty(),
                 'manageable_monitoring_ids' => $monitorings->pluck('id')->values()->all(),
                 'manageable_monitorings' => $monitorings->map(fn (Monitoring $monitoring): array => [
                     'id' => $monitoring->id,
@@ -109,9 +113,13 @@ class MobileMaintenanceController extends Controller
         /** @var User $user */
         $user = $mobileStoreMaintenanceRequest->user();
         $result = $mobileMaintenanceWorkspaceService->schedule($user, $mobileStoreMaintenanceRequest->validated());
+        $response = $result['operation']->result;
+        unset($response['_demo_reset_monitoring_ids']);
+        unset($response['_demo_previous_maintenance']);
+        unset($response['_demo_planned_maintenance']);
 
         return response()->json([
-            'data' => $result['operation']->result,
+            'data' => $response,
             'idempotent' => ! $result['created'],
         ], $result['created'] ? 201 : 200);
     }

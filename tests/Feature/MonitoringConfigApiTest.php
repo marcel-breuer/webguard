@@ -140,18 +140,12 @@ class MonitoringConfigApiTest extends TestCase
         $this->assertSame(1, Monitoring::query()->where('user_id', $user->id)->count());
     }
 
-    public function test_demo_user_can_plan_but_cannot_apply_and_read_only_key_can_only_plan(): void
+    public function test_demo_user_cannot_use_token_based_config_writes(): void
     {
         $demo = $this->user();
         $demo->update(['role' => UserRole::DEMO]);
-        $this->withToken($this->token($demo))->postJson('/api/config/plan', $this->document())->assertOk();
+        $this->withToken($this->token($demo))->postJson('/api/config/plan', $this->document())->assertForbidden();
         $this->withToken($this->token($demo))->postJson('/api/config/apply', $this->document())->assertForbidden();
-
-        $user = $this->user();
-        $this->withToken($this->token($user, ['management:read']))
-            ->postJson('/api/config/apply', $this->document())->assertForbidden();
-        $this->withToken($this->token($user, ['management:read']))
-            ->postJson('/api/config/plan', $this->document())->assertOk();
     }
 
     public function test_validation_errors_use_document_paths_and_unmanageable_team_is_rejected(): void

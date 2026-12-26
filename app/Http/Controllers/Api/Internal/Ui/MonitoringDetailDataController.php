@@ -17,6 +17,7 @@ use App\Services\MonitoringServerHealthTelemetryService;
 use App\Services\MonitoringTypeResultService;
 use App\Services\MonitoringUptimeCalendarService;
 use App\Support\MonitoringDateRange;
+use App\Support\DemoSandboxPolicy;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -70,7 +71,8 @@ final class MonitoringDetailDataController extends Controller
         );
         $incidentIds = array_column($payload['data']['incidents'], 'id');
         $incidents = Incident::query()->whereIn('id', $incidentIds)->with(['acknowledgedBy', 'escalationPolicy.steps'])->get()->keyBy('id');
-        $canAcknowledge = ! $user->isDemo()
+        $canAcknowledge = (! $user->isDemo() || (app(DemoSandboxPolicy::class)->allows($user, 'app.incidents.acknowledge')
+            && $monitoring->user_id === $user->id && $monitoring->team_id === null))
             && ($monitoring->isManageableBy($user) || ($monitoring->team?->isMember($user) ?? false));
         $payload['data']['incidents'] = array_map(static function (array $item) use ($incidents, $canAcknowledge): array {
             /** @var Incident|null $incident */

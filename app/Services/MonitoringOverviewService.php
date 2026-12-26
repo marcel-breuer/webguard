@@ -17,6 +17,7 @@ use App\Models\StatusPage;
 use App\Models\User;
 use App\Queries\MonitoringOverviewQuery;
 use App\Services\Availability\LiveTodayAvailability;
+use App\Support\DemoSandboxPolicy;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -115,8 +116,10 @@ class MonitoringOverviewService
             'canCreateMonitoring' => ! $user->isDemo()
                 && (($user->monitorings()->whereNull('team_id')->count() < (int) ($user->package?->monitoring_limit ?? 0))
                     || $user->administeredTeams()->exists()),
-            'canManageMaintenance' => ! $user->isDemo()
-                && Monitoring::query()->manageableBy($user)->exists(),
+            'canManageMaintenance' => (! $user->isDemo() || app(DemoSandboxPolicy::class)->allows($user, 'app.maintenance.store'))
+                && Monitoring::query()->manageableBy($user)
+                    ->when($user->isDemo(), fn ($query) => $query->where('user_id', $user->id)->whereNull('team_id'))
+                    ->exists(),
         ];
     }
 
