@@ -9,76 +9,70 @@ use App\Models\StatusPage;
 use App\Models\User;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\View;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
 class GenerateApiReferenceCommandTest extends TestCase
 {
+    private string $temporaryDirectory;
+
+    private string $previousWorkingDirectory;
+
+    /**
+     * Redirect every output location, so a developer's generated reference is neither used nor overwritten.
+     */
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->previousWorkingDirectory = (string) getcwd();
+        $this->temporaryDirectory = sys_get_temp_dir() . '/webguard-api-reference-' . Str::uuid();
+        $viewDirectory = $this->temporaryDirectory . '/views';
+        File::ensureDirectoryExists($viewDirectory);
+
+        // Scribe stores its intermediate files relative to the working directory.
+        chdir($this->temporaryDirectory);
+        $this->app->usePublicPath($this->temporaryDirectory . '/public');
+        config(['view.paths' => [$viewDirectory]]);
+        View::getFinder()->setPaths([$viewDirectory]);
+        Storage::fake('local');
+    }
+
+    protected function tearDown(): void
+    {
+        chdir($this->previousWorkingDirectory);
+        File::deleteDirectory($this->temporaryDirectory);
+
+        parent::tearDown();
+    }
+
     public function test_it_generates_the_reference_without_using_application_records(): void
     {
-        $marker = 'application-database-only-reference-record';
         $user = User::factory()->create(['package_id' => Package::factory()->create()->id]);
         $statusPage = StatusPage::query()->create([
             'user_id' => $user->id,
-            'name' => $marker,
+            'name' => 'Private customer page',
             'slug' => 'reference-database-isolation',
-            'description' => $marker,
             'is_public' => true,
         ]);
         $applicationDatabase = config('database.default');
-        $temporaryDirectory = storage_path('framework/cache/webguard-scribe-' . Str::uuid());
-        $relativeOutputPath = Str::after($temporaryDirectory, base_path() . '/') . '/public/docs';
-        $previousPublicPath = $this->app->publicPath();
-        $previousStoragePath = $this->app->storagePath();
-        $previousViewPaths = config('view.paths');
-        $previousLocalStorageRoot = config('filesystems.disks.local.root');
 
-        try {
-            $this->app->usePublicPath($temporaryDirectory . '/public');
-            $this->app->useStoragePath($temporaryDirectory . '/storage');
-            config([
-                'view.paths' => [$temporaryDirectory . '/resources/views'],
-                'filesystems.disks.local.root' => $temporaryDirectory . '/storage/app/private',
-            ]);
-            Storage::forgetDisk('local');
+        $this->artisan('webguard:generate-api-reference')->assertExitCode(0);
 
-            $this->artisan('webguard:generate-api-reference', [
-                '--scribe-dir' => $temporaryDirectory . '/.scribe',
-                '--output-path' => $relativeOutputPath,
-            ])->assertExitCode(0);
-
-            $response = $this->get('/api/reference')->assertOk();
-
-            $this->assertStringNotContainsString($marker, $response->getContent());
-            $this->assertDatabaseHas('status_pages', ['id' => $statusPage->id, 'name' => $marker]);
-            $this->assertSame($applicationDatabase, config('database.default'));
-        } finally {
-            $this->app->usePublicPath($previousPublicPath);
-            $this->app->useStoragePath($previousStoragePath);
-            config([
-                'view.paths' => $previousViewPaths,
-                'filesystems.disks.local.root' => $previousLocalStorageRoot,
-            ]);
-            Storage::forgetDisk('local');
-            File::deleteDirectory($temporaryDirectory);
-        }
+        $this->get('/api/reference')
+            ->assertOk()
+            ->assertSee('api/public/status-pages')
+            ->assertDontSee($statusPage->id)
+            ->assertDontSee($statusPage->name);
+        $this->assertDatabaseHas('status_pages', ['id' => $statusPage->id]);
+        $this->assertSame($applicationDatabase, config('database.default'));
     }
 
     public function test_it_returns_failure_when_scribe_generation_fails(): void
     {
-        $previousTheme = config('scribe.theme');
-        $temporaryDirectory = sys_get_temp_dir() . '/webguard-scribe-failure-' . Str::uuid();
+        config(['scribe.theme' => 'invalid-theme']);
 
-        try {
-            config(['scribe.theme' => 'invalid-theme']);
-
-            $this->artisan('webguard:generate-api-reference', [
-                '--scribe-dir' => $temporaryDirectory . '/.scribe',
-                '--output-path' => $temporaryDirectory . '/public/docs',
-            ])->assertExitCode(1);
-        } finally {
-            config(['scribe.theme' => $previousTheme]);
-            File::deleteDirectory($temporaryDirectory);
-        }
+        $this->artisan('webguard:generate-api-reference')->assertExitCode(1);
     }
 }

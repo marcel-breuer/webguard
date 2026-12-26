@@ -15,7 +15,8 @@ echo "Starting local development environment..."
 rm -f bootstrap/cache/*.php
 docker network inspect "${WEBGUARD_NETWORK}" >/dev/null 2>&1 || docker network create "${WEBGUARD_NETWORK}" >/dev/null
 if [ ! -f vendor/autoload.php ]; then
-  compose run --rm --no-deps "${SERVICE}" composer install --no-interaction --prefer-dist
+  # The regular entrypoint needs an installed application.
+  compose run --rm --build --no-deps --entrypoint composer "${SERVICE}" install --no-interaction --prefer-dist
 fi
 compose up -d --build
 echo "Local development environment started."

@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\DB;
 use Throwable;
 
 #[Description('Generate the public API reference using an isolated SQLite database')]
-#[Signature('webguard:generate-api-reference {--scribe-dir= : Store temporary Scribe extraction files in this directory} {--output-path= : Store temporary static Scribe output in this directory}')]
+#[Signature('webguard:generate-api-reference')]
 final class GenerateApiReferenceCommand extends Command
 {
     private const string CONNECTION = 'scribe_generation';
@@ -22,7 +22,6 @@ final class GenerateApiReferenceCommand extends Command
     {
         $previousConnection = config('database.default');
         $previousCacheStore = config('cache.default');
-        $previousOutputPath = config('scribe.static.output_path');
         $previousTransactedConnections = config('scribe.database_connections_to_transact');
         $previousCacheDriver = Cache::getDefaultDriver();
 
@@ -49,15 +48,7 @@ final class GenerateApiReferenceCommand extends Command
                 return self::FAILURE;
             }
 
-            $options = ['--force' => true];
-            if ($scribeDir = $this->option('scribe-dir')) {
-                $options['--scribe-dir'] = $scribeDir;
-            }
-            if ($outputPath = $this->option('output-path')) {
-                config('scribe.static.output_path', $outputPath);
-            }
-
-            if (Artisan::call('scribe:generate', $options) !== self::SUCCESS) {
+            if (Artisan::call('scribe:generate', ['--force' => true]) !== self::SUCCESS) {
                 $this->error('Could not generate /api/reference.');
                 $this->line(Artisan::output());
 
@@ -77,7 +68,6 @@ final class GenerateApiReferenceCommand extends Command
             config([
                 'database.default' => $previousConnection,
                 'cache.default' => $previousCacheStore,
-                'scribe.static.output_path' => $previousOutputPath,
                 'scribe.database_connections_to_transact' => $previousTransactedConnections,
             ]);
             Cache::setDefaultDriver($previousCacheDriver);
