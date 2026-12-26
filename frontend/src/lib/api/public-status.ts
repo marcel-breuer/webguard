@@ -11,6 +11,13 @@ export interface PublicIncident {
     updates: PublicIncidentUpdate[];
 }
 
+export interface PublicMaintenanceWindow {
+    starts_at: string;
+    ends_at: string | null;
+    active: boolean;
+    recurring: boolean;
+}
+
 export interface PublicStatusPayload {
     kind: "status_page" | "monitoring";
     identifier: string;
@@ -33,7 +40,7 @@ export interface PublicStatusPayload {
             type: string;
             status: "up" | "down" | "unknown";
             is_under_maintenance: boolean;
-            maintenance_window: { active: boolean; starts_at: string; ends_at: string; recurring: boolean } | null;
+            maintenance_window: PublicMaintenanceWindow | null;
             last_checked_at: string | null;
         }>;
     }>;
@@ -44,7 +51,7 @@ export interface PublicStatusPayload {
         status_since: string | null;
         last_checked_at: string | null;
         http_status_code: number | null;
-        maintenance_window: { active: boolean; starts_at: string | null; ends_at: string | null } | null;
+        maintenance_window: PublicMaintenanceWindow | null;
         uptime: Record<string, { has_data: boolean; uptime: { percentage: number | null }; downtime: { incidents_count?: number } }>;
     };
     incidents: PublicIncident[];

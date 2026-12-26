@@ -141,9 +141,9 @@
 </script>
 
 <GuestAuthLayout title={mode === "register" ? "Create your account" : "Welcome to WebGuard"} description={mode === "register" ? "Start monitoring the services your team depends on." : "Sign in to manage your monitorings, status pages, and notifications."} initialLocale={initialLocale} showPreferences={showPreferences}>
-    <Surface variant="inset" class="mb-6 grid grid-cols-2 gap-1 overflow-visible rounded-xl border border-wg-border bg-wg-surface-muted p-1 shadow-none" aria-label="Authentication mode">
-        <Button variant={mode === "login" ? "primary" : "quiet"} aria-pressed={mode === "login"} onclick={() => selectMode("login")}>Sign in</Button>
-        <Button variant={mode === "register" ? "primary" : "quiet"} aria-pressed={mode === "register"} onclick={() => selectMode("register")}>Register</Button>
+    <Surface variant="inset" role="group" class="mb-6 grid grid-cols-2 gap-1 overflow-visible p-1" aria-label="Authentication mode">
+        <button type="button" class={`flex min-h-11 items-center justify-center rounded-control px-3 text-sm font-medium focus-visible:outline-2 focus-visible:outline-wg-focus ${mode === "login" ? "bg-wg-surface text-wg-text shadow-sm dark:bg-wg-surface-selected" : "text-wg-text-muted hover:bg-wg-surface-muted"}`} aria-pressed={mode === "login"} onclick={() => selectMode("login")}>Sign in</button>
+        <button type="button" class={`flex min-h-11 items-center justify-center rounded-control px-3 text-sm font-medium focus-visible:outline-2 focus-visible:outline-wg-focus ${mode === "register" ? "bg-wg-surface text-wg-text shadow-sm dark:bg-wg-surface-selected" : "text-wg-text-muted hover:bg-wg-surface-muted"}`} aria-pressed={mode === "register"} onclick={() => selectMode("register")}>Register</button>
     </Surface>
 
     {#if message}

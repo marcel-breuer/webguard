@@ -38,7 +38,7 @@
         <div class="mt-8">{@render children?.()}</div>
     </section>
 
-    <aside class="wg-inset hidden min-h-[calc(100svh-2rem)] overflow-hidden rounded-[28px] p-8 lg:flex lg:items-center lg:justify-center xl:p-10" aria-hidden="true">
+    <aside class="wg-panel auth-stage hidden min-h-[calc(100svh-2rem)] overflow-hidden rounded-[28px] border border-wg-border p-8 lg:flex lg:items-center lg:justify-center xl:p-10" aria-hidden="true">
         <AuthSignalMap />
     </aside>
 </main>

@@ -73,7 +73,7 @@ class PublicStatusPayloadService
                     'type' => $monitoring->type->value,
                     'status' => $status,
                     'is_under_maintenance' => $monitoring->isUnderMaintenance(),
-                    'maintenance_window' => $monitoring->currentOrUpcomingMaintenanceWindow(),
+                    'maintenance_window' => $this->publicMaintenanceWindow($monitoring),
                     'last_checked_at' => $monitoring->latestResponseResult?->updated_at?->toIso8601String(),
                 ];
             })->values();
@@ -142,7 +142,7 @@ class PublicStatusPayloadService
                 'status_since' => $statusSince['since'] ?? null,
                 'last_checked_at' => $statusNow['checked_at'] ?? null,
                 'http_status_code' => $monitoring->latestResponseResult?->http_status_code,
-                'maintenance_window' => $monitoring->currentOrUpcomingMaintenanceWindow(),
+                'maintenance_window' => $this->publicMaintenanceWindow($monitoring),
                 'uptime' => collect($rangeSummaries)->mapWithKeys(
                     fn ($summary, string $days): array => [$days => $summary->toArray()]
                 )->all(),
@@ -199,6 +199,24 @@ class PublicStatusPayloadService
         }
 
         return MonitoringStatus::tryFrom(mb_strtolower((string) $status))?->value ?? MonitoringStatus::UNKNOWN->value;
+    }
+
+    /**
+     * @return array{starts_at: string, ends_at: string|null, active: bool, recurring: bool}|null
+     */
+    private function publicMaintenanceWindow(Monitoring $monitoring): ?array
+    {
+        $window = $monitoring->currentOrUpcomingMaintenanceWindow();
+        if ($window === null) {
+            return null;
+        }
+
+        return [
+            'starts_at' => $window['starts_at']->toIso8601String(),
+            'ends_at' => $window['ends_at']?->toIso8601String(),
+            'active' => $window['active'],
+            'recurring' => $window['recurring'],
+        ];
     }
 
     /**

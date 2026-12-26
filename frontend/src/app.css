@@ -533,3 +533,161 @@ main :is(h1, h2, h3, [tabindex]):focus {
         animation-iteration-count: 1 !important;
     }
 }
+
+.auth-stage {
+    background-image: linear-gradient(180deg, var(--wg-surface) 0%, var(--wg-surface-muted) 100%);
+}
+
+.dark .auth-stage {
+    background-image: none;
+    background-color: var(--wg-surface);
+}
+
+.auth-signal-map {
+    position: relative;
+    display: block;
+    width: 100%;
+    min-height: calc(100svh - 2rem);
+    overflow: hidden;
+    mask-image: linear-gradient(to bottom, #000 68%, transparent 98%);
+    -webkit-mask-image: linear-gradient(to bottom, #000 68%, transparent 98%);
+}
+
+.auth-map-caption {
+    position: absolute;
+    z-index: 1;
+    inset: 2rem 2rem auto;
+    margin: 0 auto;
+    max-width: 32rem;
+    color: var(--wg-text);
+    text-align: center;
+    font-size: 1.25rem;
+    font-weight: 600;
+    line-height: 1.5rem;
+}
+
+.auth-map-art {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: 135%;
+    aspect-ratio: 1;
+    transform: translateX(-50%);
+}
+
+.auth-globe-surface {
+    position: absolute;
+    top: 20.833333%;
+    left: 0;
+    width: 100%;
+    aspect-ratio: 1;
+    border: 1px solid var(--wg-border);
+    border-radius: 50%;
+    background: radial-gradient(ellipse at 42% 34%, var(--wg-surface) 0%, var(--wg-surface) 54%, var(--wg-surface-muted) 100%);
+}
+
+.auth-globe-dots,
+.auth-route-overlay {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+}
+
+.auth-globe-dots {
+    background-color: var(--wg-text-muted);
+    opacity: 0.62;
+}
+
+.auth-route-overlay {
+    overflow: visible;
+    font-family: var(--wg-font-sans);
+}
+
+.auth-route-base {
+    stroke: var(--wg-accent);
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    opacity: 0.45;
+}
+
+.auth-route-pulse {
+    stroke: var(--wg-accent);
+    stroke-width: 3;
+    stroke-linecap: round;
+    stroke-dasharray: 0.055 0.945;
+    stroke-dashoffset: 1;
+    animation: auth-route-travel 4.8s linear infinite;
+}
+
+.auth-route-pulse-2 { animation-delay: 0.6s; }
+.auth-route-pulse-3 { animation-delay: 1.2s; }
+.auth-route-pulse-4 { animation-delay: 1.8s; }
+
+.auth-target-ring {
+    stroke: var(--wg-text);
+    stroke-width: 1.5;
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: auth-target-expand 3.8s ease-out infinite;
+}
+
+.auth-target-disc { fill: var(--wg-text); }
+.auth-location-ring { fill: var(--wg-surface); }
+.auth-location-core { fill: var(--wg-status-up-solid); }
+
+.auth-map-label rect {
+    fill: var(--wg-surface);
+    stroke: var(--wg-border);
+    stroke-width: 1;
+}
+
+.auth-map-label text {
+    fill: var(--wg-text-muted);
+    font-size: 14px;
+    font-weight: 500;
+    dominant-baseline: middle;
+}
+
+@keyframes auth-route-travel {
+    to { stroke-dashoffset: 0; }
+}
+
+@keyframes auth-target-expand {
+    0% { opacity: 0.52; transform: scale(0.7); }
+    100% { opacity: 0; transform: scale(1.7); }
+}
+
+@media (min-width: 1024px) {
+    .auth-globe-dots {
+        mask-image: url('/auth-globe-land-mask.svg');
+        mask-mode: alpha;
+        mask-position: center;
+        mask-repeat: no-repeat;
+        mask-size: 100% 100%;
+        -webkit-mask-image: url('/auth-globe-land-mask.svg');
+        -webkit-mask-position: center;
+        -webkit-mask-repeat: no-repeat;
+        -webkit-mask-size: 100% 100%;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .auth-route-pulse,
+    .auth-target-ring {
+        display: none;
+        animation: none;
+    }
+}
+
+@media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+    .auth-stage {
+        background-image: none;
+    }
+
+    .auth-signal-map {
+        mask-image: none;
+        -webkit-mask-image: none;
+    }
+}
