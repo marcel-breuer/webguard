@@ -2,6 +2,7 @@
     import PageContainer from "#lib/components/PageContainer.svelte";
     import PageHeader from "#lib/components/PageHeader.svelte";
     import { requestConfirmation } from "#lib/confirmation.ts";
+    import { fromLocalInput, toLocalInput } from "#lib/date-time.ts";
     import { onMount } from "svelte";
     import { page } from "$app/state";
     import { appRoutes } from "#lib/routes.ts";
@@ -47,8 +48,8 @@
     let savingSchedule = $state(false);
     let overrideOpen = $state(false);
     let overrideUserId = $state("");
-    let overrideStartsAt = $state(localDateTime(new Date()));
-    let overrideEndsAt = $state(localDateTime(new Date(Date.now() + 2 * 60 * 60 * 1000)));
+    let overrideStartsAt = $state(toLocalInput(new Date()));
+    let overrideEndsAt = $state(toLocalInput(new Date(Date.now() + 2 * 60 * 60 * 1000)));
     let overrideError = $state("");
     let savingOverride = $state(false);
     let policies = $state((() => structuredClone(data.policies))());
@@ -95,10 +96,6 @@
 
     function text(value: string): string {
         return translate(value, page.data.locale, page.data.messages);
-    }
-
-    function localDateTime(value: Date): string {
-        return new Date(value.getTime() - value.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
     }
 
     function emptyLayer(): ScheduleLayerInput {
@@ -214,8 +211,8 @@
 
     function openOverride(): void {
         overrideUserId = data.data.members[0]?.user_id ?? "";
-        overrideStartsAt = localDateTime(new Date());
-        overrideEndsAt = localDateTime(new Date(Date.now() + 2 * 60 * 60 * 1000));
+        overrideStartsAt = toLocalInput(new Date());
+        overrideEndsAt = toLocalInput(new Date(Date.now() + 2 * 60 * 60 * 1000));
         overrideError = "";
         overrideOpen = true;
     }
@@ -230,8 +227,8 @@
                 method: "POST",
                 body: JSON.stringify({
                     user_id: overrideUserId,
-                    starts_at: new Date(overrideStartsAt).toISOString(),
-                    ends_at: new Date(overrideEndsAt).toISOString(),
+                    starts_at: fromLocalInput(overrideStartsAt),
+                    ends_at: fromLocalInput(overrideEndsAt),
                 }),
             });
             overrideOpen = false;

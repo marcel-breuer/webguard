@@ -13,6 +13,7 @@ merge_base="$(git merge-base "$base_sha" "$head_sha")"
 
 if git diff --quiet "$merge_base" "$head_sha" -- \
     frontend/ \
+    public/js/badge.js \
     .github/workflows/ci.yml \
     .github/scripts/should-run-frontend-checks.sh \
     Dockerfile \

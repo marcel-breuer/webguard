@@ -6,6 +6,7 @@
     import { invalidateAll } from "$app/navigation";
     import { FirstPartyApiError, requestFirstPartyApi } from "#lib/api/client.ts";
     import { formatDateTime, formatNumber } from "#lib/i18n/format.ts";
+    import { fromLocalInput } from "#lib/date-time.ts";
     import { translate } from "#lib/i18n/localize.ts";
     import { page } from "$app/state";
     import Button from "#lib/components/Button.svelte";
@@ -59,7 +60,7 @@
             // A datetime-local value has no offset. The recurring start stays as entered: it belongs to recurring_timezone.
             for (const name of ["maintenance_from", "maintenance_until"]) {
                 const value = body.get(name);
-                if (typeof value === "string" && value !== "") body.set(name, new Date(value).toISOString());
+                if (typeof value === "string" && value !== "") body.set(name, fromLocalInput(value));
             }
             const response = await requestFirstPartyApi<{ kind: string; updated_count?: number }>("/api/maintenance", {
                 body,

@@ -1,0 +1,119 @@
+import { afterEach, describe, expect, it } from "bun:test";
+import { availabilityState } from "../../src/lib/availability.ts";
+import { fromLocalInput, toLocalInput } from "../../src/lib/date-time.ts";
+import {
+    formatDateTimeForLocale,
+    formatMonthYearForLocale,
+    formatNumberForLocale,
+    formatPercentageForLocale,
+} from "../../src/lib/i18n/formatters.ts";
+import { monitoringTypeName } from "../../src/lib/monitoring-type.ts";
+
+describe("availabilityState", () => {
+    it("returns no-data when there is no uptime or downtime", () => {
+        expect(availabilityState({ uptime: 0, downtime: 0 })).toBe("no-data");
+    });
+
+    it("returns up when downtime is zero", () => {
+        expect(availabilityState({ uptime: 1, downtime: 0 })).toBe("up");
+    });
+
+    it("treats equal uptime and downtime as degraded", () => {
+        expect(availabilityState({ uptime: 1, downtime: 1 })).toBe("degraded");
+    });
+
+    it("treats any downtime above uptime as down", () => {
+        expect(availabilityState({ uptime: 1, downtime: 1.01 })).toBe("down");
+    });
+
+    it("treats positive downtime below uptime as degraded", () => {
+        expect(availabilityState({ uptime: 1.01, downtime: 1 })).toBe("degraded");
+    });
+});
+
+describe("monitoringTypeName", () => {
+    it.each([
+        ["http", "HTTP"],
+        ["ping", "Ping"],
+        ["keyword", "Keyword"],
+        ["port", "Port"],
+        ["heartbeat", "Heartbeat"],
+        ["server_health", "Server health"],
+        ["domain_expiration", "Domain expiration"],
+        ["dns_record", "DNS record"],
+    ])("names %s", (type, name) => {
+        expect(monitoringTypeName(type)).toBe(name);
+    });
+
+    it.each([null, undefined, "unknown"])("uses the fallback for %s", (type) => {
+        expect(monitoringTypeName(type)).toBe("Monitoring");
+    });
+});
+
+describe("locale formatting", () => {
+    it("formats numbers in German and English", () => {
+        expect(formatNumberForLocale("de-DE", 1234.5)).toBe("1.234,5");
+        expect(formatNumberForLocale("en-US", 1234.5)).toBe("1,234.5");
+    });
+
+    it("formats fixed precision percentages in German and English", () => {
+        expect(formatPercentageForLocale("de-DE", 12.5)).toBe("12,50\u00a0%");
+        expect(formatPercentageForLocale("en-US", 12.5)).toBe("12.50%");
+    });
+
+    it("formats dates in German and English with an explicit time zone", () => {
+        const options: Intl.DateTimeFormatOptions = {
+            day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit",
+            timeZone: "Europe/Berlin", hourCycle: "h23",
+        };
+        expect(formatDateTimeForLocale("de-DE", "2024-01-02T14:04:00Z", "fallback", options)).toBe("02.01.2024, 15:04");
+        expect(formatDateTimeForLocale("en-US", "2024-01-02T14:04:00Z", "fallback", options)).toBe("01/02/2024, 15:04");
+    });
+
+    it("formats month and year in German and English", () => {
+        const month = new Date("2024-01-15T12:00:00Z");
+        expect(formatMonthYearForLocale("de-DE", month)).toBe("Januar 2024");
+        expect(formatMonthYearForLocale("en-US", month)).toBe("January 2024");
+    });
+
+    it("uses the fallback for missing and invalid date values", () => {
+        expect(formatDateTimeForLocale("de-DE", null, "Kein Datum")).toBe("Kein Datum");
+        expect(formatDateTimeForLocale("en-US", "not a date", "No date")).toBe("No date");
+    });
+});
+
+describe("local date and time conversion", () => {
+    const machineTimeZone = process.env.TZ;
+    afterEach(() => {
+        if (machineTimeZone === undefined) delete process.env.TZ;
+        else process.env.TZ = machineTimeZone;
+    });
+
+    it("converts Berlin winter and summer time in both directions", () => {
+        process.env.TZ = "Europe/Berlin";
+        expect(fromLocalInput("2024-01-15T13:34")).toBe("2024-01-15T12:34:00.000Z");
+        expect(toLocalInput(new Date("2024-01-15T12:34:00Z"))).toBe("2024-01-15T13:34");
+        expect(fromLocalInput("2024-07-15T13:34")).toBe("2024-07-15T11:34:00.000Z");
+        expect(toLocalInput(new Date("2024-07-15T11:34:00Z"))).toBe("2024-07-15T13:34");
+    });
+
+    it("moves a time in Berlin's skipped spring hour forward", () => {
+        process.env.TZ = "Europe/Berlin";
+        expect(fromLocalInput("2024-03-31T02:30")).toBe("2024-03-31T01:30:00.000Z");
+        expect(toLocalInput(new Date("2024-03-31T00:59:00Z"))).toBe("2024-03-31T01:59");
+        expect(toLocalInput(new Date("2024-03-31T01:00:00Z"))).toBe("2024-03-31T03:00");
+    });
+
+    it("uses the first pass of Berlin's repeated autumn hour", () => {
+        process.env.TZ = "Europe/Berlin";
+        expect(fromLocalInput("2024-10-27T02:30")).toBe("2024-10-27T00:30:00.000Z");
+        expect(toLocalInput(new Date("2024-10-27T00:30:00Z"))).toBe("2024-10-27T02:30");
+        expect(toLocalInput(new Date("2024-10-27T01:30:00Z"))).toBe("2024-10-27T02:30");
+    });
+
+    it("converts in a time zone without daylight saving", () => {
+        process.env.TZ = "Asia/Tokyo";
+        expect(fromLocalInput("2024-07-15T21:15")).toBe("2024-07-15T12:15:00.000Z");
+        expect(toLocalInput(new Date("2024-07-15T12:15:00Z"))).toBe("2024-07-15T21:15");
+    });
+});

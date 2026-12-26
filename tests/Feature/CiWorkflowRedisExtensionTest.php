@@ -68,6 +68,7 @@ class CiWorkflowRedisExtensionTest extends TestCase
         $scopeScript = (string) file_get_contents(base_path('.github/scripts/should-run-frontend-checks.sh'));
 
         $this->assertStringContainsString('bun install --cwd frontend --frozen-lockfile', (string) $frontendSteps->firstWhere('name', 'Install frontend dependencies')['run']);
+        $this->assertStringContainsString('bun run --cwd frontend test', (string) $frontendSteps->firstWhere('name', 'Run frontend unit tests')['run']);
         $this->assertStringContainsString('bun run --cwd frontend check', (string) $frontendSteps->firstWhere('name', 'Check frontend types')['run']);
         $this->assertStringContainsString('bun run --cwd frontend build', (string) $frontendSteps->firstWhere('name', 'Build frontend')['run']);
         $this->assertStringContainsString('bun run --cwd frontend budget', (string) $frontendSteps->firstWhere('name', 'Check frontend JavaScript budgets')['run']);

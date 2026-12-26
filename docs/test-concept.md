@@ -52,9 +52,22 @@ and commit the file whenever an `/api` route or its validation rules change.
 
 ### Frontend Validation
 
-The repository does not run browser tests in CI. Frontend changes run the
-Svelte type check, production build, and JavaScript budget check in the
-`frontend` CI job. The Docker topology job checks service startup and health
+Pure shared frontend logic is tested with Bun's built-in test runner in
+`frontend/tests/unit`. These tests import the real helpers from
+`frontend/src/lib` and avoid Svelte components and DOM libraries. The public
+badge script `public/js/badge.js` is tested there too. Run them with:
+
+```bash
+bun run --cwd frontend test
+```
+
+The test script names the unit-test directory so Bun does not run the existing
+Playwright accessibility and keyboard specs. Locale and time-zone tests set
+the locale and zone themselves, so the machine settings do not matter.
+
+The repository does not run browser tests in CI. Frontend changes run unit
+tests, the Svelte type check, production build, and JavaScript budget check in
+the `frontend` CI job. The Docker topology job checks service startup and health
 endpoints when runtime or infrastructure files change. Relevant pushes to
 `main` run frontend checks when frontend or check-defining files change; Pint
 runs on pull requests and checks only changed PHP files.
@@ -175,7 +188,7 @@ Use this matrix to decide the minimum validation before a change is ready:
 | API contract change | Targeted API feature tests plus backward compatibility checks |
 | Job, command, scheduler, queue, or notification change | Targeted feature tests for side effects and scheduling |
 | Migration, index, or database behavior change | Migration or compatibility test; use MySQL when SQLite cannot model the risk |
-| Frontend asset or TypeScript change | `bun run --cwd frontend check`, `bun run --cwd frontend build`, and `bun run --cwd frontend budget`; topology smoke test for interaction or responsive behavior |
+| Frontend asset or TypeScript change | `bun run --cwd frontend test`, `bun run --cwd frontend check`, `bun run --cwd frontend build`, and `bun run --cwd frontend budget`; topology smoke test for interaction or responsive behavior |
 | Cross-cutting behavior | Targeted tests plus full Pest suite, PHPStan, and frontend build |
 
 ## Release Validation

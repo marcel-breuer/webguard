@@ -232,6 +232,12 @@ jobs:
           -v "${{ github.workspace }}:/app" -w /app \
           oven/bun:1.4.5 bun install --cwd frontend --frozen-lockfile
 
+    - name: Run frontend unit tests
+      run: |
+        docker run --rm --user "$(id -u):$(id -g)" \
+          -v "${{ github.workspace }}:/app" -w /app \
+          oven/bun:1.4.5 bun run --cwd frontend test
+
     - name: Check frontend types
       run: |
         docker run --rm --user "$(id -u):$(id -g)" \
