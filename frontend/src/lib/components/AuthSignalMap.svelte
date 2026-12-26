@@ -10,9 +10,13 @@
 
 <div class="auth-signal-map" aria-hidden="true">
     <p class="auth-map-caption">{caption}</p>
+    <div class="auth-globe-body">
+        <div class="auth-map-art">
+            <div class="auth-globe-surface"></div>
+            <div class="auth-globe-dots"></div>
+        </div>
+    </div>
     <div class="auth-map-art">
-        <div class="auth-globe-surface"></div>
-        <div class="auth-globe-dots"></div>
         <svg class="auth-route-overlay" viewBox="0 0 960 960" fill="none" xmlns="http://www.w3.org/2000/svg" focusable="false">
             <defs>
                 <path id="auth-route-ashburn" pathLength="1" d="M228.2 408 L232.8 397.2 L237.8 386.3 L243.2 375.4 L249.1 364.6 L255.4 354 L262.2 343.6 L269.5 333.5 L277.3 323.6 L285.5 314.2 L294.2 305.2 L303.4 296.7 L312.9 288.8 L322.9 281.4 L333.2 274.7 L343.8 268.7 L354.6 263.3 L365.7 258.7 L377 254.9 L388.3 251.7 L399.8 249.4 L411.3 247.8 L422.7 247 L434.1 246.8 L445.3 247.4 L456.5 248.7 L467.4 250.6 L478.1 253 L488.5 256 L498.7 259.5 L508.5 263.5 L518.1 267.8 L527.3 272.4" />
@@ -42,25 +46,25 @@
             <circle class="auth-location-ring" cx="698.4" cy="321.4" r="8" />
             <circle class="auth-location-core" cx="698.4" cy="321.4" r="4.25" />
 
-            <g class="auth-map-label">
-                <rect x="494" y="220" width="66" height="30" rx="15" />
-                <text x="527" y="235" text-anchor="middle">{text("Target")}</text>
+            <g class="auth-map-label auth-map-label-below">
+                <rect x="470" y="304" width="66" height="30" rx="15" />
+                <text x="503" y="319" text-anchor="middle">{text("Target")}</text>
             </g>
-            <g class="auth-map-label">
-                <rect x="146" y="390" width="74" height="30" rx="15" />
-                <text x="183" y="405" text-anchor="middle">{text("Ashburn")}</text>
+            <g class="auth-map-label auth-map-label-before">
+                <rect x="142" y="393" width="74" height="30" rx="15" />
+                <text x="179" y="408" text-anchor="middle">{text("Ashburn")}</text>
             </g>
-            <g class="auth-map-label">
-                <rect x="570" y="344" width="68" height="30" rx="15" />
-                <text x="604" y="359" text-anchor="middle">{text("London")}</text>
+            <g class="auth-map-label auth-map-label-before">
+                <rect x="566" y="312" width="68" height="30" rx="15" />
+                <text x="600" y="327" text-anchor="middle">{text("London")}</text>
             </g>
-            <g class="auth-map-label">
-                <rect x="621" y="276" width="94" height="30" rx="15" />
-                <text x="668" y="291" text-anchor="middle">{text("Amsterdam")}</text>
+            <g class="auth-map-label auth-map-label-below">
+                <rect x="625" y="350" width="94" height="30" rx="15" />
+                <text x="672" y="365" text-anchor="middle">{text("Amsterdam")}</text>
             </g>
-            <g class="auth-map-label">
-                <rect x="728" y="315" width="94" height="30" rx="15" />
-                <text x="775" y="330" text-anchor="middle">{text("Germany")}</text>
+            <g class="auth-map-label auth-map-label-after">
+                <rect x="712" y="306" width="104" height="30" rx="15" />
+                <text x="764" y="321" text-anchor="middle">{text("Germany")}</text>
             </g>
         </svg>
     </div>

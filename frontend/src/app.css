@@ -545,18 +545,22 @@ main :is(h1, h2, h3, [tabindex]):focus {
 
 .auth-signal-map {
     position: relative;
-    display: block;
-    width: 100%;
-    min-height: calc(100svh - 2rem);
+    height: 100%;
     overflow: hidden;
-    mask-image: linear-gradient(to bottom, #000 68%, transparent 98%);
-    -webkit-mask-image: linear-gradient(to bottom, #000 68%, transparent 98%);
+    container-type: size;
+}
+
+.auth-globe-body {
+    position: absolute;
+    inset: 0;
+    mask-image: linear-gradient(to bottom, #000 58%, transparent 96%);
+    -webkit-mask-image: linear-gradient(to bottom, #000 58%, transparent 96%);
 }
 
 .auth-map-caption {
     position: absolute;
     z-index: 1;
-    inset: 2rem 2rem auto;
+    inset: 3rem 2rem auto;
     margin: 0 auto;
     max-width: 32rem;
     color: var(--wg-text);
@@ -568,9 +572,10 @@ main :is(h1, h2, h3, [tabindex]):focus {
 
 .auth-map-art {
     position: absolute;
-    top: 0;
+    --auth-globe-size: 130cqw;
+    top: calc(52cqh - 0.33 * var(--auth-globe-size));
     left: 50%;
-    width: 135%;
+    width: var(--auth-globe-size);
     aspect-ratio: 1;
     transform: translateX(-50%);
 }
@@ -583,7 +588,7 @@ main :is(h1, h2, h3, [tabindex]):focus {
     aspect-ratio: 1;
     border: 1px solid var(--wg-border);
     border-radius: 50%;
-    background: radial-gradient(ellipse at 42% 34%, var(--wg-surface) 0%, var(--wg-surface) 54%, var(--wg-surface-muted) 100%);
+    background: radial-gradient(circle at 50% 62%, var(--wg-surface) 30%, color-mix(in srgb, var(--wg-surface) 88%, var(--wg-text-muted)) 78%);
 }
 
 .auth-globe-dots,
@@ -596,7 +601,7 @@ main :is(h1, h2, h3, [tabindex]):focus {
 
 .auth-globe-dots {
     background-color: var(--wg-text-muted);
-    opacity: 0.62;
+    opacity: 0.85;
 }
 
 .auth-route-overlay {
@@ -650,6 +655,20 @@ main :is(h1, h2, h3, [tabindex]):focus {
     dominant-baseline: middle;
 }
 
+/* The overlay scales with the stage, so labels are scaled back to a readable size around their marker. */
+.auth-map-label { transform-box: fill-box; }
+.auth-map-label-below { transform-origin: 50% 0; }
+.auth-map-label-before { transform-origin: 100% 50%; }
+.auth-map-label-after { transform-origin: 0 50%; }
+
+@media (max-width: 1279px) {
+    .auth-map-label { transform: scale(1.2); }
+}
+
+@media (min-width: 1600px) {
+    .auth-map-label { transform: scale(0.7); }
+}
+
 @keyframes auth-route-travel {
     to { stroke-dashoffset: 0; }
 }
@@ -684,10 +703,5 @@ main :is(h1, h2, h3, [tabindex]):focus {
 @media (prefers-reduced-transparency: reduce), (forced-colors: active) {
     .auth-stage {
         background-image: none;
-    }
-
-    .auth-signal-map {
-        mask-image: none;
-        -webkit-mask-image: none;
     }
 }
