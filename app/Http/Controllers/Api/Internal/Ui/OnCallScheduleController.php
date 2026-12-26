@@ -13,6 +13,7 @@ use App\Models\Team;
 use App\Models\User;
 use App\Services\Teams\OnCallScheduleResolver;
 use App\Services\Teams\TeamMembershipService;
+use App\Support\StorageTime;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -150,6 +151,8 @@ final class OnCallScheduleController extends Controller
             'starts_at' => ['required', 'date'],
             'ends_at' => ['required', 'date', 'after:starts_at'],
         ]);
+        $data['starts_at'] = StorageTime::convert($data['starts_at']);
+        $data['ends_at'] = StorageTime::convert($data['ends_at']);
         $override = $schedule->overrides()->create($data);
 
         return response()->json(['data' => ['id' => $override->id, 'user_id' => $override->user_id, 'starts_at' => $override->starts_at->toIso8601String(), 'ends_at' => $override->ends_at->toIso8601String()]], 201);

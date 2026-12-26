@@ -11,6 +11,7 @@ use App\Models\IncidentTimelineEvent;
 use App\Models\IncidentUpdate;
 use App\Models\StatusPage;
 use App\Models\User;
+use App\Support\StorageTime;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
@@ -238,6 +239,7 @@ class MobileStatusPageWorkspaceService
     public function createTimelineEvent(Incident $incident, User $user, array $attributes): array
     {
         abort_if($user->isDemo(), 403);
+        $attributes['occurred_at'] = StorageTime::convert($attributes['occurred_at']);
         $idempotencyKey = (string) Arr::pull($attributes, 'idempotency_key');
 
         return DB::transaction(function () use ($incident, $user, $attributes, $idempotencyKey): array {
@@ -266,6 +268,7 @@ class MobileStatusPageWorkspaceService
     public function updateTimelineEvent(IncidentTimelineEvent $incidentTimelineEvent, User $user, array $attributes): IncidentTimelineEvent
     {
         abort_if($user->isDemo(), 403);
+        $attributes['occurred_at'] = StorageTime::convert($attributes['occurred_at']);
         $incidentTimelineEvent->update($attributes);
         $this->log($user, $incidentTimelineEvent->incident, 'incident_timeline_event_updated', ['incident_timeline_event_id' => $incidentTimelineEvent->id]);
 

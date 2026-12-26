@@ -15,6 +15,51 @@ class MobilePushDeviceApiTest extends TestCase
 {
     use RefreshDatabase;
 
+    private string $originalTimezone;
+
+    private string $originalPhpTimezone;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->originalTimezone = (string) config('app.timezone');
+        $this->originalPhpTimezone = date_default_timezone_get();
+    }
+
+    protected function tearDown(): void
+    {
+        config(['app.timezone' => $this->originalTimezone]);
+        date_default_timezone_set($this->originalPhpTimezone);
+
+        parent::tearDown();
+    }
+
+    public function test_submitted_notification_authorization_times_keep_their_instants_in_berlin(): void
+    {
+        config(['app.timezone' => 'Europe/Berlin']);
+        date_default_timezone_set('Europe/Berlin');
+        Package::factory()->create();
+        $user = User::factory()->create();
+
+        foreach ([
+            ['store' => '2026-01-15T17:00:00Z', 'update' => '2026-01-15T17:30:00Z'],
+            ['store' => '2026-07-15T17:00:00Z', 'update' => '2026-07-15T17:30:00Z'],
+        ] as $index => $dates) {
+            $response = $this->actingAs($user)->postJson('/api/mobile/push-devices', [
+                'platform' => 'ios',
+                'push_token' => "berlin-timezone-token-{$index}",
+                'notifications_authorized_at' => $dates['store'],
+            ])->assertCreated();
+            $device = MobilePushDevice::query()->findOrFail($response->json('data.id'))->fresh();
+            $this->assertSame(strtotime($dates['store']), $device->notifications_authorized_at->getTimestamp());
+
+            $this->actingAs($user)->patchJson('/api/mobile/push-devices/' . $device->id, [
+                'notifications_authorized_at' => $dates['update'],
+            ])->assertOk();
+            $this->assertSame(strtotime($dates['update']), $device->fresh()->notifications_authorized_at->getTimestamp());
+        }
+    }
+
     public function test_authenticated_user_can_register_mobile_push_device(): void
     {
         Package::factory()->create();

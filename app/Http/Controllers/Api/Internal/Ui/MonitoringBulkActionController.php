@@ -9,9 +9,9 @@ use App\Http\Controllers\Controller;
 use App\Models\Monitoring;
 use App\Models\MonitoringGroup;
 use App\Models\User;
+use App\Support\StorageTime;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Throwable;
@@ -49,8 +49,8 @@ final class MonitoringBulkActionController extends Controller
                         'move_to_group' => $this->moveToGroup($monitoring, $user, $data['group_id']),
                         'schedule_maintenance' => $monitoring->update([
                             // Date columns are written without an offset, so convert to the application time zone first.
-                            'maintenance_from' => Date::parse($data['maintenance_from'])->setTimezone(config('app.timezone')),
-                            'maintenance_until' => Date::parse($data['maintenance_until'])->setTimezone(config('app.timezone')),
+                            'maintenance_from' => StorageTime::convert($data['maintenance_from']),
+                            'maintenance_until' => StorageTime::convert($data['maintenance_until']),
                         ]),
                         'delete' => $monitoring->delete(),
                         default => throw new LogicException('Unsupported action'),

@@ -15,6 +15,7 @@ use App\Models\MonitoringSslResult;
 use App\Services\InstanceCallbackIdempotencyService;
 use App\Services\MonitoringCheckIntervalService;
 use App\Services\MonitoringObservationTimeService;
+use App\Support\StorageTime;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -78,6 +79,7 @@ class MonitoringController extends Controller
             'monitoring_id' => ['required', 'exists:monitorings,id'],
             'down_at' => ['required', 'date'],
         ]);
+        $validated['down_at'] = StorageTime::convert($validated['down_at']);
 
         if (! $this->isMonitoringAllowedForInstance($request, $validated['monitoring_id'])) {
             return response()->json(['message' => 'Unauthorized monitoring'], 403);
@@ -104,6 +106,7 @@ class MonitoringController extends Controller
         $validated = $request->validate([
             'up_at' => ['required', 'date'],
         ]);
+        $validated['up_at'] = StorageTime::convert($validated['up_at']);
 
         if (count($monitoring->preferredLocationCodes()) > 1) {
             return response()->json(['message' => 'Incident state is managed by regional consensus.']);
@@ -132,6 +135,11 @@ class MonitoringController extends Controller
             'issued_at' => ['nullable', 'date'],
             'reported_at' => ['nullable', 'date'],
         ]);
+        foreach (['expires_at', 'issued_at'] as $field) {
+            if (array_key_exists($field, $validated)) {
+                $validated[$field] = StorageTime::convert($validated[$field]);
+            }
+        }
 
         if (! $this->isMonitoringAllowedForInstance($request, $validated['monitoring_id'])) {
             return response()->json(['message' => 'Unauthorized monitoring'], 403);
@@ -158,6 +166,11 @@ class MonitoringController extends Controller
             'checked_at' => ['nullable', 'date'],
             'reported_at' => ['nullable', 'date'],
         ]);
+        foreach (['expires_at', 'checked_at'] as $field) {
+            if (array_key_exists($field, $validated)) {
+                $validated[$field] = StorageTime::convert($validated[$field]);
+            }
+        }
 
         if (! $this->isMonitoringAllowedForInstance($request, $validated['monitoring_id'])) {
             return response()->json(['message' => 'Unauthorized monitoring'], 403);
