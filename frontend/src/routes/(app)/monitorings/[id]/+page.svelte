@@ -207,7 +207,7 @@
 <PageContainer width="wide">
     <PageHeader title={data.monitoring.name} back={{ href: appRoutes.monitorings, label: translate("Back to monitorings", data.locale, data.messages) }}>
         {#snippet meta()}
-            <Badge variant="neutral" class="rounded-lg px-2.5 py-1 text-xs font-medium">{translate(monitoringTypeName(data.monitoring.type), data.locale, data.messages)}</Badge>
+            <Badge variant="neutral" class="rounded-full border-wg-border bg-wg-surface-muted px-2.5 py-1 text-xs font-medium text-wg-text">{translate(monitoringTypeName(data.monitoring.type), data.locale, data.messages)}</Badge>
         {/snippet}
         {#snippet details()}
             <div class="mt-1 flex min-w-0 items-center gap-1.5 text-xs text-wg-text-muted">
@@ -242,17 +242,24 @@
             <Alert role="note" class="mb-6 rounded-xl border-wg-border bg-wg-surface-muted p-4 leading-6 text-wg-text dark:border-wg-border dark:bg-wg-surface-muted ">{text(data.monitoring.initial_results_wait_minutes === 1 ? "The first check is scheduled on the next monitoring poll and usually starts within about :minutes minute. Queue pressure can delay it." : "The first check is scheduled on the next monitoring poll and usually starts within about :minutes minutes. Queue pressure can delay it.").replace(":minutes", formatNumber(data.monitoring.initial_results_wait_minutes))}</Alert>
         {/if}
 
-        <section class={`mt-5 grid grid-cols-2 border-y border-wg-border ${hasResponseTimes ? "md:grid-cols-4" : "md:grid-cols-3"}`} aria-label={text("Monitoring summary")}>
-            <div class="border-b border-r border-wg-border px-4 py-4 md:border-b-0 md:px-5"><dt class="text-xs text-wg-text-muted">{text("Status")}</dt><dd class="mt-1 flex items-center gap-2 text-lg font-medium"><StatusBadge tone={statusTone()} label={statusLabel()} />{#if monitoringIsFlapping}<span class="text-xs text-wg-status-degraded-foreground">{text("Flapping detected")}</span>{/if}</dd>{#if data.detail.current_check.status_code !== null}<p class="mt-1 text-xs text-wg-text-muted">HTTP {data.detail.current_check.status_code}</p>{/if}</div>
-            <div class="border-b border-wg-border px-4 py-4 md:border-r md:border-b-0 md:px-5"><dt class="text-xs text-wg-text-muted">{text("Uptime")} · {text("Last 90 days")}</dt><dd class="mt-1 font-mono text-lg tabular-nums">{availability("90")}</dd></div>
-            {#if hasResponseTimes}<div class="border-r border-wg-border px-4 py-4 md:px-5"><dt class="text-xs text-wg-text-muted">{text("Average response time")}</dt><dd class="mt-1 font-mono text-lg tabular-nums">{data.detail.response_times.aggregated.avg === null ? "—" : `${formatNumber(Math.round(data.detail.response_times.aggregated.avg))} ms`}</dd></div>{/if}
-            <div class="px-4 py-4 md:px-5"><dt class="text-xs text-wg-text-muted">{text("Last check")}</dt><dd class="mt-1 font-mono text-sm tabular-nums">{timestamp(data.detail.current_check.checked_at)}</dd><p class="mt-1 text-xs text-wg-text-muted">{intervalLabel(data.detail.current_check.interval)}</p></div>
-        </section>
-        <p class="mt-2 text-xs text-wg-text-muted">{text("Last 7 days")}: <span class="font-mono tabular-nums">{availability("7")}</span><span class="px-2">·</span>{text("Last 30 days")}: <span class="font-mono tabular-nums">{availability("30")}</span></p>
-        {#if data.detail.maintenance.active}<p class="mt-3 text-sm text-wg-status-degraded-foreground">{text("Maintenance in progress")}</p>{/if}
-        {#if monitoringIsFlapping}<p class="mt-2 text-sm text-wg-text-muted">{text("Repeated status alerts are grouped until this monitoring remains stable.")}</p>{/if}
-
-        <MonitoringTypeResults detail={data.detail} locationLabels={checkLocations} />
+        <Card.Root as="section" class="mt-5 overflow-hidden" aria-label={text("Monitoring summary")}>
+            <dl class={`grid grid-cols-2 gap-x-4 gap-y-3 border-b border-wg-border px-5 py-4 sm:px-6 ${hasResponseTimes ? "md:grid-cols-4" : "md:grid-cols-3"}`}>
+                <div class="min-w-0">
+                    <dt class="text-xs text-wg-text-muted">{text("Status")}</dt>
+                    <dd class="mt-1 flex flex-wrap items-center gap-2"><StatusBadge tone={statusTone()} label={statusLabel()} />{#if data.detail.current_check.status_code !== null}<span class="font-mono text-xs tabular-nums text-wg-text-muted">HTTP {data.detail.current_check.status_code}</span>{/if}</dd>
+                    {#if monitoringIsFlapping}<p class="mt-1 text-xs font-medium text-wg-status-degraded-foreground">{text("Flapping detected")}</p>{/if}
+                </div>
+                <div class="min-w-0"><dt class="text-xs text-wg-text-muted">{text("Uptime")} · {text("Last 90 days")}</dt><dd class="mt-1 font-mono text-xl font-semibold tabular-nums">{availability("90")}</dd></div>
+                {#if hasResponseTimes}<div class="min-w-0"><dt class="text-xs text-wg-text-muted">{text("Average response time")}</dt><dd class="mt-1 font-mono text-xl font-semibold tabular-nums">{data.detail.response_times.aggregated.avg === null ? "—" : `${formatNumber(Math.round(data.detail.response_times.aggregated.avg))} ms`}</dd></div>{/if}
+                <div class="min-w-0"><dt class="text-xs text-wg-text-muted">{text("Last check")}</dt><dd class="mt-1 break-words font-mono text-sm font-medium tabular-nums">{timestamp(data.detail.current_check.checked_at)}</dd><p class="mt-1 text-xs text-wg-text-muted">{intervalLabel(data.detail.current_check.interval)}</p></div>
+            </dl>
+            <div class="px-5 pb-4 pt-3 sm:px-6">
+                <p class="text-xs text-wg-text-muted">{text("Last 7 days")}: <span class="font-mono tabular-nums text-wg-text">{availability("7")}</span><span class="px-2">·</span>{text("Last 30 days")}: <span class="font-mono tabular-nums text-wg-text">{availability("30")}</span></p>
+                {#if data.detail.maintenance.active}<p class="mt-3 text-sm text-wg-status-degraded-foreground">{text("Maintenance in progress")}</p>{/if}
+                {#if monitoringIsFlapping}<p class="mt-2 text-sm text-wg-text-muted">{text("Repeated status alerts are grouped until this monitoring remains stable.")}</p>{/if}
+                <MonitoringTypeResults detail={data.detail} locationLabels={checkLocations} />
+            </div>
+        </Card.Root>
         <div class="mt-4 min-w-0">
             {#if data.detail.server_health_telemetry}
                 <ServerHealthOverview detail={data.detail} monitoringId={data.monitoring.id} />

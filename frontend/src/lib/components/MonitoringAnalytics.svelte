@@ -267,6 +267,8 @@
         responseTimeChart?.destroy();
 
         const accent = chartColor("--wg-accent", "#7e22ce");
+        const surface = chartColor("--wg-surface", "#ffffff");
+        const foreground = chartColor("--wg-text", "#13141d");
         const muted = chartColor("--wg-text-muted", "#64748b");
         const border = chartColor("--wg-border", "#d9e0ea");
         const fontFamily = chartFontFamily();
@@ -276,7 +278,30 @@
             data: {
                 labels: points.map((point) => responseTimeAxisLabel(point.date)),
                 datasets: [
-                    { label: "Avg. Response Time", data: points.map((point) => point.avg), borderColor: accent, borderWidth: 2, pointRadius: 0, pointHoverRadius: 4, tension: 0.2, spanGaps: false },
+                    {
+                        label: localized("Average response time"),
+                        data: points.map((point) => point.avg),
+                        borderColor: accent,
+                        borderWidth: 2,
+                        pointRadius: (context) => context.dataIndex === points.length - 1 ? 4 : 0,
+                        pointHoverRadius: 4,
+                        pointBorderColor: accent,
+                        pointBorderWidth: 2,
+                        pointBackgroundColor: surface,
+                        tension: 0.2,
+                        spanGaps: false,
+                        fill: { target: "origin" },
+                        backgroundColor: ({ chart }) => {
+                            const { ctx, chartArea } = chart;
+                            if (!chartArea) return `${accent}1f`;
+
+                            const gradient = ctx.createLinearGradient(0, chartArea.top, 0, chartArea.bottom);
+                            gradient.addColorStop(0, `${accent}1f`);
+                            gradient.addColorStop(1, `${accent}00`);
+
+                            return gradient;
+                        },
+                    },
                 ],
             },
             options: {
@@ -287,11 +312,17 @@
                 plugins: {
                     legend: { display: false },
                     tooltip: {
-                        backgroundColor: chartColor("--wg-text", "#1d1f2b"),
-                        titleColor: "#ffffff",
-                        bodyColor: "#ffffff",
+                        backgroundColor: surface,
+                        titleColor: foreground,
+                        bodyColor: foreground,
+                        borderColor: border,
+                        borderWidth: 1,
+                        cornerRadius: 8,
+                        caretPadding: 8,
                         padding: 12,
-                        displayColors: true,
+                        displayColors: false,
+                        titleFont: { family: fontFamily, size: 12, weight: 600 },
+                        bodyFont: { family: fontFamily, size: 12, weight: 500 },
                         callbacks: {
                             title: (contexts) => timestamp(points[contexts[0]?.dataIndex]?.date ?? null),
                             label: (context) => context.parsed.y === null ? localized("No response-time data") : `${context.dataset.label}: ${formatNumber(Math.round(Number(context.parsed.y)))} ms`,
@@ -582,7 +613,7 @@
                     {#each checks as check (check.id)}
                         <tr class="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-2 px-4 py-3 sm:table-row sm:px-0 sm:py-0">
                             <th scope="row" class="min-w-0 text-left font-medium sm:px-4 sm:py-3"><time datetime={check.checked_at}>{timestamp(check.checked_at)}</time><span class="mt-1 block text-xs font-normal text-wg-text-muted sm:hidden">{localized(check.source === "live" ? "Live" : "Archived")}</span></th>
-                            <td class="justify-self-end sm:px-4 sm:py-3"><Badge variant="outline" class={`inline-flex w-fit items-center whitespace-nowrap rounded-lg px-2.5 py-1 text-xs font-medium ${statusTone(check.status)}`}>{localized(check.status === "up" ? "Successful" : check.status === "down" ? "Down" : "Unknown")}</Badge></td>
+                            <td class="justify-self-end sm:px-4 sm:py-3"><Badge variant="outline" class={`inline-flex w-fit items-center whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium ${statusTone(check.status)}`}>{localized(check.status === "up" ? "Successful" : check.status === "down" ? "Down" : "Unknown")}</Badge></td>
                             <td class="col-start-1 row-start-2 text-xs text-wg-text-muted sm:px-4 sm:py-3 sm:text-sm"><span class="sm:hidden">{localized("Status code")}:{" "}</span><span class="font-mono tabular-nums text-wg-text">{check.http_status_code ?? "—"}</span></td>
                             <td class="col-start-2 row-start-2 text-right text-xs text-wg-text-muted sm:px-4 sm:py-3 sm:text-left sm:text-sm"><span class="sm:hidden">{localized("Response time")}:{" "}</span><span class="font-mono tabular-nums text-wg-text">{check.response_time === null ? "—" : `${formatNumber(Math.round(check.response_time))} ms`}</span></td>
                         </tr>

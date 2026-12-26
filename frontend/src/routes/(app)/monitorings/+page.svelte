@@ -35,6 +35,7 @@
     import Input from "#lib/components/Input.svelte";
     import MonitoringForm from "#lib/components/MonitoringForm.svelte";
     import MonitoringImportWizard from "#lib/components/MonitoringImportWizard.svelte";
+    import { Button as LinkButton } from "#lib/components/ui/button/index.ts";
     import Pagination from "#lib/components/Pagination.svelte";
     import Select from "#lib/components/Select.svelte";
     import type { DashboardResponse, MonitoringCardsResponse, MonitoringFormOptions, MonitoringHeatmapPoint, MonitoringListResponse, MonitoringMutationResult, MonitoringSummary } from "#lib/api/monitoring.ts";
@@ -43,6 +44,7 @@
     import { goto } from "$app/navigation";
     import { translate } from "#lib/i18n/localize.ts";
     import { monitoringTypeName } from "#lib/monitoring-type.ts";
+    import { fleetHourMetrics } from "#lib/fleet-health.ts";
 
     type QuickView = "all" | "attention" | "paused" | "maintenance";
     type SortOrder = "name_asc" | "name_desc" | "status";
@@ -283,14 +285,22 @@
         setQuickView(views[next]);
         document.querySelector<HTMLButtonElement>(`[data-quick-view="${views[next]}"]`)?.focus();
     }
-    function fleetState(point: { uptime: number; downtime: number; unknown: number }): AvailabilityState {
-        const state = availabilityState(point);
-        return point.unknown > 0 && state !== "down" ? "degraded" : state;
-    }
     function fleetTimelineLabel(point: { date: string; uptime: number; downtime: number; unknown: number }): string {
-        const labels: Record<AvailabilityState, string> = { up: "Uptime", down: "Downtime", degraded: point.downtime > 0 ? "Degraded" : "Unknown", "no-data": "No data" };
-        const value = text(labels[fleetState(point)]);
-        return `${formatDateTime(point.date, "—")} · ${value}`;
+        const metrics = fleetHourMetrics(point);
+        const parts = [formatDateTime(point.date, "—")];
+
+        if (metrics.state === "no-data") return `${parts[0]} · ${text("No data")}`;
+        if (metrics.uptimePercent !== null) {
+            parts.push(`${text("Uptime")}: ${formatPercentage(metrics.uptimePercent, 2)}`);
+        }
+        if (point.downtime > 0) {
+            parts.push(`${text("Downtime")}: ${text(":minutes min").replace(":minutes", formatNumber(point.downtime))}`);
+        }
+        if (point.unknown > 0) {
+            parts.push(`${text("Unknown")}: ${text(":minutes min").replace(":minutes", formatNumber(point.unknown))}`);
+        }
+
+        return parts.join(" · ");
     }
     function fleetUptime(points: Array<{ uptime: number; downtime: number }>): string {
         const total = points.reduce((sum, point) => sum + point.uptime + point.downtime, 0);
@@ -419,18 +429,35 @@
     {@const counts = monitorings.meta.counts ?? { all: monitorings.meta.total, attention: 0, paused: 0, maintenance: 0 }}
     {@const timeline = monitorings.meta.timeline ?? []}
     <section class="wg-panel mb-4 px-4 py-4 sm:px-5" aria-label={text("Fleet summary")}>
-        <div class="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
-            <div><h2 class="text-xl font-semibold">{fleetHeadline(counts, timeline)}</h2><p class="mt-1 text-sm text-wg-text-muted">{text("Fleet status over the last 24 hours")}</p></div>
-            <div class="text-left sm:text-right"><p class="font-mono text-lg tabular-nums">{fleetUptime(timeline)}</p><p class="text-xs text-wg-text-muted">{text("Fleet uptime, last 24 hours")}</p></div>
+        <div class="grid gap-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
+            <div><h2 class="text-2xl font-semibold">{fleetHeadline(counts, timeline)}</h2><p class="mt-1 text-sm text-wg-text-muted">{text("Fleet status over the last 24 hours")}</p></div>
+            <div class="sm:text-right"><p class="font-mono text-4xl font-semibold tabular-nums">{fleetUptime(timeline)}</p><p class="text-xs text-wg-text-muted">{text("Fleet uptime, last 24 hours")}</p></div>
         </div>
-        <div class="mt-4 flex h-10 items-stretch gap-1" role="img" aria-label={text("Aggregated fleet availability for the last 24 hours")}>
+        <ol class="mt-4 grid h-14 grid-cols-[repeat(24,minmax(0,1fr))] gap-1 p-0" aria-label={text("Aggregated fleet availability for the last 24 hours")}>
             {#each timeline as point (point.date)}
-                {@const state = fleetState(point)}
-                <span class={`min-w-0 flex-1 rounded-[2px] ${state === "up" ? "bg-wg-status-up-solid" : state === "down" ? "bg-wg-status-down-solid" : state === "degraded" ? "bg-wg-status-degraded-solid" : "bg-wg-status-no-data-solid"}`} title={fleetTimelineLabel(point)}></span>
+                <li class="relative min-w-0 overflow-hidden rounded-[4px]" aria-label={fleetTimelineLabel(point)} title={fleetTimelineLabel(point)}>
+                    {#if fleetHourMetrics(point).state === "no-data"}
+                        <svg class="absolute inset-0 h-full w-full" viewBox="0 0 100 56" preserveAspectRatio="none" aria-hidden="true">
+                            <rect class="fill-wg-surface-muted stroke-wg-border" x="0.5" y="0.5" width="99" height="55" rx="4" stroke-dasharray="3 2" />
+                        </svg>
+                    {:else}
+                        <svg class="absolute inset-0 h-full w-full" viewBox="0 0 100 56" preserveAspectRatio="none" aria-hidden="true">
+                            <rect class="fill-wg-status-up-solid" x="0" y="0" width="100" height="56" rx="4" />
+                            {#if fleetHourMetrics(point).unknownHeight > 0}<rect class="fill-wg-status-no-data-solid" x="0" y="0" width="100" height={fleetHourMetrics(point).unknownHeight} />{/if}
+                            {#if fleetHourMetrics(point).downtimeHeight > 0}<rect class={fleetHourMetrics(point).state === "down" ? "fill-wg-status-down-solid" : "fill-wg-status-degraded-solid"} x="0" y={56 - fleetHourMetrics(point).downtimeHeight} width="100" height={fleetHourMetrics(point).downtimeHeight} />{/if}
+                        </svg>
+                    {/if}
+                </li>
             {/each}
-        </div>
+        </ol>
         <div class="mt-2 flex items-center justify-between font-mono text-[11px] tabular-nums text-wg-text-muted"><span>{timeline[0] ? formatDateTime(timeline[0].date, "—") : "—"}</span><span>{timeline.at(-1) ? formatDateTime(timeline.at(-1)!.date, "—") : "—"}</span></div>
-        <div class="mt-2 flex flex-wrap items-center justify-between gap-2"><p class="text-xs text-wg-text-muted">{#if timeline.some((point) => point.uptime + point.downtime + point.unknown === 0)}{text("No data means no recorded checks for that hour.")}{/if}</p><nav class="flex items-center gap-3 text-xs"><a class="text-wg-text-muted underline-offset-2 hover:underline" href={appRoutes.incidents}>{text("Incidents")}{#if dashboard}<span class="ml-1 font-mono tabular-nums">{dashboard.recent_incidents.filter((incident) => !incident.resolved).length}</span>{/if}</a><a class="text-wg-text-muted underline-offset-2 hover:underline" href={appRoutes.statusPages}>{text("Status pages")}</a></nav></div>
+        <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
+            <p class="text-xs text-wg-text-muted">{#if timeline.some((point) => point.uptime + point.downtime + point.unknown === 0)}{text("No data means no recorded checks for that hour.")}{/if}</p>
+            <nav class="flex flex-wrap items-center gap-2">
+                <LinkButton variant="outline" href={appRoutes.incidents} class="min-h-11">{text("Incidents")}<span class="font-mono tabular-nums">{dashboard?.recent_incidents.filter((incident) => !incident.resolved).length ?? 0}</span></LinkButton>
+                <LinkButton variant="outline" href={appRoutes.statusPages} class="min-h-11">{text("Status pages")}</LinkButton>
+            </nav>
+        </div>
     </section>
 
     <section class="mb-3 grid min-w-0 grid-cols-2 gap-2 lg:grid-cols-[auto_minmax(10rem,1fr)_auto_auto] lg:items-center" aria-label={text("Monitoring filters")}>
