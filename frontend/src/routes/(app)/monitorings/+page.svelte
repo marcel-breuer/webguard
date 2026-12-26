@@ -418,7 +418,7 @@
     {:else}
     {@const counts = monitorings.meta.counts ?? { all: monitorings.meta.total, attention: 0, paused: 0, maintenance: 0 }}
     {@const timeline = monitorings.meta.timeline ?? []}
-    <section class="mb-4 rounded-panel border border-wg-border bg-wg-surface px-4 py-4 sm:px-5" aria-label={text("Fleet summary")}>
+    <section class="wg-panel mb-4 px-4 py-4 sm:px-5" aria-label={text("Fleet summary")}>
         <div class="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
             <div><h2 class="text-xl font-semibold">{fleetHeadline(counts, timeline)}</h2><p class="mt-1 text-sm text-wg-text-muted">{text("Fleet status over the last 24 hours")}</p></div>
             <div class="text-left sm:text-right"><p class="font-mono text-lg tabular-nums">{fleetUptime(timeline)}</p><p class="text-xs text-wg-text-muted">{text("Fleet uptime, last 24 hours")}</p></div>
@@ -434,9 +434,9 @@
     </section>
 
     <section class="mb-3 grid min-w-0 grid-cols-2 gap-2 lg:grid-cols-[auto_minmax(10rem,1fr)_auto_auto] lg:items-center" aria-label={text("Monitoring filters")}>
-        <div class="col-span-2 flex max-w-full gap-0.5 overflow-x-auto rounded-control border border-wg-border bg-wg-surface p-1 lg:col-span-1" role="group" aria-label={text("Quick views")}>
+        <div class="wg-inset col-span-2 flex max-w-full gap-0.5 overflow-x-auto p-1 lg:col-span-1" role="group" aria-label={text("Quick views")}>
             {#each [["all", "All", counts.all], ["attention", "Needs attention", counts.attention], ["paused", "Paused", counts.paused], ["maintenance", "Maintenance", counts.maintenance]] as [view, label, count]}
-                <button data-quick-view={view} type="button" aria-pressed={quickView === view} class={`flex min-h-8 shrink-0 items-center gap-1.5 rounded-md px-2 text-[11px] font-medium focus-visible:outline-2 focus-visible:outline-wg-focus sm:text-xs lg:px-2.5 ${quickView === view ? "bg-wg-surface-selected text-wg-text" : "text-wg-text-muted hover:bg-wg-surface-muted"}`} onkeydown={quickViewKeydown} onclick={() => setQuickView(view as QuickView)}>{text(String(label))}<span class="font-mono text-[11px] tabular-nums">{formatNumber(Number(count))}</span></button>
+                <button data-quick-view={view} type="button" aria-pressed={quickView === view} class={`flex min-h-8 shrink-0 items-center gap-1.5 rounded-control px-2 text-[11px] font-medium focus-visible:outline-2 focus-visible:outline-wg-focus sm:text-xs lg:px-2.5 ${quickView === view ? "bg-wg-surface text-wg-text shadow-sm dark:bg-wg-surface-selected" : "text-wg-text-muted hover:bg-wg-surface-muted"}`} onkeydown={quickViewKeydown} onclick={() => setQuickView(view as QuickView)}>{text(String(label))}<span class="font-mono text-[11px] tabular-nums">{formatNumber(Number(count))}</span></button>
             {/each}
         </div>
         <form class="relative col-span-2 min-w-0 lg:col-span-1" onsubmit={(event) => { event.preventDefault(); applySearch(); }}>
@@ -444,7 +444,7 @@
             <Input aria-label={text("Search by name, target or port")} bind:value={searchText} placeholder={text("Name, target or port")} class="min-h-9 pl-9" />
         </form>
         <Popover.Root bind:open={filterOpen}>
-            <Popover.Trigger variant="control" class="wg-control flex min-h-9 items-center justify-center gap-2 rounded-control border border-wg-control-border px-3 text-sm font-medium hover:bg-wg-surface-muted"><SlidersHorizontalIcon class="size-4" />{text("Filter")}</Popover.Trigger>
+            <Popover.Trigger variant="control" class="wg-control wg-button-secondary flex min-h-9 items-center justify-center gap-2 rounded-control border border-wg-border px-3 text-sm font-medium hover:bg-wg-surface-muted"><SlidersHorizontalIcon class="size-4" />{text("Filter")}</Popover.Trigger>
             <Popover.Content variant="default" class="w-[min(22rem,calc(100vw-2rem))] p-4" align="end" portalProps={{ to: "#localized-app" }}>
                 <div class="grid gap-3"><h2 class="text-sm font-semibold">{text("Filters")}</h2>
                     <fieldset><legend class="mb-1 text-xs font-medium text-wg-text-muted">{text("Type")}</legend><div class="flex flex-wrap gap-1">{#each monitoringTypes as [type, label]}<button type="button" aria-pressed={selectedTypes.includes(type)} class={`min-h-8 rounded-control border px-2 text-xs ${selectedTypes.includes(type) ? "border-wg-accent bg-wg-surface-selected text-wg-text" : "border-wg-control-border text-wg-text-muted"}`} onclick={() => toggleType(type)}>{text(label)}</button>{/each}</div></fieldset>
@@ -455,7 +455,7 @@
             </Popover.Content>
         </Popover.Root>
         <Popover.Root bind:open={viewOpen}>
-            <Popover.Trigger variant="control" class="wg-control flex min-h-9 items-center justify-center gap-2 rounded-control border border-wg-control-border px-3 text-sm font-medium hover:bg-wg-surface-muted">{text("View")}<ChevronDownIcon class="size-4" /></Popover.Trigger>
+            <Popover.Trigger variant="control" class="wg-control wg-button-secondary flex min-h-9 items-center justify-center gap-2 rounded-control border border-wg-border px-3 text-sm font-medium hover:bg-wg-surface-muted">{text("View")}<ChevronDownIcon class="size-4" /></Popover.Trigger>
             <Popover.Content variant="default" class="w-72 p-3" align="end" portalProps={{ to: "#localized-app" }}>
                 <div class="grid gap-3"><label class="grid gap-1 text-xs text-wg-text-muted">{text("Sort")}<Select value={sortOrder} onchange={(event) => setSort(event.currentTarget.value as SortOrder)}><option value="name_asc">{text("Name (A–Z)")}</option><option value="name_desc">{text("Name (Z–A)")}</option><option value="status">{text("Status")}</option></Select></label>
                     <div class="flex items-center justify-between gap-3"><span class="text-sm">{text("Density")}</span><div class="flex gap-1">{#each ["comfortable", "compact"] as option}<button type="button" aria-pressed={density === option} class={`rounded-md px-2 py-1 text-xs ${density === option ? "bg-wg-surface-selected text-wg-text" : "text-wg-text-muted"}`} onclick={() => setDensity(option as "comfortable" | "compact")}>{text(option === "compact" ? "Compact" : "Comfortable")}</button>{/each}</div></div>
@@ -471,12 +471,12 @@
 
     {#if data.filters.search || selectedTypes.length || selectedGroup || selectedTag || lifecycleStatus || quickView !== "all"}
         <div class="mb-3 flex flex-wrap items-center gap-1.5" aria-label={text("Active filters")}>
-            {#if data.filters.search}<button type="button" class="rounded-md border border-wg-control-border bg-wg-surface-muted px-2 py-1 text-xs" onclick={() => removeFilter("search")}>{text("Search")}: {data.filters.search} <span aria-hidden="true">×</span></button>{/if}
-            {#if quickView !== "all"}<button type="button" class="rounded-md border border-wg-control-border bg-wg-surface-muted px-2 py-1 text-xs" onclick={() => removeFilter("quick_view")}>{text(quickView === "attention" ? "Needs attention" : quickView === "paused" ? "Paused" : "Maintenance")} ×</button>{/if}
-            {#if selectedTypes.length}<button type="button" class="rounded-md border border-wg-control-border bg-wg-surface-muted px-2 py-1 text-xs" onclick={() => removeFilter("type")}>{selectedTypes.map(typeLabel).join(", ")} ×</button>{/if}
-            {#if selectedGroup}<button type="button" class="rounded-md border border-wg-control-border bg-wg-surface-muted px-2 py-1 text-xs" onclick={() => removeFilter("group")}>{groupOptions.find((group) => group.id === selectedGroup)?.name ?? text("Group")} ×</button>{/if}
-            {#if selectedTag}<button type="button" class="rounded-md border border-wg-control-border bg-wg-surface-muted px-2 py-1 text-xs" onclick={() => removeFilter("tag")}>{tags.find((tag) => tag.id === selectedTag)?.name ?? text("Tag")} ×</button>{/if}
-            {#if lifecycleStatus}<button type="button" class="rounded-md border border-wg-control-border bg-wg-surface-muted px-2 py-1 text-xs" onclick={() => removeFilter("lifecycle_status")}>{text(lifecycleStatus === "active" ? "Active" : "Paused")} ×</button>{/if}
+            {#if data.filters.search}<button type="button" class="rounded-md border border-wg-border bg-wg-surface-muted px-2 py-1 text-xs" onclick={() => removeFilter("search")}>{text("Search")}: {data.filters.search} <span aria-hidden="true">×</span></button>{/if}
+            {#if quickView !== "all"}<button type="button" class="rounded-md border border-wg-border bg-wg-surface-muted px-2 py-1 text-xs" onclick={() => removeFilter("quick_view")}>{text(quickView === "attention" ? "Needs attention" : quickView === "paused" ? "Paused" : "Maintenance")} ×</button>{/if}
+            {#if selectedTypes.length}<button type="button" class="rounded-md border border-wg-border bg-wg-surface-muted px-2 py-1 text-xs" onclick={() => removeFilter("type")}>{selectedTypes.map(typeLabel).join(", ")} ×</button>{/if}
+            {#if selectedGroup}<button type="button" class="rounded-md border border-wg-border bg-wg-surface-muted px-2 py-1 text-xs" onclick={() => removeFilter("group")}>{groupOptions.find((group) => group.id === selectedGroup)?.name ?? text("Group")} ×</button>{/if}
+            {#if selectedTag}<button type="button" class="rounded-md border border-wg-border bg-wg-surface-muted px-2 py-1 text-xs" onclick={() => removeFilter("tag")}>{tags.find((tag) => tag.id === selectedTag)?.name ?? text("Tag")} ×</button>{/if}
+            {#if lifecycleStatus}<button type="button" class="rounded-md border border-wg-border bg-wg-surface-muted px-2 py-1 text-xs" onclick={() => removeFilter("lifecycle_status")}>{text(lifecycleStatus === "active" ? "Active" : "Paused")} ×</button>{/if}
             <button type="button" class="min-h-7 px-2 text-xs text-wg-text-muted underline underline-offset-2" onclick={clearFilters}>{text("Clear all")}</button>
         </div>
     {/if}
@@ -496,13 +496,13 @@
                     <Empty.Root class="items-start gap-0 rounded-none border-0 p-6 text-left text-sm text-wg-text-muted md:p-6">{text("No monitorings match the selected filters.")}</Empty.Root>
                 {:else}
                     {#if selectedIds.length}
-                        <section class={`fixed bottom-3 z-40 flex w-[calc(100vw-1.5rem)] flex-wrap items-center gap-1.5 rounded-xl border border-wg-control-border bg-wg-surface p-2 shadow-lg sm:bottom-4 sm:w-max sm:flex-nowrap sm:max-w-[calc(100vw-2rem)] sm:gap-2 sm:p-2.5 ${bulkBarCenter === "expanded" ? "left-[calc(50%+7.5rem)]" : bulkBarCenter === "collapsed" ? "left-[calc(50%+2.75rem)]" : "left-1/2"} max-[54rem]:left-1/2 -translate-x-1/2`} aria-label={text("Bulk actions")}>
+                        <section class={`fixed bottom-3 z-40 flex w-[calc(100vw-1.5rem)] flex-wrap items-center gap-1.5 rounded-xl border border-wg-border bg-wg-surface p-2 shadow-lg sm:bottom-4 sm:w-max sm:flex-nowrap sm:max-w-[calc(100vw-2rem)] sm:gap-2 sm:p-2.5 ${bulkBarCenter === "expanded" ? "left-[calc(50%+7.5rem)]" : bulkBarCenter === "collapsed" ? "left-[calc(50%+2.75rem)]" : "left-1/2"} max-[54rem]:left-1/2 -translate-x-1/2`} aria-label={text("Bulk actions")}>
                             <span aria-live="polite" class="flex-1 px-1 text-sm font-semibold whitespace-nowrap tabular-nums">{selectedIds.length} {text("selected")}</span>
                             <div class="order-last flex w-full gap-1.5 overflow-x-auto p-0.5 sm:order-none sm:w-auto sm:gap-2 sm:overflow-visible">
                             <Button variant="secondary" class="h-9 min-h-9 shrink-0 px-2.5 whitespace-nowrap" type="button" disabled={bulkAction !== ""} onclick={() => runBulk("pause")}>{text("Pause")}</Button>
                             <Button variant="secondary" class="h-9 min-h-9 shrink-0 px-2.5 whitespace-nowrap" type="button" disabled={bulkAction !== ""} onclick={() => runBulk("resume")}>{text("Resume")}</Button>
                             <Popover.Root bind:open={tagsPopoverOpen} onOpenChange={(value) => { tagsPopoverOpen = value; if (!value) tagsQuery = ""; }}>
-                                <Popover.Trigger variant="control" class="wg-control h-9 min-h-9 shrink-0 rounded-control border border-wg-control-border px-2.5 text-sm whitespace-nowrap font-medium hover:bg-wg-surface-muted disabled:pointer-events-none disabled:opacity-60" disabled={bulkAction !== ""}>{text("Tags")}</Popover.Trigger>
+                                <Popover.Trigger variant="control" class="wg-control h-9 min-h-9 shrink-0 rounded-control border border-wg-border px-2.5 text-sm whitespace-nowrap font-medium hover:bg-wg-surface-muted disabled:pointer-events-none disabled:opacity-60" disabled={bulkAction !== ""}>{text("Tags")}</Popover.Trigger>
                                 <Popover.Content variant="default" class="w-64 p-3" side="top" sideOffset={8} portalProps={{ to: "#localized-app" }}>
                                     <div class="grid gap-3"><p class="text-sm font-semibold">{text("Set tags")}</p>
                                         {#if tags.length > 8}<Input bind:value={tagsQuery} aria-label={text("Search tags")} placeholder={text("Search tags")} class="min-h-9" />{/if}
@@ -514,7 +514,7 @@
                                 </Popover.Content>
                             </Popover.Root>
                             <Popover.Root bind:open={groupPopoverOpen} onOpenChange={(value) => { groupPopoverOpen = value; if (!value) groupQuery = ""; }}>
-                                <Popover.Trigger variant="control" class="wg-control h-9 min-h-9 shrink-0 rounded-control border border-wg-control-border px-2.5 text-sm whitespace-nowrap font-medium hover:bg-wg-surface-muted disabled:pointer-events-none disabled:opacity-60" disabled={bulkAction !== ""}>{text("Move to group")}</Popover.Trigger>
+                                <Popover.Trigger variant="control" class="wg-control h-9 min-h-9 shrink-0 rounded-control border border-wg-border px-2.5 text-sm whitespace-nowrap font-medium hover:bg-wg-surface-muted disabled:pointer-events-none disabled:opacity-60" disabled={bulkAction !== ""}>{text("Move to group")}</Popover.Trigger>
                                 <Popover.Content variant="default" class="w-64 p-3" side="top" sideOffset={8} portalProps={{ to: "#localized-app" }}>
                                     <div class="grid gap-3"><p class="text-sm font-semibold">{text("Move to group")}</p>
                                         {#if groupOptions.length > 8}<Input bind:value={groupQuery} aria-label={text("Search groups")} placeholder={text("Search groups")} class="min-h-9" />{/if}

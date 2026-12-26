@@ -152,7 +152,7 @@
                     <Button variant="ghost" class="ml-auto mr-2 size-9 min-h-9 border-wg-border p-0" aria-label="Search monitorings" aria-haspopup="dialog" onclick={openMonitoringSearch}><NavIcon name="search" /></Button>
                     <Sheet.Trigger>
                         {#snippet child({ props })}
-                            <Button {...props} variant="ghost" class="size-9 min-h-9 border-wg-border p-0" aria-controls="app-navigation" aria-expanded={mobileOpen} aria-label="Toggle navigation"><MenuIcon class="size-[18px]" /></Button>
+                        <Button {...props} variant="ghost" class="size-9 min-h-9 border-wg-border p-0" aria-controls="app-navigation" aria-expanded={mobileOpen} aria-label="Toggle navigation"><MenuIcon class="size-[18px]" /></Button>
                         {/snippet}
                     </Sheet.Trigger>
                 </Sidebar.Header>
@@ -195,7 +195,7 @@
 
     <Sidebar.Content class="px-3 py-3">
         <nav aria-label="Primary navigation">
-            <Sidebar.MenuButton class={`wg-control mb-2 min-h-[36px] rounded-lg border border-wg-border text-sm text-wg-text-muted hover:bg-wg-surface-muted hover:text-wg-text ${compact ? "justify-center px-0" : "gap-3 px-3"}`}
+            <Sidebar.MenuButton class={`wg-control mb-2 min-h-9 rounded-control border border-wg-border text-sm text-wg-text-muted hover:bg-wg-surface-muted hover:text-wg-text ${compact ? "justify-center px-0" : "gap-3 px-3"}`}
                 aria-keyshortcuts="Meta+K" aria-haspopup="dialog"
                 tooltipContent={compact ? "Search monitorings" : undefined} tooltipContentProps={{ role: "tooltip", portalProps: { to: "#localized-app" } }} onclick={openMonitoringSearch}>
                 <NavIcon name="search" />
@@ -221,7 +221,7 @@
         <DropdownMenu.Root>
             <DropdownMenu.Trigger>
                 {#snippet child({ props })}
-                    <Sidebar.MenuButton {...props} class={`min-h-9 cursor-pointer rounded-lg border border-wg-border text-sm text-wg-text ${compact ? "justify-center px-0" : "gap-2 px-2"}`} title="Account menu">
+                    <Sidebar.MenuButton {...props} class={`min-h-9 cursor-pointer rounded-control border border-wg-border text-sm text-wg-text ${compact ? "justify-center px-0" : "gap-2 px-2"}`} title="Account menu">
                         <Avatar.Root class="size-7 shrink-0" aria-hidden="true"><Avatar.Fallback class="bg-wg-surface-muted text-wg-text">{session.user.name.slice(0, 1).toUpperCase()}</Avatar.Fallback></Avatar.Root>
                         <span class={compact ? "sr-only" : ""}>{session.user.name}</span>
                         {#if !compact}<ChevronDownIcon class="ml-auto size-4 shrink-0" aria-hidden="true" />{/if}
@@ -244,7 +244,7 @@
 
 {#snippet NavSection(label: string, items: NavigationItem[])}
     <Sidebar.Group class="mt-5 p-0" aria-label={label}>
-        <button type="button" class={`flex min-h-9 w-full cursor-pointer items-center rounded-lg px-3 text-left text-xs font-medium text-wg-text-muted hover:bg-wg-surface-muted hover:text-wg-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wg-focus ${compact ? "justify-center px-0" : "justify-between"}`} aria-expanded={expandedSections[label]} aria-controls={navigationSectionId(label)} onclick={() => (expandedSections[label] = !expandedSections[label])}>
+        <button type="button" class={`flex min-h-9 w-full cursor-pointer items-center rounded-control px-3 text-left text-xs font-medium text-wg-text-muted hover:bg-wg-surface-muted hover:text-wg-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wg-focus ${compact ? "justify-center px-0" : "justify-between"}`} aria-expanded={expandedSections[label]} aria-controls={navigationSectionId(label)} onclick={() => (expandedSections[label] = !expandedSections[label])}>
             <span class={compact ? "sr-only" : "text-xs"}>{label}</span>
             <ChevronDownIcon class={`size-4 transition-transform duration-150 motion-reduce:transition-none ${expandedSections[label] ? "rotate-0" : "-rotate-90"}`} aria-hidden="true" />
         </button>
@@ -260,7 +260,7 @@
     <Sidebar.MenuItem>
         <Sidebar.MenuButton isActive={isActive(item.href)} data-active={isActive(item.href) ? "true" : undefined} tooltipContent={compact ? label : undefined}
             tooltipContentProps={{ role: "tooltip", portalProps: { to: "#localized-app" } }}
-            class={`mt-1 min-h-[34px] overflow-visible rounded-lg border border-transparent text-sm font-medium text-wg-text-muted no-underline transition-colors duration-150 hover:border-wg-border hover:bg-wg-surface-muted hover:text-wg-text data-active:border-transparent data-active:bg-wg-surface-selected data-active:text-wg-text data-active:hover:bg-wg-surface-selected ${compact ? "justify-center px-0" : "gap-3 px-3"}`}>
+            class={`mt-1 min-h-9 overflow-visible rounded-control border border-transparent text-sm font-medium text-wg-text-muted no-underline transition-colors duration-150 hover:border-wg-border hover:bg-wg-surface-muted hover:text-wg-text data-active:border-transparent data-active:bg-wg-surface-selected data-active:text-wg-text data-active:hover:bg-wg-surface-selected ${compact ? "justify-center px-0" : "gap-3 px-3"}`}>
             {#snippet child({ props })}
                 <a {...props} href={item.href} aria-current={isActive(item.href) ? "page" : undefined} onclick={closeMobileNavigation}>
                     <span class={`relative grid size-5 shrink-0 place-items-center ${isActive(item.href) ? "text-wg-accent" : ""}`}>

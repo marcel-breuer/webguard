@@ -13,7 +13,7 @@
     const variants = { healthy: "healthy", degraded: "degraded", danger: "danger", neutral: "neutral", paused: "paused", maintenance: "neutral" } as const;
 </script>
 
-<Badge variant={variants[tone]} class={`wg-status-badge w-fit justify-self-start ${className}`} data-tone={tone}>
+<Badge variant={variants[tone]} class={`wg-status-badge w-fit justify-self-start rounded-full px-2.5 py-1 ${className}`} data-tone={tone}>
     {#if tone === "healthy"}<CircleCheckIcon class="size-3.5" aria-hidden="true" />
     {:else if tone === "degraded"}<TriangleAlertIcon class="size-3.5" aria-hidden="true" />
     {:else if tone === "danger"}<CircleXIcon class="size-3.5" aria-hidden="true" />

@@ -4,14 +4,14 @@
 	import type { HTMLAnchorAttributes, HTMLButtonAttributes } from "svelte/elements";
 
 	export const buttonVariants = tv({
-		base: "inline-flex min-h-9 items-center justify-center gap-2 rounded-control border px-3.5 py-1.5 text-sm leading-5 font-medium tracking-normal transition-[background-color,border-color,color,opacity,transform] duration-[180ms] ease-out active:translate-y-px focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wg-focus disabled:cursor-not-allowed disabled:opacity-60",
+		base: "inline-flex min-h-9 items-center justify-center gap-2 rounded-control border px-3.5 py-1.5 text-sm leading-5 font-medium tracking-normal transition-[background-color,border-color,color,opacity,transform] duration-[180ms] ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wg-focus disabled:cursor-not-allowed disabled:opacity-60",
 		variants: {
 			variant: {
-				default: "border-wg-accent bg-wg-accent text-wg-accent-contrast enabled:hover:bg-wg-accent-strong",
-				outline: "border-wg-control-border bg-wg-surface text-wg-text enabled:hover:bg-wg-surface-muted",
-				secondary: "border-transparent bg-secondary text-secondary-foreground hover:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)] aria-expanded:bg-secondary aria-expanded:text-secondary-foreground",
+				default: "border-wg-accent bg-wg-accent text-wg-accent-contrast wg-button-primary enabled:hover:bg-wg-accent-strong",
+				outline: "border-wg-border bg-wg-surface text-wg-text wg-button-secondary enabled:hover:bg-wg-surface-muted",
+				secondary: "border-wg-border bg-wg-surface text-wg-text wg-button-secondary enabled:hover:bg-wg-surface-muted aria-expanded:bg-wg-surface-muted aria-expanded:text-wg-text",
 				ghost: "border-transparent text-wg-text-muted enabled:hover:text-wg-text enabled:hover:bg-wg-surface-muted",
-				destructive: "border-wg-control-border bg-wg-surface text-wg-text enabled:hover:bg-wg-surface-muted",
+				destructive: "border-wg-border bg-wg-surface text-wg-text wg-button-secondary enabled:hover:bg-wg-surface-muted",
                 "danger-confirm": "border-wg-status-down-solid bg-wg-status-down-solid text-wg-status-down-solid-foreground enabled:hover:brightness-95",
 				dismiss: "border-transparent",
 				link: "border-transparent text-wg-link underline-offset-4 hover:underline",

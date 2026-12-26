@@ -35,6 +35,7 @@ const pairs = [
     ["Muted text / surface", "--wg-text-muted", "--wg-surface", 4.5],
     ["Link / surface", "--wg-link", "--wg-surface", 4.5],
     ["Primary / button", "--wg-accent-contrast", "--wg-accent", 4.5],
+    ["Control boundary / surface", "--wg-control-border", "--wg-surface", 3],
     ["Healthy status", "--wg-status-up-foreground", "--wg-status-up", 4.5],
     ["Down status", "--wg-status-down-foreground", "--wg-status-down", 4.5],
     ["Destructive confirm / button", "--wg-status-down-solid-foreground", "--wg-status-down-solid", 4.5],

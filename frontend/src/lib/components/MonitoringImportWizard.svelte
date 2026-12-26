@@ -42,7 +42,7 @@
         </Select>
     </label>
     <label class="block text-sm font-medium">{text("Export file")}
-        <input class="mt-1 block min-h-11 w-full rounded-md border border-wg-border bg-wg-surface px-3 py-2 text-sm file:mr-3 file:min-h-8 file:cursor-pointer file:rounded-md file:border-0 file:bg-wg-surface-muted file:px-3 file:text-sm file:font-medium" type="file" accept=".json,.csv,application/json,text/csv" disabled={busy} onchange={(event) => { file = event.currentTarget.files?.[0] ?? null; }} />
+        <input class="wg-control mt-1 block min-h-11 w-full rounded-control border border-wg-control-border px-3 py-2 text-sm file:mr-3 file:min-h-8 file:cursor-pointer file:rounded-control file:border-0 file:bg-wg-surface-muted file:px-3 file:text-sm file:font-medium" type="file" accept=".json,.csv,application/json,text/csv" disabled={busy} onchange={(event) => { file = event.currentTarget.files?.[0] ?? null; }} />
     </label>
     {#if error}<p class="text-sm text-wg-status-down-foreground" role="alert">{error}</p>{/if}
     {#if preview}

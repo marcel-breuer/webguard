@@ -11,6 +11,6 @@
     let { width = "wide", class: className, children }: Props = $props();
 </script>
 
-<div class={cn("mx-auto w-full px-4 pt-4 pb-10 sm:px-8", width === "wide" ? "max-w-[76rem]" : "max-w-[52rem]", className)}>
+<div class={cn("mx-auto w-full px-4 pt-6 pb-10 sm:px-8 sm:pt-8", width === "wide" ? "max-w-[76rem]" : "max-w-[52rem]", className)}>
     {@render children?.()}
 </div>
