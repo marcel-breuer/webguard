@@ -145,7 +145,71 @@
     }
 
     const allowedRanges = new Set(['30', '90', '365']);
-    const formatUptime = (value) => typeof value === 'number' ? `${value.toFixed(2)}% uptime` : 'No uptime data';
+    const resolveLanguage = (container) => {
+        const supportedLanguage = (value) => {
+            if (typeof value !== 'string') {
+                return null;
+            }
+
+            const language = value.trim().replace('_', '-').split('-')[0].toLowerCase();
+
+            return language === 'de' || language === 'en' ? language : null;
+        };
+
+        return supportedLanguage(container.dataset.language)
+            ?? supportedLanguage(document.documentElement.lang)
+            ?? 'en';
+    };
+    const translations = {
+        en: {
+            days: 'days',
+            incidents: ['incident', 'incidents'],
+            period: 'in :days days',
+            sslValid: 'SSL valid until',
+            domainValid: 'Domain valid until',
+            uptime: 'uptime',
+            noUptime: 'No uptime data',
+            noChecks: 'No checks yet',
+            lastChecked: 'Last checked',
+            maintenance: 'Maintenance',
+            unknown: 'UNKNOWN',
+            online: 'UP',
+            outage: 'DOWN',
+            verified: 'Verified by WebGuard',
+            unavailable: 'WebGuard SLA Badge unavailable.',
+            monitor: 'WebGuard monitor',
+            status: 'SLA status',
+        },
+        de: {
+            days: 'Tage',
+            incidents: ['Vorfall', 'Vorfälle'],
+            period: 'in den letzten :days Tagen',
+            sslValid: 'SSL gültig bis',
+            domainValid: 'Domain gültig bis',
+            uptime: 'Verfügbarkeit',
+            noUptime: 'Keine Verfügbarkeitsdaten',
+            noChecks: 'Noch keine Prüfungen',
+            lastChecked: 'Zuletzt geprüft',
+            maintenance: 'Wartung',
+            unknown: 'Unbekannt',
+            online: 'Online',
+            outage: 'Ausfall',
+            verified: 'Verifiziert von WebGuard',
+            unavailable: 'WebGuard-SLA-Badge nicht verfügbar.',
+            monitor: 'WebGuard-Überwachung',
+            status: 'SLA-Status',
+        },
+    };
+    const formatCount = (value, forms, locale) => `${new Intl.NumberFormat(locale).format(value)} ${forms[value === 1 ? 0 : 1]}`;
+    const formatUptime = (value, locale, messages) => typeof value === 'number'
+        ? `${new Intl.NumberFormat(locale, { style: 'percent', minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value / 100)} ${messages.uptime}`
+        : messages.noUptime;
+    const formatDate = (value, locale, time = {}) => new Intl.DateTimeFormat(locale, {
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric',
+        ...time,
+    }).format(new Date(value));
     const normalizeStatusTone = (data) => {
         if (data.status_identifier === 'status.maintenance' || data.maintenance?.active) {
             return 'maintenance';
@@ -153,12 +217,20 @@
 
         return typeof data.status === 'string' ? data.status : 'unknown';
     };
-    const statusLabel = (data) => {
+    const statusLabel = (data, messages) => {
         if (data.status_identifier === 'status.maintenance' || data.maintenance?.active) {
-            return 'Maintenance';
+            return messages.maintenance;
         }
 
-        return typeof data.status_label === 'string' ? data.status_label : 'UNKNOWN';
+        if (data.status === 'up' || data.status === 'success') {
+            return messages.online;
+        }
+
+        if (data.status === 'down' || data.status === 'danger') {
+            return messages.outage;
+        }
+
+        return messages.unknown;
     };
 
     const appendText = (parent, className, text) => {
@@ -171,6 +243,9 @@
     };
 
     const renderBadge = (container, data) => {
+        const language = resolveLanguage(container);
+        const locale = language === 'de' ? 'de-DE' : 'en-US';
+        const messages = translations[language];
         const range = allowedRanges.has(container.dataset.range) ? container.dataset.range : '90';
         const theme = ['light', 'dark', 'auto'].includes(container.dataset.theme) ? container.dataset.theme : 'auto';
         const size = container.dataset.size === 'regular' ? 'regular' : 'compact';
@@ -178,7 +253,7 @@
         const uptimeKey = `${range}_days`;
         const uptime = data.uptime?.[uptimeKey];
         const incidentsCount = data.incidents?.[uptimeKey];
-        const checkedAt = data.checked_at_human ?? 'No checks yet';
+        const checkedAt = data.checked_at ? formatDate(data.checked_at, locale, { hour: 'numeric', minute: '2-digit' }) : messages.noChecks;
 
         const badge = document.createElement('a');
         badge.className = [
@@ -190,43 +265,43 @@
         badge.href = data.public_url ?? appBaseUrl.origin;
         badge.target = '_blank';
         badge.rel = 'noopener noreferrer';
-        badge.setAttribute('aria-label', `${data.name ?? 'WebGuard monitor'} SLA status`);
+        badge.setAttribute('aria-label', `${data.name ?? messages.monitor} ${messages.status}`);
 
         const row = document.createElement('span');
         row.className = 'wg-sla-row';
         appendText(row, 'wg-sla-dot', '');
-        appendText(row, 'wg-sla-main', `${statusLabel(data)} · ${formatUptime(uptime)}`);
-        appendText(row, 'wg-sla-meta', `${range} days`);
+        appendText(row, 'wg-sla-main', `${statusLabel(data, messages)} · ${formatUptime(uptime, locale, messages)}`);
+        appendText(row, 'wg-sla-meta', `${range} ${messages.days}`);
         badge.appendChild(row);
 
         if (layout === 'rich' || size === 'regular') {
             const details = document.createElement('span');
             details.className = 'wg-sla-details';
-            appendText(details, '', `Last checked ${checkedAt}`);
+            appendText(details, '', `${messages.lastChecked} ${checkedAt}`);
 
             if (typeof incidentsCount === 'number') {
-                appendText(details, '', incidentsCount === 0 ? `0 incidents in ${range} days` : `${incidentsCount} incidents in ${range} days`);
+                appendText(details, '', `${formatCount(incidentsCount, messages.incidents, locale)} ${messages.period.replace(':days', range)}`);
             }
 
             if (data.ssl?.expires_at) {
-                appendText(details, '', `SSL valid until ${new Date(data.ssl.expires_at).toLocaleDateString()}`);
+                appendText(details, '', `${messages.sslValid} ${formatDate(data.ssl.expires_at, locale)}`);
             }
 
             if (data.domain?.expires_at) {
-                appendText(details, '', `Domain valid until ${new Date(data.domain.expires_at).toLocaleDateString()}`);
+                appendText(details, '', `${messages.domainValid} ${formatDate(data.domain.expires_at, locale)}`);
             }
 
             badge.appendChild(details);
         }
 
-        appendText(badge, 'wg-sla-brand', 'Verified by WebGuard');
+        appendText(badge, 'wg-sla-brand', messages.verified);
         container.replaceChildren(badge);
     };
 
     const renderError = (container) => {
         const error = document.createElement('span');
         error.className = 'wg-sla-error';
-        error.textContent = 'WebGuard SLA Badge unavailable.';
+        error.textContent = translations[resolveLanguage(container)].unavailable;
         container.replaceChildren(error);
     };
 
