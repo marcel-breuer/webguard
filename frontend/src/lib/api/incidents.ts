@@ -22,6 +22,7 @@ export interface IncidentAnalyticsResponse {
             by_severity: AnalyticsDistribution[];
             by_impact: AnalyticsDistribution[];
         };
+        open_incidents: IncidentAnalyticsItem[];
         incidents: IncidentAnalyticsItem[];
     };
     meta: { as_of: string; incident_pagination: PaginationMeta };

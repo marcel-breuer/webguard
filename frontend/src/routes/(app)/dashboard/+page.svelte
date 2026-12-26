@@ -377,7 +377,7 @@
                     <h2 id="maintenance-heading" class="m-0 border-b border-wg-border px-5 py-4 text-base font-semibold">{text("Upcoming maintenance")}</h2>
                     <div class="grid content-start gap-5 px-5 pb-5 pt-1">
                         {#if dashboard.maintenance.length === 0}
-                            <p class="m-0 text-sm text-wg-text-muted">{text("No maintenance windows are scheduled.")}</p>
+                            <p class="m-0 pt-4 text-sm text-wg-text-muted">{text("No maintenance windows are scheduled.")}</p>
                         {:else}
                             <ul class="m-0 divide-y divide-wg-border p-0">
                                 {#each dashboard.maintenance.slice(0, 4) as maintenance (`${maintenance.monitoring_id}-${maintenance.starts_at}`)}

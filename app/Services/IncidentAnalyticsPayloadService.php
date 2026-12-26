@@ -91,6 +91,14 @@ final class IncidentAnalyticsPayloadService
                     'by_severity' => $this->distribution($this->groupCounts($incidents, static fn (Incident $incident): string => $incident->severity?->value ?? 'unclassified'), 'incidents.severities.'),
                     'by_impact' => $this->distribution($this->groupCounts($incidents, static fn (Incident $incident): string => $incident->customer_impact?->value ?? 'unclassified'), 'incidents.customer_impacts.'),
                 ],
+                // Listed apart from the paginated history, which can push open incidents to later pages.
+                'open_incidents' => $this->incidentQuery($user, $filters, $days)
+                    ->whereNull('up_at')
+                    ->with('monitoring')
+                    ->get()
+                    ->map(fn (Incident $incident): array => $this->incidentPayload($incident))
+                    ->values()
+                    ->all(),
                 'incidents' => $incidentPaginator->getCollection()->map(
                     fn (Incident $incident): array => $this->incidentPayload($incident)
                 )->values()->all(),
