@@ -14,6 +14,33 @@ use Tests\TestCase;
 
 class MonitoringHealthEvaluatorTest extends TestCase
 {
+    public function test_keyword_availability_uses_the_keyword_result_and_preserves_http_rules(): void
+    {
+        Package::factory()->create();
+        $monitoring = Monitoring::factory()->for(User::factory())->create([
+            'type' => MonitoringType::KEYWORD,
+            'expected_http_statuses' => '200-299',
+        ]);
+        $evaluator = resolve(MonitoringHealthEvaluator::class);
+
+        $this->assertSame(MonitoringStatus::DOWN, $evaluator->availabilityFromValues($monitoring, MonitoringStatus::DOWN, 200, null, ['keyword_matched' => false]));
+        $this->assertSame(MonitoringStatus::UP, $evaluator->availabilityFromValues($monitoring, MonitoringStatus::UP, 200, null, ['keyword_matched' => true]));
+        $this->assertSame(MonitoringStatus::DOWN, $evaluator->availabilityFromValues($monitoring, MonitoringStatus::DOWN, 200, null, []));
+        $this->assertSame(MonitoringStatus::UP, $evaluator->availabilityFromValues($monitoring, MonitoringStatus::UP, 200, null, []));
+        $this->assertSame(MonitoringStatus::DOWN, $evaluator->availabilityFromValues($monitoring, MonitoringStatus::UP, 503, null, ['keyword_matched' => true]));
+
+        $this->assertNotSame(
+            $evaluator->memoKey($monitoring, MonitoringStatus::UP, 200, null, ['keyword_matched' => true]),
+            $evaluator->memoKey($monitoring, MonitoringStatus::UP, 200, null, ['keyword_matched' => false]),
+        );
+
+        $http = Monitoring::factory()->for(User::factory())->create([
+            'type' => MonitoringType::HTTP,
+            'expected_http_statuses' => '200-299',
+        ]);
+        $this->assertSame(MonitoringStatus::UP, $evaluator->availabilityFromValues($http, MonitoringStatus::DOWN, 200, null, ['transport_succeeded' => true]));
+    }
+
     public function test_memo_key_tracks_evaluator_inputs_and_ignores_irrelevant_vital_values(): void
     {
         Package::factory()->create();

@@ -46,6 +46,9 @@ final class MonitoringHealthEvaluator
                 $monitoringStatus?->value,
                 $httpStatusCode,
                 ($vitalValues['transport_succeeded'] ?? null) === false,
+                $monitoring->type === MonitoringType::KEYWORD && is_bool($vitalValues['keyword_matched'] ?? null)
+                    ? $vitalValues['keyword_matched']
+                    : null,
             ],
             MonitoringType::PING, MonitoringType::PORT => [
                 $monitoring->type->value,
@@ -88,7 +91,8 @@ final class MonitoringHealthEvaluator
         $vitalValues ??= [];
 
         return match ($monitoring->type) {
-            MonitoringType::HTTP, MonitoringType::KEYWORD => $this->httpAvailability($monitoring, $monitoringStatus, $httpStatusCode, $vitalValues),
+            MonitoringType::HTTP => $this->httpAvailability($monitoring, $monitoringStatus, $httpStatusCode, $vitalValues),
+            MonitoringType::KEYWORD => $this->keywordAvailability($monitoring, $monitoringStatus, $httpStatusCode, $vitalValues),
             MonitoringType::PING, MonitoringType::PORT => $this->connectionAvailability($monitoringStatus, $vitalValues),
             MonitoringType::DNS_RECORD => $this->dnsAvailability($monitoring, $monitoringStatus, $vitalValues),
             MonitoringType::HEARTBEAT => $this->heartbeatAvailability($monitoringStatus, $vitalValues),
@@ -111,6 +115,22 @@ final class MonitoringHealthEvaluator
         }
 
         return $monitoringStatus ?? MonitoringStatus::UNKNOWN;
+    }
+
+    /** @param array<string, mixed> $vitalValues */
+    private function keywordAvailability(Monitoring $monitoring, ?MonitoringStatus $monitoringStatus, ?int $httpStatusCode, array $vitalValues): MonitoringStatus
+    {
+        if (is_bool($vitalValues['keyword_matched'] ?? null)) {
+            return $vitalValues['keyword_matched']
+                ? $this->httpAvailability($monitoring, $monitoringStatus, $httpStatusCode, $vitalValues)
+                : MonitoringStatus::DOWN;
+        }
+
+        if ($monitoringStatus === MonitoringStatus::DOWN) {
+            return MonitoringStatus::DOWN;
+        }
+
+        return $this->httpAvailability($monitoring, $monitoringStatus, $httpStatusCode, $vitalValues);
     }
 
     /** @param array<string, mixed> $vitalValues */

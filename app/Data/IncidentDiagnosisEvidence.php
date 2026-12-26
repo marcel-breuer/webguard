@@ -11,7 +11,7 @@ use App\Enums\MonitoringType;
  * these values, which keeps the rule evaluation deterministic and testable.
  *
  * @phpstan-type ConsensusEvidence array{status: string, total_locations: int, reporting_locations: int, affected_locations: list<string>, healthy_locations: list<string>, unavailable_locations: list<string>}
- * @phpstan-type FailingCheckEvidence array{location_code: string|null, checked_at: string, http_status_code: int|null, transport_failed: bool, connection_failed: bool, response_time_ms: float|null, failure_reason: string|null, heartbeat_overdue: bool, server_health_breaches: list<string>}
+ * @phpstan-type FailingCheckEvidence array{location_code: string|null, checked_at: string, http_status_code: int|null, transport_failed: bool, keyword_matched: bool|null, connection_failed: bool, response_time_ms: float|null, failure_reason: string|null, heartbeat_overdue: bool, server_health_breaches: list<string>}
  * @phpstan-type ResponseTimeEvidence array{recent_avg_ms: float|null, recent_samples: int, baseline_avg_ms: float|null, baseline_samples: int}
  * @phpstan-type CertificateEvidence array{is_valid: bool, expired: bool, expires_at: string|null}
  * @phpstan-type DomainEvidence array{is_valid: bool, expired: bool, expires_at: string|null, domain: string}

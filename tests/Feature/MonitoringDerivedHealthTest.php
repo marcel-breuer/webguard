@@ -13,8 +13,12 @@ use App\Models\MonitoringResponse;
 use App\Models\Package;
 use App\Models\ServerInstance;
 use App\Models\User;
+use App\Services\MonitoringAvailabilityService;
+use App\Services\MonitoringCheckHistoryService;
 use App\Services\MonitoringHealthEvaluator;
+use App\Services\MonitoringHeatmapService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Date;
 use Tests\TestCase;
 
 class MonitoringDerivedHealthTest extends TestCase
@@ -65,6 +69,100 @@ class MonitoringDerivedHealthTest extends TestCase
         ]);
 
         $this->assertDatabaseHas('incidents', ['monitoring_id' => $monitoring->id, 'up_at' => null]);
+    }
+
+    public function test_missing_keyword_payload_opens_an_incident_and_counts_as_down_in_history_and_availability(): void
+    {
+        Date::setTestNow('2026-12-26 12:00:00 UTC');
+        Package::factory()->create();
+        $user = User::factory()->create();
+        $serverInstance = $this->serverInstance();
+        $monitoring = Monitoring::factory()->for($user)->create([
+            'type' => 'keyword',
+            'keyword' => 'ready',
+            'preferred_location' => $serverInstance->code,
+            'preferred_locations' => [$serverInstance->code],
+            'failure_confirmation_threshold' => 1,
+        ]);
+
+        $this->withHeaders([
+            'X-INSTANCE-CODE' => $serverInstance->code,
+            'X-API-KEY' => 'test-token-1234567890',
+        ])->postJson(route('instances.monitoring-responses.store'), [
+            'monitoring_id' => $monitoring->id,
+            'status' => 'down',
+            'http_status_code' => 200,
+            'vital_values' => ['transport_succeeded' => true, 'failure_reason' => 'keyword not found'],
+            'observation' => ['keyword_matched' => false],
+        ])->assertOk();
+        Date::setTestNow('2026-12-26 12:05:00 UTC');
+
+        $response = MonitoringResponse::query()->sole();
+        $this->assertSame(['transport_succeeded' => true, 'failure_reason' => 'keyword not found', 'keyword_matched' => false], $response->vital_values);
+        $this->assertDatabaseHas('incidents', ['monitoring_id' => $monitoring->id, 'up_at' => null]);
+
+        $history = resolve(MonitoringCheckHistoryService::class)->getHistory($monitoring, null, Date::now(), 10, 0);
+        $this->assertSame('down', $history['data'][0]['status']);
+        $availability = resolve(MonitoringAvailabilityService::class)->getUptimeDowntime(
+            $monitoring,
+            Date::now()->subMinutes(20),
+            Date::now(),
+        )->toArray();
+        $this->assertGreaterThan(0, $availability['downtime']['total']);
+        $this->assertSame(0, $availability['uptime']['total']);
+        $heatmap = resolve(MonitoringHeatmapService::class)->getHeatmap($monitoring, Date::now()->subDay(), Date::now());
+        $this->assertGreaterThan(0, $heatmap->firstWhere('date', Date::now()->startOfHour())['downtime'] ?? 0);
+    }
+
+    public function test_missing_keyword_payload_opens_an_incident_through_regional_consensus(): void
+    {
+        Package::factory()->create();
+        $user = User::factory()->create();
+        $instances = [
+            $this->serverInstance('keyword-region-one'),
+            $this->serverInstance('keyword-region-two'),
+            $this->serverInstance('keyword-region-three'),
+        ];
+        $monitoring = Monitoring::factory()->for($user)->create([
+            'type' => 'keyword',
+            'keyword' => 'ready',
+            'preferred_location' => $instances[0]->code,
+            'preferred_locations' => array_map(static fn (ServerInstance $instance): string => $instance->code, $instances),
+        ]);
+
+        foreach (array_slice($instances, 0, 2) as $serverInstance) {
+            $this->withHeaders([
+                'X-INSTANCE-CODE' => $serverInstance->code,
+                'X-API-KEY' => 'test-token-1234567890',
+            ])->postJson(route('instances.monitoring-responses.store'), [
+                'monitoring_id' => $monitoring->id,
+                'status' => 'down',
+                'http_status_code' => 200,
+                'vital_values' => ['transport_succeeded' => true],
+                'observation' => ['keyword_matched' => false],
+            ])->assertOk();
+        }
+
+        $this->assertDatabaseHas('incidents', ['monitoring_id' => $monitoring->id, 'up_at' => null]);
+        $this->assertSame(2, count($monitoring->fresh()->latestIncident->affected_locations));
+    }
+
+    public function test_http_monitoring_keeps_expected_status_code_behaviour_when_reported_down(): void
+    {
+        Package::factory()->create();
+        $monitoring = Monitoring::factory()->for(User::factory())->create([
+            'type' => 'http',
+            'expected_http_statuses' => '200-299',
+        ]);
+
+        $response = MonitoringResponse::query()->create([
+            'monitoring_id' => $monitoring->id,
+            'status' => 'down',
+            'http_status_code' => 200,
+            'vital_values' => ['transport_succeeded' => true],
+        ]);
+
+        $this->assertSame('up', resolve(MonitoringHealthEvaluator::class)->availabilityFor($monitoring, $response)->value);
     }
 
     public function test_slow_successful_responses_create_one_degraded_event_and_a_recovery_event(): void
@@ -173,10 +271,10 @@ class MonitoringDerivedHealthTest extends TestCase
         ]);
     }
 
-    private function serverInstance(): ServerInstance
+    private function serverInstance(string $code = 'raw-evidence-de-1'): ServerInstance
     {
         return ServerInstance::query()->create([
-            'code' => 'raw-evidence-de-1',
+            'code' => $code,
             'ip_address' => '192.0.2.10',
             'api_key_hash' => 'test-token-1234567890',
             'is_active' => true,
