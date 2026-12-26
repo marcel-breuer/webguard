@@ -332,7 +332,7 @@
                 <h2 id="incidents-heading" class="text-lg font-semibold">{text("Ongoing incidents")}</h2>
                 <ol class="mt-5 border-s border-wg-border ps-5">
                     {#each activeIncidents as incident, index (`active-${incident.monitoring_name}-${index}`)}
-                        {@render IncidentEntry(incident)}
+                        {@render IncidentEntry(incident, "h3")}
                     {/each}
                 </ol>
             </Card.Root>
@@ -461,7 +461,7 @@
                 <h3 class="mt-6 text-sm font-medium text-wg-text-muted">{group.label}</h3>
                 <ol class="mt-3 border-s border-wg-border ps-5">
                     {#each group.incidents as incident, index (`resolved-${incident.monitoring_name}-${index}`)}
-                        {@render IncidentEntry(incident)}
+                        {@render IncidentEntry(incident, "h4")}
                     {/each}
                 </ol>
             {:else}
@@ -508,12 +508,12 @@
     </div>
 {/snippet}
 
-{#snippet IncidentEntry(incident: typeof data.incidents[number])}
+{#snippet IncidentEntry(incident: typeof data.incidents[number], heading: "h3" | "h4")}
     <li class="relative pb-6 last:pb-0">
         <span class={`absolute -start-[1.63rem] top-1.5 size-2.5 rounded-full ring-4 ring-wg-surface ${incident.up_at === null ? "bg-wg-status-down-solid" : "bg-wg-status-up-solid"}`} aria-hidden="true"></span>
         <article>
             <div class="flex flex-wrap items-center justify-between gap-2">
-                <h4 class="font-semibold">{incident.monitoring_name}</h4>
+                <svelte:element this={heading} class="font-semibold">{incident.monitoring_name}</svelte:element>
                 <Badge class={incident.up_at === null ? "bg-wg-status-down text-wg-status-down-foreground" : "bg-wg-status-up text-wg-status-up-foreground"}>{text(incident.up_at === null ? "Ongoing" : "Resolved")}</Badge>
             </div>
             <p class="mt-2 text-sm text-wg-text-muted">{text("Started")} <time datetime={incident.down_at ?? undefined}>{dateTime(incident.down_at)}</time>{#if incident.up_at}{" · "}{text("Resolved")} <time datetime={incident.up_at}>{dateTime(incident.up_at)}</time>{/if}</p>
