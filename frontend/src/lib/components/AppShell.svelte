@@ -183,8 +183,8 @@
 
         <main id="main-content" tabindex="-1" inert={mobileOpen} class="min-w-0 outline-none">
             {#if demoNoticeVisible}
-                <div class="px-4 pt-4 sm:px-6">
-                    <Alert class="relative pr-12">
+                <div class="mx-auto w-full max-w-[76rem] px-4 pt-4 sm:px-8">
+                    <Alert class="relative border-wg-border pr-12">
                         <AlertTitle>{text("Shared demo workspace")}</AlertTitle>
                         <AlertDescription>{text("Changes reset every hour. Do not enter personal data.")}</AlertDescription>
                         <Button variant="ghost" class="absolute right-2 top-2 size-8 min-h-8 p-0" type="button" aria-label={text("Dismiss demo notice")} onclick={dismissDemoNotice}><XIcon class="size-4" /></Button>
@@ -238,10 +238,8 @@
     <Sidebar.Footer class="relative grid gap-2 p-3">
         <Separator class="absolute inset-x-0 top-0 bg-wg-border" />
         <div class="flex items-center gap-2">
-            {#if session.user.role !== "demo"}
-                <AppearanceSelector initialTheme={session.user.theme} bind:open={appearanceOpen} onOpen={() => (localeOpen = false)} />
-                <LocaleSelector initialLocale={session.user.locale} bind:open={localeOpen} onOpen={() => (appearanceOpen = false)} />
-            {/if}
+            <AppearanceSelector initialTheme={session.user.theme} bind:open={appearanceOpen} onOpen={() => (localeOpen = false)} />
+            <LocaleSelector initialLocale={session.user.locale} bind:open={localeOpen} onOpen={() => (appearanceOpen = false)} />
         </div>
         <DropdownMenu.Root>
             <DropdownMenu.Trigger>

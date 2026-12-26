@@ -155,8 +155,7 @@ final class MobileMaintenanceWorkspaceService
                         ->orWhereNull('monitorings.user_id')
                         ->orWhereNotNull('monitorings.team_id'))
                     ->exists();
-            if ($user->isDemo() && ($monitoringIds === [] || $groupContainsForeignMonitoring
-                || count($monitoringIds) !== $this->requestedTargetCount($attributes))) {
+            if ($user->isDemo() && ($monitoringIds === [] || $groupContainsForeignMonitoring)) {
                 throw ValidationException::withMessages(['scope' => [__('maintenance.demo_private_only')]]);
             }
 
@@ -300,17 +299,5 @@ final class MobileMaintenanceWorkspaceService
     private function monitoringForManagement(User $user, string $monitoring): Monitoring
     {
         return Monitoring::query()->manageableBy($user)->whereKey($monitoring)->firstOrFail();
-    }
-
-    /** @param array<string, mixed> $attributes */
-    private function requestedTargetCount(array $attributes): int
-    {
-        if ($attributes['scope'] === 'monitoring') {
-            return 1;
-        }
-
-        return (int) DB::table('monitoring_group_monitoring')
-            ->where('monitoring_group_id', (string) $attributes['monitoring_group_id'])
-            ->count();
     }
 }

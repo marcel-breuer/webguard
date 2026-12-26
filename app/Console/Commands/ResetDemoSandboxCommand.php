@@ -13,6 +13,7 @@ use App\Models\Monitoring;
 use App\Models\User;
 use App\Services\MonitoringStatsCache;
 use App\Services\OperationsOverviewCache;
+use App\Support\StorageTime;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
@@ -29,7 +30,7 @@ final class ResetDemoSandboxCommand extends Command
 
         DB::transaction(function () use (&$changedMonitoringIds): void {
             User::query()->where('role', UserRole::DEMO)->orderBy('id')->each(function (User $user) use (&$changedMonitoringIds): void {
-                $operations = MobileMaintenanceOperation::query()->where('user_id', $user->id)->orderBy('created_at')->get();
+                $operations = MobileMaintenanceOperation::query()->where('user_id', $user->id)->orderBy('created_at')->orderBy('id')->get();
                 $previousByMonitoring = [];
                 $plannedByMonitoring = [];
                 $incidentOperations = [];
@@ -83,8 +84,8 @@ final class ResetDemoSandboxCommand extends Command
                     }
 
                     Monitoring::query()->whereKey($monitoringId)->where('user_id', $user->id)->whereNull('team_id')->update([
-                        'maintenance_from' => $previous['maintenance_from'] ?? null,
-                        'maintenance_until' => $previous['maintenance_until'] ?? null,
+                        'maintenance_from' => StorageTime::convert($previous['maintenance_from'] ?? null),
+                        'maintenance_until' => StorageTime::convert($previous['maintenance_until'] ?? null),
                     ]);
                     $changedMonitoringIds[] = $monitoringId;
                 }
@@ -105,8 +106,8 @@ final class ResetDemoSandboxCommand extends Command
                         Incident::query()->whereKey($incidentId)->where('acknowledged_by', $user->id)->update([
                             'acknowledged_at' => null,
                             'acknowledged_by' => null,
-                            'next_escalation_at' => $result['next_escalation_at'] ?? null,
-                            'escalation_stopped_at' => $result['escalation_stopped_at'] ?? null,
+                            'next_escalation_at' => StorageTime::convert($result['next_escalation_at'] ?? null),
+                            'escalation_stopped_at' => StorageTime::convert($result['escalation_stopped_at'] ?? null),
                         ]);
                     }
                 }

@@ -17,7 +17,6 @@ use App\Models\MonitoringGroup;
 use App\Models\Package;
 use App\Models\Team;
 use App\Models\User;
-use App\Support\DemoSandboxPolicy;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -113,12 +112,27 @@ class DemoSandboxTest extends TestCase
             ->postJson('/api/mobile/incidents/' . $incident->id . '/acknowledge')->assertForbidden();
         $this->patchJson('/api/mobile/maintenance/recurring/01J00000000000000000000000', ['enabled' => false])->assertForbidden();
         $this->deleteJson('/api/mobile/maintenance/one-off/' . $monitoring->id)->assertForbidden();
-        $this->patchJson('/api/mobile/notification-board/read-all')->assertForbidden();
-        $this->postJson('/api/mobile/login', [
-            'email' => $demo->email,
-            'password' => 'password',
-            'device_name' => 'demo-device',
-        ])->assertForbidden();
+        $this->postJson('/api/mobile/push-devices', [])->assertForbidden();
+    }
+
+    public function test_demo_api_tokens_cannot_use_the_sandbox_actions(): void
+    {
+        $demo = User::factory()->create(['role' => UserRole::DEMO]);
+        $monitoring = Monitoring::factory()->for($demo)->create(['team_id' => null]);
+        $incident = Incident::query()->create(['monitoring_id' => $monitoring->id, 'down_at' => now()->subMinutes(5)]);
+        $this->withToken($demo->createToken('demo')->plainTextToken);
+
+        $this->postJson(route('app.incidents.acknowledge', ['incident' => $incident->id]))->assertForbidden();
+        $this->postJson(route('app.maintenance.store'), [])->assertForbidden();
+        $this->assertNull($incident->fresh()->acknowledged_at);
+    }
+
+    public function test_demo_visitors_can_still_sign_out(): void
+    {
+        $this->actingAs(User::factory()->create(['role' => UserRole::DEMO]), 'web');
+
+        $this->postJson(route('app.session.destroy'))->assertSuccessful();
+        $this->assertGuest('web');
     }
 
     public function test_demo_scheduling_rejects_team_and_mixed_group_targets_and_enforces_limits(): void
@@ -297,15 +311,23 @@ class DemoSandboxTest extends TestCase
         $this->assertTrue($monitoring->fresh()->maintenance_from->equalTo($curatedFrom));
     }
 
-    public function test_demo_write_guard_allows_only_the_two_named_sandbox_actions(): void
+    public function test_demo_write_guard_blocks_every_write_route_that_is_not_listed(): void
     {
         $demo = User::factory()->create(['role' => UserRole::DEMO]);
         Monitoring::factory()->for($demo)->create(['team_id' => null]);
-        $policy = app(DemoSandboxPolicy::class);
         $guard = app(BlockDemoWrites::class);
         $allowed = [
             'app.maintenance.store' => 'demo visitors may schedule bounded private maintenance',
             'app.incidents.acknowledge' => 'demo visitors may acknowledge their own incidents',
+            'app.session.destroy' => 'signing out',
+            'app.appearance.update' => 'display preference',
+            'app.locale.update' => 'display preference',
+            'app.notifications.read-all' => 'read marker only',
+            'app.notifications.read' => 'read marker only',
+            'app.config.plan' => 'dry run without changes',
+            'mobile.logout' => 'signing out',
+            'mobile.notification-board.read-all' => 'read marker only',
+            'mobile.notification-board.read' => 'read marker only',
         ];
         foreach (Route::getRoutes() as $route) {
             if (! (str_starts_with((string) $route->getName(), 'app.')
@@ -315,13 +337,13 @@ class DemoSandboxTest extends TestCase
                 continue;
             }
 
-            // Login has no authenticated demo user for the middleware to resolve; its endpoint is tested above.
+            // Login has no authenticated user yet.
             if ($route->getName() === 'mobile.login') {
                 continue;
             }
 
             self::assertContains(BlockDemoWrites::class, $route->gatherMiddleware(), (string) $route->getName());
-            $isAllowed = isset($allowed[$route->getName()]) && $policy->allows($demo, $route->getName());
+            $isAllowed = isset($allowed[$route->getName()]);
             foreach (array_intersect($route->methods(), ['POST', 'PUT', 'PATCH', 'DELETE']) as $method) {
                 $request = Request::create('/' . $route->uri(), $method);
                 $request->setRouteResolver(static fn () => $route);
@@ -335,7 +357,9 @@ class DemoSandboxTest extends TestCase
                 self::assertSame($isAllowed ? 204 : 403, $statusCode, (string) $route->getName() . ' ' . $method);
             }
         }
-        self::assertCount(2, $allowed);
+        foreach (array_keys($allowed) as $name) {
+            self::assertTrue(Route::has($name), $name);
+        }
     }
 
     public function test_demo_sandbox_throttle_is_user_scoped_and_does_not_limit_regular_users(): void

@@ -16,7 +16,7 @@ final class BlockDemoWrites
     {
         $user = $request->user();
         if ($user instanceof User && $user->isDemo() && in_array($request->method(), ['POST', 'PUT', 'PATCH', 'DELETE'], true)
-            && ! app(DemoSandboxPolicy::class)->allows($user, $request->route()?->getName())) {
+            && ! app(DemoSandboxPolicy::class)->allowsWrite($user, $request->route()?->getName())) {
             abort(403);
         }
 
