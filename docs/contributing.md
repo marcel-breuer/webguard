@@ -19,16 +19,19 @@ Contributions are welcome. Please keep changes focused, tested, and easy to revi
    php artisan test
    ```
 
-   Pull requests run three independent required gates: quality checks, the full
-   Pest suite without coverage instrumentation, and a conservative Docker
-   topology smoke check. Coverage runs on the daily schedule and on demand;
-   its report is retained as a workflow artifact.
+   Pull requests run PHPStan and the full Pest suite without coverage
+   instrumentation. Pint checks only changed PHP files on pull requests.
+   Frontend type checks, production builds, and JavaScript budgets run when
+   frontend or check-defining files change; relevant pushes to `main` run the
+   same frontend checks. The Docker topology smoke test runs for relevant
+   runtime and infrastructure changes.
 
-   Rector and Pint are check-only in CI. Apply their corrections locally before
-   pushing:
+   Rector remains local. Pint is check-only in CI for changed PHP files; apply
+   its corrections locally before pushing:
 
    ```bash
    ./vendor/bin/rector process
+   bun install --frozen-lockfile
    ./vendor/bin/pint --parallel
    ```
 

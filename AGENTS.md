@@ -303,15 +303,16 @@ A task is complete only when:
 
 ## CI/CD Pipeline
 
-CI runs tests, PHPStan, the applicable topology smoke test, releases and tags.
+CI runs tests, PHPStan, changed-file Pint, scoped frontend checks, the applicable topology smoke test, releases and tags.
 
 Workflows:
 
 | Workflow / job | Purpose |
 | --- | --- |
-| `ci.yml` / `changes` | Decides whether the topology smoke test is needed for a pull request (`.github/scripts/should-run-topology-smoke.sh`). Feeds `topology`. |
-| `ci.yml` / `tests` | PHPStan analysis using the committed baseline, then the full Pest unit and feature suite (`composer test`), in one CI Docker image. Pull requests may remove PHPStan baseline entries or lower their counts; new entries and increased counts fail CI. |
-| `ci.yml` / `topology` | SvelteKit container topology smoke test, only when runtime or infrastructure files change. |
+| `ci.yml` / `changes` | Decides whether the topology smoke test or frontend checks are needed. Frontend scope uses `.github/scripts/should-run-frontend-checks.sh`; topology scope uses `.github/scripts/should-run-topology-smoke.sh`. |
+| `ci.yml` / `tests` | Checks changed PHP files with Pint on pull requests, then runs PHPStan using the committed baseline and the full Pest unit and feature suite (`composer test`) in one CI Docker image. Pull requests may remove PHPStan baseline entries or lower their counts; new entries and increased counts fail CI. |
+| `ci.yml` / `frontend` | For relevant pull requests and pushes to `main`, installs frontend dependencies from the frozen lockfile, runs `bun run check`, `bun run build`, and `bun run budget`. Manual runs also execute these checks. |
+| `ci.yml` / `topology` | SvelteKit container topology smoke test on every push to `main` and on pull requests that change runtime or infrastructure files. |
 | `dependabot-auto-merge.yml` | Auto-merge for Dependabot pull requests (`pull_request_target`). Not a test or release step. |
 | `tag.yml` | After a successful `CI` run on `main`, creates the next tag and publishes the GitHub release notes. Also supports manual backfill. |
 
@@ -319,9 +320,9 @@ Removed workflows and jobs:
 
 | Removed | Reason |
 | --- | --- |
-| `ci.yml` / `quality` job | The previous combined quality job was removed. PHPStan was restored as a required CI check; Rector and Pint dry-runs, frontend check and bundle budget, and the OpenAPI (Scribe) freshness check remain local checks. |
+| `ci.yml` / `quality` job | The previous combined quality job remains removed. Rector and the OpenAPI (Scribe) freshness check remain local checks; changed-file Pint and scoped frontend checks run through the `tests` and `frontend` jobs. |
 | `coverage.yml` | Coverage report (Pest coverage, patch-coverage gate) and a nightly scheduled run. Report-only. |
 
-Dependency notes: `tag.yml` depends on the `CI` workflow name and the `main` branch through `workflow_run`. Keep the name `CI` and the branch trigger stable. The `quality` job was not a `needs` dependency of any remaining job. If branch protection requires the removed checks (`Quality`, `Coverage`), update the protection rules in GitHub settings. `.github/scripts/check-coverage.php` is unused by any workflow.
+Dependency notes: `tag.yml` depends on the `CI` workflow name and the `main` branch through `workflow_run`. Keep the name `CI`, existing job names, and the `main` branch trigger stable. Only `topology` and `frontend` depend on `changes`; the tests job remains independent. Frontend checks run on relevant pushes to `main`; Pint runs only on pull requests. If branch protection requires removed checks (`Quality`, `Coverage`), update the protection rules in GitHub settings. `.github/scripts/check-coverage.php` is unused by any workflow.
 
-Rule: **Vor jedem PR lokal alle Pipeline-Schritte ausführen.** Run every remaining pipeline step locally before opening a pull request: the `tests` job (`composer test`), PHPStan (`composer analyse`), the `topology` smoke test when its scope applies, and a syntax check of the workflow YAML files for `tag.yml` and `ci.yml`. Report any step that cannot run locally and why.
+Rule: **Vor jedem PR lokal alle Pipeline-Schritte ausführen.** Run every remaining applicable pipeline step locally before opening a pull request: the `tests` job (`composer test`, `composer analyse`, and `bun install --frozen-lockfile` plus Pint on changed PHP files), the frontend job (`bun install --frozen-lockfile`, `bun run check`, `bun run build`, and `bun run budget`) when frontend scope applies, the `topology` smoke test when its scope applies, and a syntax check of `tag.yml` and `ci.yml`. Report any step that cannot run locally and why.
