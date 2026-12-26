@@ -24,6 +24,13 @@
     const openIncidents = $derived(analytics.incidents.filter((incident) => incident.status === "open"));
     const resolvedIncidents = $derived(analytics.incidents.filter((incident) => incident.status === "resolved"));
     const trendPoints = $derived(analytics.trend.points.map((point) => `${point.x},${point.y}`).join(" "));
+    const trendDateLabels = $derived(analytics.trend.points.filter((_, index, points) => {
+        const lastIndex = points.length - 1;
+        const labelIndexes = new Set([0, Math.round(lastIndex / 3), Math.round((lastIndex * 2) / 3), lastIndex]);
+        return labelIndexes.has(index);
+    }));
+    let hoveredTrendIndex = $state<number | null>(null);
+    const hoveredTrendPoint = $derived(hoveredTrendIndex === null ? null : analytics.trend.points[hoveredTrendIndex] ?? null);
 
     function text(value: string): string {
         return translate(value, page.data.locale, page.data.messages);
@@ -86,6 +93,7 @@
     function trendLabel(date: string | undefined): string {
         return date ? formatDateTime(date, "", { day: "numeric", month: "short" }) : "";
     }
+
 </script>
 
 <svelte:head><title>{text("Incidents")} | WebGuard</title></svelte:head>
@@ -138,7 +146,25 @@
 
     <section class="mt-6" aria-label="Incident metrics and trends">
         <div class="mt-6 grid gap-6 xl:grid-cols-[1.7fr_1fr]"><Card title={text("Incidents over time")} description={text("Last :days days").replace(":days", formatNumber(analytics.filters.days))}>
-            {#if analytics.metrics.total === 0}<EmptyDescription class="text-sm text-wg-text-muted">{text("No incidents were recorded in the selected period.")}</EmptyDescription>{:else}<div class="px-5"><svg class="h-56 w-full overflow-visible text-wg-accent" viewBox="0 0 100 86" preserveAspectRatio="none" aria-hidden="true"><line class="stroke-wg-border" x1="0" y1="20" x2="100" y2="20" stroke-dasharray="1 2" /><line class="stroke-wg-border" x1="0" y1="49" x2="100" y2="49" stroke-dasharray="1 2" /><line class="stroke-wg-border" x1="0" y1="78" x2="100" y2="78" /><polyline class="fill-wg-accent/10 stroke-none" points={`0,78 ${trendPoints} 100,78`} /><polyline class="fill-none stroke-current" points={trendPoints} stroke-width="1.3" vector-effect="non-scaling-stroke" stroke-linecap="round" stroke-linejoin="round" />{#each analytics.trend.points as point}<path class="fill-none stroke-current" d={`M${point.x} ${point.y}h0`} stroke-width="7" stroke-linecap="round" vector-effect="non-scaling-stroke" />{/each}</svg><p class="sr-only">Incident counts from {trendLabel(analytics.trend.points[0]?.date)} to {trendLabel(analytics.trend.points.at(-1)?.date)}; {analytics.metrics.total} incidents in total.</p><div class="relative mt-1 h-4 text-[10px] text-wg-text-muted" aria-hidden="true">{#each analytics.trend.points as point, index}<span class={`absolute -translate-x-1/2 whitespace-nowrap ${index % 3 === 0 ? "" : "hidden sm:inline"}`} style:left={`${point.x}%`}>{trendLabel(point.date)}</span>{/each}</div></div><details class="group mt-3 rounded-lg border border-wg-border p-3"><summary class="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 font-semibold focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wg-focus"><span>{text("Show chart data")}</span><ChevronDownIcon class="size-4 transition-transform group-open:rotate-180" aria-hidden="true" /></summary><Table.Root class="mt-2"><Table.Header><Table.Row><Table.Head scope="col">{text("Date")}</Table.Head><Table.Head scope="col">{text("Incidents")}</Table.Head></Table.Row></Table.Header><Table.Body>{#each analytics.trend.points as point}<Table.Row><Table.Cell>{trendLabel(point.date)}</Table.Cell><Table.Cell>{formatNumber(point.count)}</Table.Cell></Table.Row>{/each}</Table.Body></Table.Root></details>{/if}
+            {#if analytics.metrics.total === 0}<EmptyDescription class="text-sm text-wg-text-muted">{text("No incidents were recorded in the selected period.")}</EmptyDescription>{:else}<div class="px-5"><div class="relative h-56">
+                <svg class="block h-full w-full overflow-visible text-wg-accent" viewBox="0 0 100 86" preserveAspectRatio="none" aria-hidden="true">
+                    <defs><linearGradient id="incident-trend-area" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="currentColor" stop-opacity="0.12" /><stop offset="100%" stop-color="currentColor" stop-opacity="0" /></linearGradient></defs>
+                    <line class="stroke-wg-border" x1="0" y1="20" x2="100" y2="20" stroke-dasharray="1 2" />
+                    <line class="stroke-wg-border" x1="0" y1="49" x2="100" y2="49" stroke-dasharray="1 2" />
+                    <line class="stroke-wg-border" x1="0" y1="78" x2="100" y2="78" />
+                    <polyline fill="url(#incident-trend-area)" stroke="none" points={`0,78 ${trendPoints} 100,78`} />
+                    <polyline class="fill-none stroke-current" points={trendPoints} stroke-width="2" vector-effect="non-scaling-stroke" stroke-linecap="round" stroke-linejoin="round" />
+                    {#each analytics.trend.points as point, index}
+                        <circle class="fill-wg-surface stroke-current" cx={point.x} cy={point.y} r={index === analytics.trend.points.length - 1 ? 3.5 : 1.75} stroke-width={index === analytics.trend.points.length - 1 ? 2 : 1.5} vector-effect="non-scaling-stroke" role="presentation" onpointerenter={() => (hoveredTrendIndex = index)} onpointerleave={() => (hoveredTrendIndex = null)} />
+                    {/each}
+                </svg>
+                {#if hoveredTrendPoint}
+                    <div id="incident-trend-tooltip" class="pointer-events-none absolute right-2 top-2 z-10 wg-panel px-3 py-2 text-xs shadow-md" role="tooltip">
+                        <p class="m-0 text-wg-text-muted">{trendLabel(hoveredTrendPoint.date)}</p>
+                        <p class="m-0 mt-1 font-mono font-medium tabular-nums text-wg-text">{text(":count incidents").replace(":count", formatNumber(hoveredTrendPoint.count))}</p>
+                    </div>
+                {/if}
+            </div><p class="sr-only">Incident counts from {trendLabel(analytics.trend.points[0]?.date)} to {trendLabel(analytics.trend.points.at(-1)?.date)}; {analytics.metrics.total} incidents in total.</p><div class="mt-1 flex h-4 justify-between gap-2 overflow-hidden text-[10px] text-wg-text-muted" aria-hidden="true">{#each trendDateLabels as point}<span class="truncate whitespace-nowrap">{trendLabel(point.date)}</span>{/each}</div></div><details class="group mt-3 rounded-lg border border-wg-border p-3"><summary class="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 font-semibold focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wg-focus"><span>{text("Show chart data")}</span><ChevronDownIcon class="size-4 transition-transform group-open:rotate-180" aria-hidden="true" /></summary><Table.Root class="mt-2"><Table.Header><Table.Row><Table.Head scope="col">{text("Date")}</Table.Head><Table.Head scope="col">{text("Incidents")}</Table.Head></Table.Row></Table.Header><Table.Body>{#each analytics.trend.points as point}<Table.Row><Table.Cell>{trendLabel(point.date)}</Table.Cell><Table.Cell>{formatNumber(point.count)}</Table.Cell></Table.Row>{/each}</Table.Body></Table.Root></details>{/if}
             {#if analytics.repeat_services.length === 0}<p class="mb-0 mt-4 border-t border-wg-border pt-3 text-sm text-wg-text-muted">{text("No recurring services in this period.")}</p>{:else}<div class="mt-4 border-t border-wg-border pt-3"><h3 class="m-0 text-sm font-semibold">{text("Recurring services")}</h3><dl class="divide-y divide-wg-border">{#each analytics.repeat_services as service}<div class="flex items-center justify-between gap-3 py-2 text-sm"><dt class="truncate text-wg-text-muted">{service.service}</dt><dd class="font-mono tabular-nums">{formatNumber(service.count)}</dd></div>{/each}</dl></div>{/if}
         </Card><Card title={text("Incident breakdown")}>
             <div class="grid gap-5 md:grid-cols-3 xl:grid-cols-1">

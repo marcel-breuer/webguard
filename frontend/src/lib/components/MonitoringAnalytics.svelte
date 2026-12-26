@@ -267,6 +267,8 @@
         responseTimeChart?.destroy();
 
         const accent = chartColor("--wg-accent", "#7e22ce");
+        const surface = chartColor("--wg-surface", "#ffffff");
+        const foreground = chartColor("--wg-text", "#13141d");
         const muted = chartColor("--wg-text-muted", "#64748b");
         const border = chartColor("--wg-border", "#d9e0ea");
         const fontFamily = chartFontFamily();
@@ -276,7 +278,30 @@
             data: {
                 labels: points.map((point) => responseTimeAxisLabel(point.date)),
                 datasets: [
-                    { label: "Avg. Response Time", data: points.map((point) => point.avg), borderColor: accent, borderWidth: 2, pointRadius: 0, pointHoverRadius: 4, tension: 0.2, spanGaps: false },
+                    {
+                        label: localized("Average response time"),
+                        data: points.map((point) => point.avg),
+                        borderColor: accent,
+                        borderWidth: 2,
+                        pointRadius: (context) => context.dataIndex === points.length - 1 ? 4 : 0,
+                        pointHoverRadius: 4,
+                        pointBorderColor: accent,
+                        pointBorderWidth: 2,
+                        pointBackgroundColor: surface,
+                        tension: 0.2,
+                        spanGaps: false,
+                        fill: { target: "origin" },
+                        backgroundColor: ({ chart }) => {
+                            const { ctx, chartArea } = chart;
+                            if (!chartArea) return `${accent}1f`;
+
+                            const gradient = ctx.createLinearGradient(0, chartArea.top, 0, chartArea.bottom);
+                            gradient.addColorStop(0, `${accent}00`);
+                            gradient.addColorStop(1, `${accent}1f`);
+
+                            return gradient;
+                        },
+                    },
                 ],
             },
             options: {
@@ -287,11 +312,17 @@
                 plugins: {
                     legend: { display: false },
                     tooltip: {
-                        backgroundColor: chartColor("--wg-text", "#1d1f2b"),
-                        titleColor: "#ffffff",
-                        bodyColor: "#ffffff",
+                        backgroundColor: surface,
+                        titleColor: foreground,
+                        bodyColor: foreground,
+                        borderColor: border,
+                        borderWidth: 1,
+                        cornerRadius: 8,
+                        caretPadding: 8,
                         padding: 12,
-                        displayColors: true,
+                        displayColors: false,
+                        titleFont: { family: fontFamily, size: 12, weight: 600 },
+                        bodyFont: { family: fontFamily, size: 12, weight: 500 },
                         callbacks: {
                             title: (contexts) => timestamp(points[contexts[0]?.dataIndex]?.date ?? null),
                             label: (context) => context.parsed.y === null ? localized("No response-time data") : `${context.dataset.label}: ${formatNumber(Math.round(Number(context.parsed.y)))} ms`,
