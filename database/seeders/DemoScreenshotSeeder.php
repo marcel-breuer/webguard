@@ -321,7 +321,9 @@ class DemoScreenshotSeeder extends Seeder
 
                 foreach ($locationCodes as $locationCode) {
                     $status = $this->sampleStatus($monitoringKey, $locationCode, $checkedAt, $now);
-                    $responseTime = $this->responseTime($monitoringKey, $locationCode, $checkedAt);
+                    $responseTime = in_array($monitoringKey, ['billing-worker', 'domain-certificate'], true)
+                        ? null
+                        : $this->responseTime($monitoringKey, $locationCode, $checkedAt);
                     $rows[] = $this->historyRow($monitoringKey, $monitoringId, $locationCode, $checkedAt, $status, $responseTime);
                 }
             }
@@ -333,7 +335,9 @@ class DemoScreenshotSeeder extends Seeder
                     $locationCode,
                     $now->copy(),
                     MonitoringStatus::UP,
-                    $this->responseTime($monitoringKey, $locationCode, $now),
+                    in_array($monitoringKey, ['billing-worker', 'domain-certificate'], true)
+                        ? null
+                        : $this->responseTime($monitoringKey, $locationCode, $now),
                 );
             }
         }
@@ -389,7 +393,7 @@ class DemoScreenshotSeeder extends Seeder
     }
 
     /** @return array<string, mixed> */
-    private function historyRow(string $key, string $monitoringId, string $location, Carbon $checkedAt, MonitoringStatus $status, float $responseTime): array
+    private function historyRow(string $key, string $monitoringId, string $location, Carbon $checkedAt, MonitoringStatus $status, ?float $responseTime): array
     {
         $serverHealthMetrics = $key === 'compute-cluster' ? json_encode([
             'cpu_usage_percent' => 34 + (($checkedAt->hour * 7) % 31),
@@ -413,7 +417,14 @@ class DemoScreenshotSeeder extends Seeder
             'check_interval_seconds' => 300,
             'server_health_metrics' => $serverHealthMetrics,
             'server_health_sampled_at' => $key === 'compute-cluster' ? $checkedAt : null,
-            'vital_values' => $key === 'compute-cluster' ? json_encode(['cpu' => 'normal', 'memory' => 'normal', 'load' => 'normal'], JSON_THROW_ON_ERROR) : null,
+            'vital_values' => match ($key) {
+                'compute-cluster' => json_encode(['cpu' => 'normal', 'memory' => 'normal', 'load' => 'normal'], JSON_THROW_ON_ERROR),
+                'billing-worker' => json_encode(['heartbeat_received' => true], JSON_THROW_ON_ERROR),
+                'identity-gateway' => json_encode(['keyword_matched' => true], JSON_THROW_ON_ERROR),
+                'message-queue' => json_encode(['connection_succeeded' => true], JSON_THROW_ON_ERROR),
+                'edge-dns' => json_encode(['observed_values' => ['192.0.2.20', '192.0.2.21']], JSON_THROW_ON_ERROR),
+                default => null,
+            },
             'created_at' => $checkedAt,
             'updated_at' => $checkedAt,
         ];

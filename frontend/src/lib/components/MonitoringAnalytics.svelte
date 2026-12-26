@@ -406,6 +406,7 @@
     }
 </script>
 
+{#if detail.type_results.type !== "domain_expiration" && (detail.type_results.type !== "heartbeat" || detail.response_times.data.some((point) => point.avg !== null))}
 <section class="mt-5" aria-labelledby="response-time-heading">
     <div class="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between"><h2 id="response-time-heading" class="shrink-0 text-lg font-semibold">{localized("Response time")}</h2><div class="w-40 shrink-0"><Select width="full" density="compact" value={String(responseTimeDays)} onchange={(event) => changeResponseTimePeriod(event.currentTarget.value)} disabled={loadingResponseTimes} class="font-semibold text-wg-text-muted" aria-label={localized("Response time period")}><option value="1">{localized("24 hours")}</option><option value="7">{localized("Last 7 days")}</option><option value="30">{localized("Last 30 days")}</option></Select></div></div>
     <Surface role="article" class="mt-3 p-4 sm:p-6">
@@ -428,6 +429,7 @@
     </Surface>
     {#if responseTimesError}<Alert variant="destructive" class="mt-3 text-sm font-bold">{responseTimesError}</Alert>{/if}
 </section>
+{/if}
 
 <section class="mt-4 grid gap-4 lg:grid-cols-2" aria-label={localized("Location status and recent events")}>
     <Surface as="section" class="p-4 sm:p-5" aria-labelledby="location-status-heading">
