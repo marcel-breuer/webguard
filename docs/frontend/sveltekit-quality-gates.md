@@ -11,7 +11,7 @@ for the affected route family.
 | --- | --- | --- |
 | Type safety | `bun run frontend:check` | No Svelte or TypeScript diagnostics |
 | Production output | `bun run frontend:build` | Adapter-node build succeeds |
-| JavaScript payload | `bun run --cwd frontend budget` | No immutable JavaScript asset above 200 KiB; total immutable JavaScript at most 1 MiB |
+| JavaScript payload | `bun run --cwd frontend budget` | No JavaScript file above 200 KiB; at most 700 KiB of uncompressed JavaScript loaded by any route, including the client entries, layouts, page node, and their static imports |
 | First-party API budget | Feature-contract tests | Dashboard projection at most 30 queries and 128 KiB response bytes |
 | Laravel contracts | Pest feature tests and OpenAPI drift check | Authorization, response shape, and generated external contract remain valid |
 | Runtime topology | `.github/scripts/smoke-sveltekit-topology.sh` | Gateway, SvelteKit, Laravel, queue worker, and scheduler start with MySQL and Redis; all readiness endpoints pass |
