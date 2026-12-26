@@ -34,7 +34,7 @@ class CiWorkflowRedisExtensionTest extends TestCase
         );
     }
 
-    public function test_ci_separates_quality_tests_and_coverage_workflows(): void
+    public function test_ci_keeps_phpstan_and_pest_in_tests_job_without_coverage(): void
     {
         $composerConfig = json_decode((string) file_get_contents(base_path('composer.json')), true, 512, JSON_THROW_ON_ERROR);
 
@@ -57,6 +57,26 @@ class CiWorkflowRedisExtensionTest extends TestCase
 
         $this->assertSame(['main'], $ciConfig['on']['push']['branches'] ?? null);
         $this->assertSame("needs.changes.outputs.topology == 'true'", $ciConfig['jobs']['topology']['if'] ?? null);
+        $this->assertSame("needs.changes.outputs.frontend == 'true'", $ciConfig['jobs']['frontend']['if'] ?? null);
+    }
+
+    public function test_ci_scopes_frontend_checks_and_runs_pint_on_changed_php_files(): void
+    {
+        $ciConfig = Yaml::parseFile(base_path('.github/workflows/ci.yml'));
+        $frontendSteps = collect($ciConfig['jobs']['frontend']['steps'] ?? []);
+        $pintStep = collect($ciConfig['jobs']['tests']['steps'] ?? [])->firstWhere('name', 'Run Pint on changed PHP files');
+        $scopeScript = (string) file_get_contents(base_path('.github/scripts/should-run-frontend-checks.sh'));
+
+        $this->assertStringContainsString('bun install --cwd frontend --frozen-lockfile', (string) $frontendSteps->firstWhere('name', 'Install frontend dependencies')['run']);
+        $this->assertStringContainsString('bun run --cwd frontend check', (string) $frontendSteps->firstWhere('name', 'Check frontend types')['run']);
+        $this->assertStringContainsString('bun run --cwd frontend build', (string) $frontendSteps->firstWhere('name', 'Build frontend')['run']);
+        $this->assertStringContainsString('bun run --cwd frontend budget', (string) $frontendSteps->firstWhere('name', 'Check frontend JavaScript budgets')['run']);
+        $this->assertSame("github.event_name == 'pull_request'", $pintStep['if'] ?? null);
+        $this->assertStringContainsString('git merge-base', $pintStep['run'] ?? '');
+        $this->assertStringContainsString('--diff-filter=ACMR', $pintStep['run'] ?? '');
+        $this->assertStringContainsString('./vendor/bin/pint --test --', $pintStep['run'] ?? '');
+        $this->assertStringContainsString('frontend/', $scopeScript);
+        $this->assertStringContainsString('.github/workflows/ci.yml', $scopeScript);
     }
 
     public function test_topology_scope_is_conservative_and_ci_never_commits_formatting_changes(): void
