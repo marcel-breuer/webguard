@@ -15,10 +15,22 @@ use Illuminate\Support\Facades\Date;
 
 class PublicStatusPayloadController extends Controller
 {
-    public function feed(string $statusPage, string $format, PublicStatusPayloadService $service): Response
+    public function feed(
+        string $statusPage,
+        string $format,
+        PublicStatusPayloadService $service,
+        PublicStatusResourceResolver $publicStatusResourceResolver,
+        PublicStatusCache $publicStatusCache
+    ): Response
     {
-        $payload = $service->payload($statusPage);
-        abort_unless(($payload['kind'] ?? null) === 'status_page', 404);
+        $resource = $publicStatusResourceResolver->resolve($statusPage);
+        abort_unless($resource instanceof StatusPage && $resource->is_public, 404);
+        $response = $publicStatusCache->json(
+            'payload',
+            $resource,
+            static fn (): array => ['data' => $service->payload($resource->id)]
+        );
+        $payload = json_decode((string) $response->getContent(), true, flags: JSON_THROW_ON_ERROR)['data'];
         $items = '';
         foreach ($payload['incidents'] as $incident) {
             $date = $incident['down_at'] ?? Date::now()->toIso8601String();
