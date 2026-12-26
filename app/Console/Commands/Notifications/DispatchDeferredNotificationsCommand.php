@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Services\Notifications\NotificationPayload;
 use App\Services\Notifications\NotificationRouter;
 use Illuminate\Console\Command;
+use Illuminate\Database\Eloquent\Collection;
 
 final class DispatchDeferredNotificationsCommand extends Command
 {
@@ -18,44 +19,86 @@ final class DispatchDeferredNotificationsCommand extends Command
 
     protected $description = 'Deliver notifications deferred during quiet hours.';
 
+    /** @var array<string, true> Groups that already failed in this run, so an unreachable channel is called only once. */
+    private array $failedGroups = [];
+
     public function handle(NotificationRouter $router): int
     {
-        $pending = DeferredNotification::query()
+        $this->failedGroups = [];
+
+        DeferredNotification::query()
             ->whereNull('delivered_at')
             ->where('deliver_after', '<=', now())
-            ->orderBy('deliver_after')
-            ->limit(100)
-            ->get();
+            ->chunkById(100, fn (Collection $items) => $this->dispatchBatch($items, $router));
 
-        foreach ($pending->groupBy(fn (DeferredNotification $item): string => $item->user_id . ':' . $item->channel) as $items) {
-            $first = $items->first();
-            if (! $first instanceof DeferredNotification) {
+        return self::SUCCESS;
+    }
+
+    /** @param Collection<int, DeferredNotification> $items */
+    private function dispatchBatch(Collection $items, NotificationRouter $router): void
+    {
+        $users = User::query()->whereKey($items->pluck('user_id')->unique())->get()->keyBy('id');
+        $groups = [];
+        $closedIds = [];
+        $incidentIds = [];
+
+        foreach ($items as $item) {
+            $user = $users->get($item->user_id);
+            $payload = $item->payload;
+
+            if (! $user || ! $this->hasValidPayloadShape($payload) || ! $router->hasActiveChannel($user, $item->channel)) {
+                $closedIds[] = (string) $item->getKey();
+
                 continue;
             }
-            $user = User::query()->find($first->user_id);
-            $payloads = $items->pluck('payload')->filter(function (mixed $payload): bool {
-                if (! is_array($payload)) {
-                    return false;
+
+            $incidentId = data_get($payload, 'meta.incident_id');
+
+            if (is_string($incidentId)) {
+                $incidentIds[] = $incidentId;
+            }
+
+            $groups[$user->id . ':' . $item->channel][] = [
+                'item' => $item,
+                'payload' => $payload,
+                'user' => $user,
+                'incident_id' => $incidentId,
+            ];
+        }
+
+        $openIncidentIds = $incidentIds === []
+            ? []
+            : Incident::query()->whereKey(array_values(array_unique($incidentIds)))->whereNull('up_at')->pluck('id')->map(strval(...))->all();
+
+        foreach ($groups as $groupKey => $group) {
+            $deliverable = [];
+
+            foreach ($group as $entry) {
+                if (is_string($entry['incident_id']) && ! in_array($entry['incident_id'], $openIncidentIds, true)) {
+                    $closedIds[] = (string) $entry['item']->getKey();
+
+                    continue;
                 }
 
-                $incidentId = data_get($payload, 'meta.incident_id');
+                $deliverable[] = $entry;
+            }
 
-                return ! is_string($incidentId) || ! Incident::query()->whereKey($incidentId)->whereNull('up_at')->doesntExist();
-            })->values();
-
-            if (! $user || $payloads->isEmpty()) {
+            if ($deliverable === [] || isset($this->failedGroups[$groupKey])) {
                 continue;
             }
 
-            $entries = $payloads->map(fn (array $payload): string => sprintf(
+            $first = $deliverable[0];
+            $entries = array_map(fn (array $entry): string => sprintf(
                 '%s: %s',
-                $payload['monitoring']['name'] ?? $payload['title'],
-                $payload['message'],
-            ));
+                filled(data_get($entry['payload'], 'monitoring.name'))
+                    ? $entry['payload']['monitoring']['name']
+                    : $entry['payload']['title'],
+                $entry['payload']['message'],
+            ), $deliverable);
             $summary = new NotificationPayload(
                 eventType: NotificationEventType::INCIDENT,
-                title: 'Quiet hours summary (' . $items->count() . ')',
-                message: $entries->implode("\n"),
+                title: 'Quiet hours summary (' . count($deliverable) . ')',
+                message: implode("\n", $entries),
                 severity: 'warning',
                 monitoringId: null,
                 monitoringName: null,
@@ -64,11 +107,29 @@ final class DispatchDeferredNotificationsCommand extends Command
                 meta: ['quiet_hours_replay' => true],
             );
 
-            if ($router->dispatch($user, $summary, [$first->channel])) {
-                DeferredNotification::query()->whereKey($items->modelKeys())->update(['delivered_at' => now()]);
+            if ($router->dispatch($first['user'], $summary, [$first['item']->channel])) {
+                // Close right after sending, so an aborted run cannot send the same summary twice.
+                $this->close(array_map(fn (array $entry): string => (string) $entry['item']->getKey(), $deliverable));
+            } else {
+                $this->failedGroups[$groupKey] = true;
             }
         }
 
-        return self::SUCCESS;
+        $this->close($closedIds);
+    }
+
+    /** @param list<string> $ids */
+    private function close(array $ids): void
+    {
+        if ($ids !== []) {
+            DeferredNotification::query()->whereKey($ids)->update(['delivered_at' => now()]);
+        }
+    }
+
+    private function hasValidPayloadShape(mixed $payload): bool
+    {
+        return is_array($payload)
+            && is_string($payload['title'] ?? null)
+            && is_string($payload['message'] ?? null);
     }
 }
