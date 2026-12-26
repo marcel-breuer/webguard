@@ -148,7 +148,7 @@
         <div class="mt-6 grid gap-6 xl:grid-cols-[1.7fr_1fr]"><Card title={text("Incidents over time")} description={text("Last :days days").replace(":days", formatNumber(analytics.filters.days))}>
             {#if analytics.metrics.total === 0}<EmptyDescription class="text-sm text-wg-text-muted">{text("No incidents were recorded in the selected period.")}</EmptyDescription>{:else}<div class="px-5"><div class="relative h-56">
                 <svg class="block h-full w-full overflow-visible text-wg-accent" viewBox="0 0 100 86" preserveAspectRatio="none" aria-hidden="true">
-                    <defs><linearGradient id="incident-trend-area" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="currentColor" stop-opacity="0.12" /><stop offset="100%" stop-color="currentColor" stop-opacity="0" /></linearGradient></defs>
+                    <defs><linearGradient id="incident-trend-area" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="currentColor" stop-opacity="0" /><stop offset="100%" stop-color="currentColor" stop-opacity="0.12" /></linearGradient></defs>
                     <line class="stroke-wg-border" x1="0" y1="20" x2="100" y2="20" stroke-dasharray="1 2" />
                     <line class="stroke-wg-border" x1="0" y1="49" x2="100" y2="49" stroke-dasharray="1 2" />
                     <line class="stroke-wg-border" x1="0" y1="78" x2="100" y2="78" />
