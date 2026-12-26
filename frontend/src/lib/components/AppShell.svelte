@@ -149,10 +149,10 @@
             <header>
                 <Sidebar.Header variant="bar" inert={mobileOpen} class="hidden min-h-16 items-center justify-between px-4 max-[54rem]:flex">
                     <a class="flex items-center gap-3 font-semibold no-underline" href={appRoutes.dashboard} aria-label="WebGuard dashboard"><img class="size-9 rounded-lg bg-white object-contain p-0.5" src="/brand/webguard-logo-128.webp" alt="" /><span>WebGuard</span></a>
-                    <Button variant="ghost" class="ml-auto mr-2 size-9 min-h-9 border-wg-control-border p-0" aria-label="Search monitorings" aria-haspopup="dialog" onclick={openMonitoringSearch}><NavIcon name="search" /></Button>
+                    <Button variant="ghost" class="ml-auto mr-2 size-9 min-h-9 border-wg-border p-0" aria-label="Search monitorings" aria-haspopup="dialog" onclick={openMonitoringSearch}><NavIcon name="search" /></Button>
                     <Sheet.Trigger>
                         {#snippet child({ props })}
-                        <Button {...props} variant="ghost" class="size-9 min-h-9 border-wg-control-border p-0" aria-controls="app-navigation" aria-expanded={mobileOpen} aria-label="Toggle navigation"><MenuIcon class="size-[18px]" /></Button>
+                        <Button {...props} variant="ghost" class="size-9 min-h-9 border-wg-border p-0" aria-controls="app-navigation" aria-expanded={mobileOpen} aria-label="Toggle navigation"><MenuIcon class="size-[18px]" /></Button>
                         {/snippet}
                     </Sheet.Trigger>
                 </Sidebar.Header>
@@ -195,7 +195,7 @@
 
     <Sidebar.Content class="px-3 py-3">
         <nav aria-label="Primary navigation">
-            <Sidebar.MenuButton class={`wg-control mb-2 min-h-9 rounded-control border border-wg-control-border text-sm text-wg-text-muted hover:bg-wg-surface-muted hover:text-wg-text ${compact ? "justify-center px-0" : "gap-3 px-3"}`}
+            <Sidebar.MenuButton class={`wg-control mb-2 min-h-9 rounded-control border border-wg-border text-sm text-wg-text-muted hover:bg-wg-surface-muted hover:text-wg-text ${compact ? "justify-center px-0" : "gap-3 px-3"}`}
                 aria-keyshortcuts="Meta+K" aria-haspopup="dialog"
                 tooltipContent={compact ? "Search monitorings" : undefined} tooltipContentProps={{ role: "tooltip", portalProps: { to: "#localized-app" } }} onclick={openMonitoringSearch}>
                 <NavIcon name="search" />
@@ -221,7 +221,7 @@
         <DropdownMenu.Root>
             <DropdownMenu.Trigger>
                 {#snippet child({ props })}
-                    <Sidebar.MenuButton {...props} class={`min-h-9 cursor-pointer rounded-control border border-wg-control-border text-sm text-wg-text ${compact ? "justify-center px-0" : "gap-2 px-2"}`} title="Account menu">
+                    <Sidebar.MenuButton {...props} class={`min-h-9 cursor-pointer rounded-control border border-wg-border text-sm text-wg-text ${compact ? "justify-center px-0" : "gap-2 px-2"}`} title="Account menu">
                         <Avatar.Root class="size-7 shrink-0" aria-hidden="true"><Avatar.Fallback class="bg-wg-surface-muted text-wg-text">{session.user.name.slice(0, 1).toUpperCase()}</Avatar.Fallback></Avatar.Root>
                         <span class={compact ? "sr-only" : ""}>{session.user.name}</span>
                         {#if !compact}<ChevronDownIcon class="ml-auto size-4 shrink-0" aria-hidden="true" />{/if}

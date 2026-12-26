@@ -167,7 +167,7 @@
     --wg-radius-dialog: 22px;
     --wg-radius-control: 10px;
     --wg-motion-fast: 180ms cubic-bezier(0.22, 1, 0.36, 1);
-    --wg-navigation: rgb(255 255 255 / 84%);
+    --wg-navigation: rgb(249 250 253 / 84%);
 
     /*
      * shadcn variables. The only place WebGuard colours meet shadcn: change a
@@ -309,7 +309,7 @@ body {
     }
 
     .wg-button-secondary {
-        box-shadow: 0 1px 2px rgb(20 22 45 / 8%);
+        box-shadow: 0 1px 2px rgb(20 22 45 / 10%), 0 2px 6px -2px rgb(20 22 45 / 10%);
     }
 
     :root.dark .wg-button-secondary {
@@ -334,8 +334,8 @@ body {
 .wg-navigation [data-active="true"] {
     background-color: var(--wg-surface);
     color: var(--wg-text);
-    border-color: var(--wg-border);
-    box-shadow: 0 1px 2px rgb(20 22 45 / 8%);
+    border-color: transparent;
+    box-shadow: 0 0 0 1px rgb(20 22 45 / 6%), 0 1px 2px rgb(20 22 45 / 8%), 0 4px 12px -4px rgb(20 22 45 / 14%);
 }
 
 :root.dark .wg-navigation [data-active="true"] {
@@ -406,7 +406,7 @@ body {
     }
 }
 
-button,
+/* Buttons are left to the base layer so text utilities apply. Fields stay at 16px: iOS zooms smaller ones. */
 input,
 select,
 textarea {

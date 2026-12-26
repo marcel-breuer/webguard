@@ -273,8 +273,8 @@ class SvelteKitQualityGateTest extends TestCase
         $this->assertIsString($adminCrudTable);
         $this->assertIsString($adminApiPage);
         $this->assertStringContainsString('default: "border-wg-accent bg-wg-accent', $button);
-        $this->assertStringContainsString('outline: "border-wg-control-border bg-wg-surface text-wg-text', $button);
-        $this->assertStringContainsString('destructive: "border-wg-control-border bg-wg-surface text-wg-text', $button);
+        $this->assertStringContainsString('outline: "border-wg-border bg-wg-surface text-wg-text', $button);
+        $this->assertStringContainsString('destructive: "border-wg-border bg-wg-surface text-wg-text', $button);
         $this->assertStringContainsString('focus-visible:outline-wg-focus', $button);
         $this->assertStringContainsString('<Button type="submit">Apply</Button>', $adminCrudTable);
         $this->assertStringContainsString('<Button type="submit">Apply</Button>', $adminApiPage);

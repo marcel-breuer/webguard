@@ -17,7 +17,7 @@ raised panel, `wg-inset` is a muted nested surface, and `wg-bar` and
 `wg-navigation` use translucent chrome with solid fallbacks for reduced
 transparency, increased contrast, forced colors, print, and browsers without
 backdrop filters. Panel, dialog, inset, and control radii use 18px, 22px, 12px,
-and 10px tokens. Boxed controls use a boundary with at least 3:1 contrast. The
+and 10px tokens. Form fields use a boundary with at least 3:1 contrast. The
 purple accent is reserved for primary actions and selection; status colors keep
 their meaning through text and icons as well as color. Self-hosted Sen and IBM Plex
 Mono fonts are imported through Vite from the SvelteKit source tree. Appearance is

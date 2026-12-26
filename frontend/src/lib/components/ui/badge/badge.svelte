@@ -2,7 +2,7 @@
 	import { type VariantProps, tv } from "tailwind-variants/lite";
 
 	export const badgeVariants = tv({
-		base: "inline-flex items-center gap-[0.4rem] rounded px-[0.6rem] py-[0.3rem] text-xs leading-none font-semibold",
+		base: "inline-flex w-fit items-center gap-[0.4rem] rounded-full px-[0.6rem] py-[0.3rem] text-xs leading-none font-semibold",
 		variants: {
 			variant: {
 				dot: "shrink-0 rounded-full bg-current p-0",

@@ -47,7 +47,7 @@ with `php artisan webguard:seed-screenshot-demo` in the PHP service first.
 
 Run `bun run --cwd frontend contrast` to evaluate the light and dark WebGuard
 tokens. It prints the current token table and fails if text falls below 4.5:1,
-the focus indicator below 3:1, or boxed control boundaries below 3:1. The
+the focus indicator below 3:1, or form field boundaries below 3:1. The
 application uses a cool graphite canvas, white raised panels, muted insets, and
 hairline borders; chart and ribbon status marks use the solid status tokens.
 Current results:

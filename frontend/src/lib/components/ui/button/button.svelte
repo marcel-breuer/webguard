@@ -8,10 +8,10 @@
 		variants: {
 			variant: {
 				default: "border-wg-accent bg-wg-accent text-wg-accent-contrast wg-button-primary enabled:hover:bg-wg-accent-strong",
-				outline: "border-wg-control-border bg-wg-surface text-wg-text wg-button-secondary enabled:hover:bg-wg-surface-muted",
-				secondary: "border-wg-control-border bg-wg-surface text-wg-text wg-button-secondary enabled:hover:bg-wg-surface-muted aria-expanded:bg-wg-surface-muted aria-expanded:text-wg-text",
+				outline: "border-wg-border bg-wg-surface text-wg-text wg-button-secondary enabled:hover:bg-wg-surface-muted",
+				secondary: "border-wg-border bg-wg-surface text-wg-text wg-button-secondary enabled:hover:bg-wg-surface-muted aria-expanded:bg-wg-surface-muted aria-expanded:text-wg-text",
 				ghost: "border-transparent text-wg-text-muted enabled:hover:text-wg-text enabled:hover:bg-wg-surface-muted",
-				destructive: "border-wg-control-border bg-wg-surface text-wg-text wg-button-secondary enabled:hover:bg-wg-surface-muted",
+				destructive: "border-wg-border bg-wg-surface text-wg-text wg-button-secondary enabled:hover:bg-wg-surface-muted",
                 "danger-confirm": "border-wg-status-down-solid bg-wg-status-down-solid text-wg-status-down-solid-foreground enabled:hover:brightness-95",
 				dismiss: "border-transparent",
 				link: "border-transparent text-wg-link underline-offset-4 hover:underline",

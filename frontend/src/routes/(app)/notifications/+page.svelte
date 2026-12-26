@@ -199,13 +199,13 @@
 
 <PageContainer width="wide">
     <PageHeader title="Notifications">
-        {#snippet details()}<p class="m-0 text-[13px] leading-5 text-wg-text-muted" role="status" aria-live="polite">{notificationSubtitle()}</p>{/snippet}
+        {#snippet details()}<p class="m-0 mt-2 text-[0.9375rem] leading-6 text-wg-text-muted" role="status" aria-live="polite">{notificationSubtitle()}</p>{/snippet}
         {#snippet actions()}<Button class="min-h-9" variant="secondary" loading={markingAllRead} disabled={meta.unread_count === 0} onclick={markAllRead}>Mark all as read</Button>{/snippet}
     </PageHeader>
 
     <div>
-        <div class="flex items-center gap-3 border-b border-wg-border pb-4">
-            <div class="flex shrink-0 gap-1" role="group" aria-label="Notification read status"><Button class="min-h-10 px-3" variant={showRead ? "secondary" : "primary"} aria-pressed={!showRead} onclick={() => { showRead = false; load(true); }}>Unread</Button><Button class="min-h-10 px-3" variant={showRead ? "primary" : "secondary"} aria-pressed={showRead} onclick={() => { showRead = true; load(true); }}>All</Button></div>
+        <div class="flex items-center gap-3">
+            <div class="wg-inset flex shrink-0 gap-1 p-1" role="group" aria-label="Notification read status"><button type="button" class={`min-h-8 rounded-control px-3 text-sm font-medium focus-visible:outline-2 focus-visible:outline-wg-focus ${!showRead ? "bg-wg-surface text-wg-text shadow-sm dark:bg-wg-surface-selected" : "text-wg-text-muted hover:text-wg-text"}`} aria-pressed={!showRead} onclick={() => { showRead = false; load(true); }}>Unread</button><button type="button" class={`min-h-8 rounded-control px-3 text-sm font-medium focus-visible:outline-2 focus-visible:outline-wg-focus ${showRead ? "bg-wg-surface text-wg-text shadow-sm dark:bg-wg-surface-selected" : "text-wg-text-muted hover:text-wg-text"}`} aria-pressed={showRead} onclick={() => { showRead = true; load(true); }}>All</button></div>
             <Field class="min-w-0 flex-1 sm:max-w-56"><FieldLabel class="sr-only" for="notification-event-type">Event type</FieldLabel><Select id="notification-event-type" value={eventType} onchange={(event) => { eventType = event.currentTarget.value; load(true); }}>{#each eventTypes as [value, label]}<option {value}>{label}</option>{/each}</Select></Field>
         </div>
 
@@ -216,13 +216,13 @@
         {:else if entries.length === 0}
             <div class="mt-6"><EmptyState title={showRead ? "No notifications yet" : "No unread notifications"} description={showRead ? "New monitoring events and delivery failures will appear here." : "You're all caught up. Switch to all notifications to review earlier events."} /></div>
         {:else}
-            <Surface variant="inset" class="mt-1 divide-y divide-wg-border rounded-none border-0 bg-transparent shadow-none" aria-busy={loading}>
+            <Surface class="mt-4 divide-y divide-wg-border overflow-hidden" aria-busy={loading}>
                 {#each groups() as group (group.key)}
                     <section aria-label={group.label}>
-                        <h2 class="m-0 border-b border-wg-border px-4 py-2.5 text-xs font-semibold text-wg-text-muted">{group.label}</h2>
+                        <h2 class="m-0 border-b border-wg-border bg-wg-surface-muted px-4 py-2.5 text-xs font-semibold text-wg-text-muted">{group.label}</h2>
                         {#each group.entries as entry (entry.id)}
-                            <article class={`grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 border-b border-wg-border px-3 py-3 last:border-b-0 sm:px-4 ${entry.read ? "" : "bg-wg-surface-muted"}`}>
-                                <span class={`mt-0.5 size-1.5 shrink-0 rounded-full ${entry.read ? "bg-transparent" : "bg-wg-text"}`} role="img" aria-label={entry.read ? translate("Read", page.data.locale, page.data.messages) : translate("Unread", page.data.locale, page.data.messages)}></span>
+                            <article class="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 border-b border-wg-border px-3 py-3 last:border-b-0 sm:px-4">
+                                <span class={`mt-0.5 size-1.5 shrink-0 rounded-full ${entry.read ? "bg-transparent" : "bg-wg-accent"}`} role="img" aria-label={entry.read ? translate("Read", page.data.locale, page.data.messages) : translate("Unread", page.data.locale, page.data.messages)}></span>
                                 <div class="col-start-2 row-start-1 min-w-0">
                                     <div class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
                                         <StatusBadge tone={tone(entry)} label={eventLabel(entry)} />
@@ -230,7 +230,7 @@
                                         <span class="truncate text-xs text-wg-text-muted">{entry.monitoring.name}</span>
                                     </div>
                                     <div class="mt-1 min-w-0">
-                                        <a class="block max-h-10 overflow-hidden text-sm leading-5 text-wg-text no-underline hover:underline" href={`/monitorings/${entry.monitoring.id}`}>{hasTechnicalMessage(entry) ? entry.monitoring.name : entry.message}</a>
+                                        <a class={`block max-h-10 overflow-hidden text-sm leading-5 text-wg-text no-underline hover:underline ${entry.read ? "" : "font-semibold"}`} href={`/monitorings/${entry.monitoring.id}`}>{hasTechnicalMessage(entry) ? entry.monitoring.name : entry.message}</a>
                                     </div>
                                     <p class="m-0 mt-1 truncate text-xs text-wg-text-muted"><a class="text-wg-text-muted underline decoration-wg-border underline-offset-2 hover:text-wg-text" href={entry.monitoring.target} target="_blank" rel="noopener noreferrer">{entry.monitoring.target}</a>{" · "}<time datetime={entry.occurred_at ?? undefined}>{formatDate(entry.occurred_at)}</time></p>
                                 </div>
