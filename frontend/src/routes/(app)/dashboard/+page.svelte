@@ -1,4 +1,8 @@
 <script lang="ts">
+    import CheckCircle2Icon from "@lucide/svelte/icons/circle-check";
+    import ChevronRightIcon from "@lucide/svelte/icons/chevron-right";
+    import CircleHelpIcon from "@lucide/svelte/icons/circle-help";
+    import CirclePauseIcon from "@lucide/svelte/icons/circle-pause";
     import CircleXIcon from "@lucide/svelte/icons/circle-x";
     import TriangleAlertIcon from "@lucide/svelte/icons/triangle-alert";
     import PageContainer from "#lib/components/PageContainer.svelte";
@@ -125,12 +129,48 @@
         }).join("");
     });
 
+    const trendAreaPath = $derived.by(() => {
+        const paths: string[] = [];
+        let segment: string[] = [];
+        let firstX = 0;
+        let lastX = 0;
+
+        const closeSegment = (): void => {
+            if (segment.length === 0) return;
+            paths.push(`M${firstX} 72 L${segment.join(" L")} L${lastX} 72 Z`);
+            segment = [];
+        };
+
+        for (const [index, point] of (dashboard?.trend ?? []).entries()) {
+            if (point.uptime_percentage === null) {
+                closeSegment();
+                continue;
+            }
+
+            const x = chartX(index);
+            if (segment.length === 0) firstX = x;
+            lastX = x;
+            segment.push(`${x} ${chartY(point.uptime_percentage)}`);
+        }
+
+        closeSegment();
+        return paths.join(" ");
+    });
+    const latestTrendIndex = $derived((dashboard?.trend ?? []).reduce(
+        (latestIndex, point, index) => point.uptime_percentage === null ? latestIndex : index,
+        -1,
+    ));
+
     function chartX(index: number): number {
         return 50 + index * 100;
     }
 
     function chartY(percentage: number): number {
         return 8 + ((100 - percentage) / (100 - trendFloor)) * 64;
+    }
+
+    function trendMarker(index: number, percentage: number): string {
+        return `M${chartX(index)} ${chartY(percentage)}h0`;
     }
 
     function isCritical(item: AttentionRow): boolean {
@@ -156,6 +196,10 @@
         if (dashboard.summary.healthy > 0) return text("Working");
         if (dashboard.summary.maintenance > 0) return text("Maintenance");
         return text("Paused");
+    }
+
+    function countTone(count: number, nonZeroTone = "text-wg-text"): string {
+        return count === 0 ? "text-wg-text-muted" : nonZeroTone;
     }
 
     function statusHref(filter: "attention" | "maintenance" | "paused"): string {
@@ -207,7 +251,7 @@
 <svelte:head><title>{text("Monitoring overview")} | WebGuard</title></svelte:head>
 
 <PageContainer width="wide">
-    <PageHeader title={text("Monitoring overview")} description={text("A clear view of your monitoring health and the actions that need attention.")}>
+    <PageHeader title={text("Monitoring overview")} description={text("A clear view of your monitoring health and the actions that need attention.")} stackActionsBelowXl>
         {#snippet actions()}
             <div class="flex flex-wrap gap-2 sm:justify-end">
                 {#if dashboard?.capabilities.can_create_monitoring && dashboard.summary.total > 0 && !onboardingVisible}<Button class="min-h-9" type="button" loading={createLoading} onclick={openCreateModal}>{text("Add your website")}</Button>{/if}
@@ -239,16 +283,43 @@
                 </EmptyState>
             {/if}
         {:else}
-            <section class="wg-panel mb-5 flex flex-wrap items-center gap-x-5 gap-y-2 px-4 py-3" aria-label={text("Website health")}>
-                <StatusBadge tone={healthTone()} label={healthLabel()} />
-                <a class="text-sm font-medium text-wg-text underline-offset-4 hover:underline" href={appRoutes.monitorings}>{text(":count monitorings").replace(":count", formatNumber(dashboard.summary.total))}</a>
-                <dl class="flex flex-wrap gap-x-4 gap-y-1 text-sm">
-                    <div class="inline-flex gap-1"><dt class="text-wg-text-muted">{text("Working")}</dt><dd class="font-semibold tabular-nums"><a class="text-wg-text no-underline hover:underline" href={appRoutes.monitorings}>{formatNumber(dashboard.summary.healthy)}</a></dd></div>
-                    <div class="inline-flex gap-1"><dt class="text-wg-text-muted">{text("Down")}</dt><dd class="font-semibold tabular-nums"><a class="text-wg-text no-underline hover:underline" href={statusHref("attention")}>{formatNumber(dashboard.summary.down)}</a></dd></div>
-                    <div class="inline-flex gap-1"><dt class="text-wg-text-muted">{text("Needs a check")}</dt><dd class="font-semibold tabular-nums"><a class="text-wg-text no-underline hover:underline" href={statusHref("attention")}>{formatNumber(dashboard.summary.unknown)}</a></dd></div>
-                    <div class="inline-flex gap-1"><dt class="text-wg-text-muted">{text("Paused")}</dt><dd class="font-semibold tabular-nums"><a class="text-wg-text no-underline hover:underline" href={statusHref("paused")}>{formatNumber(dashboard.summary.paused)}</a></dd></div>
-                    <div class="inline-flex gap-1"><dt class="text-wg-text-muted">{text("Maintenance")}</dt><dd class="font-semibold tabular-nums"><a class="text-wg-text no-underline hover:underline" href={statusHref("maintenance")}>{formatNumber(dashboard.summary.maintenance)}</a></dd></div>
-                </dl>
+            <section class={`wg-panel mb-5 p-4 sm:p-5 ${dashboard.summary.down > 0 ? "bg-wg-status-down" : ""}`} aria-label={text("Website health")}>
+                <div class="flex items-center gap-3">
+                    <div class={`flex size-12 shrink-0 items-center justify-center rounded-xl ${healthTone() === "danger" ? "bg-wg-surface text-wg-status-down-foreground" : healthTone() === "degraded" ? "bg-wg-status-degraded text-wg-status-degraded-foreground" : healthTone() === "healthy" ? "bg-wg-status-up text-wg-status-up-foreground" : "bg-wg-surface-muted text-wg-text-muted"}`}>
+                        {#if dashboard.summary.down > 0}<CircleXIcon class="size-6" aria-hidden="true" />
+                        {:else if dashboard.summary.unknown > 0}<TriangleAlertIcon class="size-6" aria-hidden="true" />
+                        {:else if dashboard.summary.healthy > 0}<CheckCircle2Icon class="size-6" aria-hidden="true" />
+                        {:else if dashboard.summary.maintenance > 0}<CircleHelpIcon class="size-6" aria-hidden="true" />
+                        {:else}<CirclePauseIcon class="size-6" aria-hidden="true" />{/if}
+                    </div>
+                    <p class="m-0 text-2xl font-semibold leading-tight">{healthLabel()}</p>
+                </div>
+                <nav class="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6" aria-label={text("Monitoring overview")}>
+                    <a class="wg-inset flex min-h-14 flex-col justify-center gap-1 px-3 py-2 no-underline transition-colors hover:border-wg-focus focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wg-focus motion-reduce:transition-none" href={statusHref("attention")}>
+                        <span class="text-xs text-wg-text-muted">{text("Down")}</span>
+                        <span class={`font-mono text-lg font-semibold leading-none tabular-nums ${countTone(dashboard.summary.down, "text-wg-status-down-foreground")}`}>{formatNumber(dashboard.summary.down)}</span>
+                    </a>
+                    <a class="wg-inset flex min-h-14 flex-col justify-center gap-1 px-3 py-2 no-underline transition-colors hover:border-wg-focus focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wg-focus motion-reduce:transition-none" href={appRoutes.monitorings} aria-label={text(":count monitorings").replace(":count", formatNumber(dashboard.summary.total))}>
+                        <span class="text-xs text-wg-text-muted">{text("All monitorings")}</span>
+                        <span class="font-mono text-lg font-semibold leading-none tabular-nums text-wg-text">{formatNumber(dashboard.summary.total)}</span>
+                    </a>
+                    <a class="wg-inset flex min-h-14 flex-col justify-center gap-1 px-3 py-2 no-underline transition-colors hover:border-wg-focus focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wg-focus motion-reduce:transition-none" href={appRoutes.monitorings}>
+                        <span class="text-xs text-wg-text-muted">{text("Working")}</span>
+                        <span class={`font-mono text-lg font-semibold leading-none tabular-nums ${countTone(dashboard.summary.healthy)}`}>{formatNumber(dashboard.summary.healthy)}</span>
+                    </a>
+                    <a class="wg-inset flex min-h-14 flex-col justify-center gap-1 px-3 py-2 no-underline transition-colors hover:border-wg-focus focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wg-focus motion-reduce:transition-none" href={statusHref("attention")}>
+                        <span class="text-xs text-wg-text-muted">{text("Needs a check")}</span>
+                        <span class={`font-mono text-lg font-semibold leading-none tabular-nums ${countTone(dashboard.summary.unknown)}`}>{formatNumber(dashboard.summary.unknown)}</span>
+                    </a>
+                    <a class="wg-inset flex min-h-14 flex-col justify-center gap-1 px-3 py-2 no-underline transition-colors hover:border-wg-focus focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wg-focus motion-reduce:transition-none" href={statusHref("paused")}>
+                        <span class="text-xs text-wg-text-muted">{text("Paused")}</span>
+                        <span class={`font-mono text-lg font-semibold leading-none tabular-nums ${countTone(dashboard.summary.paused)}`}>{formatNumber(dashboard.summary.paused)}</span>
+                    </a>
+                    <a class="wg-inset flex min-h-14 flex-col justify-center gap-1 px-3 py-2 no-underline transition-colors hover:border-wg-focus focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wg-focus motion-reduce:transition-none" href={statusHref("maintenance")}>
+                        <span class="text-xs text-wg-text-muted">{text("Maintenance")}</span>
+                        <span class={`font-mono text-lg font-semibold leading-none tabular-nums ${countTone(dashboard.summary.maintenance)}`}>{formatNumber(dashboard.summary.maintenance)}</span>
+                    </a>
+                </nav>
             </section>
 
             <section class="wg-panel mb-5 overflow-hidden" aria-labelledby="attention-heading">
@@ -261,12 +332,15 @@
                 {:else}
                     <ul class="m-0 divide-y divide-wg-border border-t border-wg-border p-0">
                         {#each visibleAttentionRows as item (`${item.type}-${item.href}`)}
-                            <li class="grid grid-cols-1 gap-1 px-5 py-2.5 text-sm sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-x-3">
-                                <a class="min-w-0 truncate font-medium text-wg-text underline-offset-4 hover:underline" href={item.href}>{item.monitoring_name ?? text("Notification deliveries")}</a>
-                                <span class={`inline-flex items-center gap-1.5 text-xs font-medium sm:whitespace-nowrap ${isCritical(item) ? "text-wg-status-down-foreground" : "text-wg-status-degraded-foreground"}`}>
-                                    {#if isCritical(item)}<CircleXIcon class="size-3.5 shrink-0" aria-hidden="true" />{:else}<TriangleAlertIcon class="size-3.5 shrink-0" aria-hidden="true" />{/if}
-                                    {attentionReason(item)}
-                                </span>
+                            <li>
+                                <a class="group grid min-h-14 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 px-5 py-3 text-sm text-wg-text no-underline transition-colors hover:bg-wg-surface-muted focus-visible:outline-2 focus-visible:outline-wg-focus motion-reduce:transition-none" href={item.href}>
+                                    {#if isCritical(item)}<CircleXIcon class="size-4 shrink-0 text-wg-status-down-foreground" aria-hidden="true" />{:else}<TriangleAlertIcon class="size-4 shrink-0 text-wg-status-degraded-foreground" aria-hidden="true" />{/if}
+                                    <span class="flex min-w-0 flex-col gap-1 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+                                        <span class="min-w-0 truncate font-medium">{item.monitoring_name ?? text("Notification deliveries")}</span>
+                                        <span class={`text-xs font-medium sm:whitespace-nowrap ${isCritical(item) ? "text-wg-status-down-foreground" : "text-wg-status-degraded-foreground"}`}>{attentionReason(item)}</span>
+                                    </span>
+                                    <ChevronRightIcon class="size-4 shrink-0 text-wg-text-muted transition-colors group-hover:text-wg-text motion-reduce:transition-none" aria-hidden="true" />
+                                </a>
                             </li>
                         {/each}
                     </ul>
@@ -279,16 +353,21 @@
                     <div class="p-5">
                             <div class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3">
                                 <div class="flex h-20 flex-col justify-between text-right text-xs text-wg-text-muted tabular-nums" aria-hidden="true"><span>{formatPercentage(100, 0)}</span><span>{formatPercentage(trendFloor, 0)}</span></div>
-                                <svg class="block h-20 w-full" viewBox="0 0 700 80" preserveAspectRatio="none" role="img" aria-label={text("Availability across the last 7 days")}>
+                                <svg class="block h-20 w-full text-wg-accent" viewBox="0 0 700 80" preserveAspectRatio="none" role="img" aria-label={text("Availability across the last 7 days")}>
+                                    <defs><linearGradient id="dashboard-availability-area" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="currentColor" stop-opacity="0.12" /><stop offset="100%" stop-color="currentColor" stop-opacity="0" /></linearGradient></defs>
+                                    <path d={trendAreaPath} fill="url(#dashboard-availability-area)" aria-hidden="true" />
                                     <line x1="0" y1="8" x2="700" y2="8" class="stroke-wg-border" vector-effect="non-scaling-stroke" />
                                     <line x1="0" y1="72" x2="700" y2="72" class="stroke-wg-border" vector-effect="non-scaling-stroke" />
                                     <path d={trendPath} class="fill-none stroke-wg-accent stroke-2" vector-effect="non-scaling-stroke" />
                                     {#each dashboard.trend as point, index (`${point.date}-${index}`)}
-                                        {#if point.uptime_percentage !== null}<path d={`M${chartX(index)} ${chartY(point.uptime_percentage)}h0.01`} class="fill-none stroke-wg-accent stroke-[7]" stroke-linecap="round" vector-effect="non-scaling-stroke" />{/if}
+                                        {#if point.uptime_percentage !== null}
+                                            {#if index === latestTrendIndex}<path d={trendMarker(index, point.uptime_percentage)} class="fill-none stroke-wg-accent stroke-[9]" stroke-linecap="round" vector-effect="non-scaling-stroke" aria-hidden="true" /><path d={trendMarker(index, point.uptime_percentage)} class="fill-none stroke-wg-surface stroke-[4]" stroke-linecap="round" vector-effect="non-scaling-stroke" aria-hidden="true" />
+                                            {:else}<path d={trendMarker(index, point.uptime_percentage)} class="fill-none stroke-wg-accent stroke-[6]" stroke-linecap="round" vector-effect="non-scaling-stroke" aria-hidden="true" />{/if}
+                                        {/if}
                                     {/each}
                                 </svg>
-                                <ol class="col-start-2 m-0 grid list-none grid-cols-7 p-0 text-center text-xs text-wg-text-muted">
-                                    {#each dashboard.trend as point (`${point.date}-label`)}<li>{point.label}<span class="block font-medium text-wg-text tabular-nums">{point.uptime_percentage === null ? "—" : formatPercentage(Math.floor(point.uptime_percentage * 10) / 10, point.uptime_percentage === 100 ? 0 : 1)}</span></li>{/each}
+                                <ol class="col-start-2 m-0 grid list-none grid-cols-7 p-0 text-center text-[9px] text-wg-text-muted min-[360px]:text-[10px] sm:text-xs">
+                                    {#each dashboard.trend as point (`${point.date}-label`)}<li class="min-w-0">{point.label}<span class="block font-medium text-wg-text tabular-nums">{point.uptime_percentage === null ? "—" : formatPercentage(Math.floor(point.uptime_percentage * 10) / 10, point.uptime_percentage === 100 ? 0 : 1)}</span></li>{/each}
                                 </ol>
                             </div>
                     </div>
@@ -296,7 +375,7 @@
 
                 <section class="wg-panel min-w-0 overflow-hidden" aria-labelledby="maintenance-heading">
                     <h2 id="maintenance-heading" class="m-0 border-b border-wg-border px-5 py-4 text-base font-semibold">{text("Upcoming maintenance")}</h2>
-                    <div class="grid content-start gap-5 p-5">
+                    <div class="grid content-start gap-5 px-5 pb-5 pt-1">
                         {#if dashboard.maintenance.length === 0}
                             <p class="m-0 text-sm text-wg-text-muted">{text("No maintenance windows are scheduled.")}</p>
                         {:else}
