@@ -177,7 +177,12 @@ class NotificationRouter
             $end->addDay();
         }
 
-        return $end->setTimezone('UTC');
+        return $end->setTimezone((string) config('app.timezone'));
+    }
+
+    public function hasActiveChannel(User $user, string $channel): bool
+    {
+        return $this->resolveChannels($user, [$channel]) !== [];
     }
 
     /**
