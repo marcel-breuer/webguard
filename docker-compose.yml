@@ -71,7 +71,7 @@ services:
       AUTORUN_LARAVEL_MIGRATION_FORCE: "true"
       AUTORUN_LARAVEL_OPTIMIZE: "true"
       AUTORUN_LARAVEL_STORAGE_LINK: "true"
-      AUTORUN_LARAVEL_SCRIBE_GENERATE: "${AUTORUN_LARAVEL_SCRIBE_GENERATE:-false}"
+      AUTORUN_LARAVEL_SCRIBE_GENERATE: "${AUTORUN_LARAVEL_SCRIBE_GENERATE:-true}"
     healthcheck:
       test: ["CMD", "webguard-healthcheck"]
       interval: 10s
