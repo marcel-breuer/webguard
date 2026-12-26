@@ -302,6 +302,12 @@ The local override adds everything that should only exist during development:
    cp .env.example .env
    ```
 
+   Set `APP_KEY` in `.env`; the stack does not start without it. Create a value with:
+
+   ```bash
+   echo "base64:$(openssl rand -base64 32)"
+   ```
+
 3. Add a hosts entry for the local domain.
 
    ```text
@@ -315,16 +321,15 @@ The local override adds everything that should only exist during development:
    ./start-dev.sh
    ```
 
-5. Initialize Laravel once.
+5. Migrate and seed the database once.
 
    ```bash
-   docker compose -f docker-compose.yml -f docker-compose.override.yml exec php php artisan key:generate
    docker compose -f docker-compose.yml -f docker-compose.override.yml exec php php artisan migrate --seed
    ```
 
    Seeding in the `local` environment also creates an admin, a demo, and a regular member account (see `database/seeders/UserSeeder.php`), all with password `password`.
 
-`start-dev.sh` builds the local stack, starts it, and opens a shell inside the `php` container.
+`start-dev.sh` installs the Composer dependencies if they are missing, builds the local stack, starts it, generates the API reference, and opens a shell inside the `php` container.
 
 The local frontend uses the built SvelteKit server rather than Vite HMR. Re-run `./start-dev.sh` after frontend changes so the local browser receives the rebuilt assets.
 
