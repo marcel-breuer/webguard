@@ -10,7 +10,6 @@ use App\Http\Middleware\BlockDemoWrites;
 use App\Http\Middleware\ThrottleDemoSandbox;
 use App\Models\Incident;
 use App\Models\IncidentTimelineEvent;
-use App\Models\MaintenanceWindow;
 use App\Models\MobileMaintenanceOperation;
 use App\Models\Monitoring;
 use App\Models\MonitoringGroup;
