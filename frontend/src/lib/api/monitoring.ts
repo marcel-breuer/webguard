@@ -209,6 +209,34 @@ export interface MonitoringMutationResult {
 }
 
 export interface MonitoringDetailData {
+    type_results: {
+        type: string;
+        dns_record_type: string | null;
+        expected_values: string[];
+        expected_http_statuses: string | null;
+        keyword: string | null;
+        port: number | null;
+        heartbeat_interval_minutes: number | null;
+        heartbeat_grace_minutes: number | null;
+        heartbeat_last_signal_at: string | null;
+        heartbeat_next_deadline_at: string | null;
+        domain_expires_at: string | null;
+        domain_days_left: number | null;
+        domain_registrar: string | null;
+        domain_checked_at: string | null;
+        ssl_days_left: number | null;
+        ssl_expiry_warning_days: number;
+        locations: Array<{
+            code: string;
+            checked_at: string | null;
+            status: "up" | "down" | "unknown" | null;
+            http_status_code: number | null;
+            transport_succeeded: boolean | null;
+            observed_values: string[] | null;
+            keyword_matched: boolean | null;
+            connection_succeeded: boolean | null;
+        }>;
+    };
     summary: {
         id: string;
         name: string;

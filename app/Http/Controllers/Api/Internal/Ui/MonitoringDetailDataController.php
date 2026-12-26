@@ -14,6 +14,7 @@ use App\Services\MonitoringAvailabilityService;
 use App\Services\MonitoringCheckHistoryService;
 use App\Services\MonitoringResponseTimeService;
 use App\Services\MonitoringServerHealthTelemetryService;
+use App\Services\MonitoringTypeResultService;
 use App\Services\MonitoringUptimeCalendarService;
 use App\Support\MonitoringDateRange;
 use Illuminate\Database\Eloquent\Builder;
@@ -43,6 +44,7 @@ final class MonitoringDetailDataController extends Controller
         MonitoringCheckHistoryService $monitoringCheckHistoryService,
         MonitoringResponseTimeService $monitoringResponseTimeService,
         MonitoringServerHealthTelemetryService $monitoringServerHealthTelemetryService,
+        MonitoringTypeResultService $monitoringTypeResultService,
         MonitoringUptimeCalendarService $monitoringUptimeCalendarService,
     ): JsonResponse {
         $validated = $request->validate([
@@ -171,6 +173,7 @@ final class MonitoringDetailDataController extends Controller
         $payload['data']['server_health_telemetry'] = $monitoring->isServerHealth()
             ? $monitoringServerHealthTelemetryService->getTelemetry($monitoring, $monitoringDateRange->startDate, $monitoringDateRange->endDate)
             : null;
+        $payload['data']['type_results'] = $monitoringTypeResultService->for($monitoring);
 
         return response()->json($payload);
     }
