@@ -87,7 +87,9 @@ class SvelteKitQualityGateTest extends TestCase
         $ribbon = file_get_contents(base_path('frontend/src/lib/components/AvailabilityRibbon.svelte'));
 
         $this->assertIsString($ribbon);
-        $this->assertStringContainsString('role="img" aria-label={ariaLabel}', $ribbon);
+        $this->assertStringContainsString('type="button"', $ribbon);
+        $this->assertStringContainsString('aria-label={ariaLabel}', $ribbon);
+        $this->assertStringContainsString('aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown Home End"', $ribbon);
         $this->assertStringContainsString('bg-wg-status-up-solid', $ribbon);
         $this->assertStringContainsString('bg-wg-status-down-solid', $ribbon);
         $this->assertStringContainsString('bg-wg-status-degraded-solid', $ribbon);
@@ -120,8 +122,8 @@ class SvelteKitQualityGateTest extends TestCase
         $this->assertStringContainsString('@media (prefers-reduced-motion: reduce)', $appCss);
         $this->assertStringContainsString('auth-globe-land-mask.svg', $appCss);
         $this->assertStringContainsString('stroke-dashoffset', $appCss);
-        $this->assertStringContainsString('text(data.status === "up" ? "All systems operational"', $status);
-        $this->assertStringContainsString('"unknown" ? "Status unavailable"', $status);
+        $this->assertStringContainsString('publicStatusHeadlineKey(data.status, data.kind, statusPageServices)', $status);
+        $this->assertStringContainsString('status === "down" ? "Down" : "Unknown"', $status);
         $translations = app(\App\Services\FrontendTranslationCatalog::class)->payload('de')['messages'];
         $this->assertSame('Demo ausprobieren', $translations['Try the demo']);
         $this->assertSame('Status nicht verfügbar', $translations['Status unavailable']);

@@ -20,7 +20,6 @@ class PublicStatusPayloadService
 {
     public function __construct(
         private readonly MonitoringAvailabilityService $monitoringAvailabilityService,
-        private readonly MonitoringIncidentService $monitoringIncidentService,
         private readonly MonitoringStatusService $monitoringStatusService,
         private readonly PublicStatusResourceResolver $publicStatusResourceResolver,
         private readonly StatusPageUptimeCalendarService $statusPageUptimeCalendarService,
@@ -62,16 +61,38 @@ class PublicStatusPayloadService
             ->values();
         $this->maintenanceWindowService->loadForMonitorings($monitorings);
         $consensusByMonitoring = $this->regionalConsensusService->snapshotsFor($monitorings);
+        $availabilityByMonitoring = $this->monitoringAvailabilityService->getUptimeDowntimesForRangesMany($monitorings, [30, 90]);
+        $dailyByMonitoring = $this->statusPageUptimeCalendarService->getDailyForMonitorings($monitorings);
+        $incidentCounts = $this->monitoringAvailabilityService->countOverlappingIncidentsFor(
+            $monitorings,
+            Date::now()->subDays(90)->startOfDay(),
+            Date::now()
+        );
 
-        $components = $statusPage->components->map(function (StatusPageComponent $statusPageComponent) use ($consensusByMonitoring): array {
-            $monitorings = $this->componentMonitorings($statusPageComponent)->map(function (Monitoring $monitoring) use ($consensusByMonitoring): array {
-                $status = $this->monitoringStatus($monitoring, $consensusByMonitoring->get($monitoring->id));
+        $components = $statusPage->components->map(function (StatusPageComponent $statusPageComponent) use (
+            $consensusByMonitoring,
+            $availabilityByMonitoring,
+            $dailyByMonitoring
+        ): array {
+            $monitorings = $this->componentMonitorings($statusPageComponent)->map(function (Monitoring $monitoring) use (
+                $consensusByMonitoring,
+                $availabilityByMonitoring,
+                $dailyByMonitoring
+            ): array {
+                $statusDetails = $this->monitoringStatusDetails($monitoring, $consensusByMonitoring->get($monitoring->id));
+                $rangeSummaries = $availabilityByMonitoring[(string) $monitoring->id] ?? [];
 
                 return [
                     'id' => $monitoring->id,
                     'name' => $monitoring->name,
                     'type' => $monitoring->type->value,
-                    'status' => $status,
+                    'status' => $statusDetails['status'],
+                    'status_since' => $statusDetails['status_since'],
+                    'uptime' => [
+                        '30' => ($rangeSummaries['30'] ?? null)?->hasData ? $rangeSummaries['30']->uptime->percentage : null,
+                        '90' => ($rangeSummaries['90'] ?? null)?->hasData ? $rangeSummaries['90']->uptime->percentage : null,
+                    ],
+                    'daily' => $dailyByMonitoring[(string) $monitoring->id] ?? [],
                     'is_under_maintenance' => $monitoring->isUnderMaintenance(),
                     'maintenance_window' => $this->publicMaintenanceWindow($monitoring),
                     'last_checked_at' => $monitoring->latestResponseResult?->updated_at?->toIso8601String(),
@@ -89,6 +110,10 @@ class PublicStatusPayloadService
                 'monitorings' => $monitorings->all(),
             ];
         })->values();
+        $uniqueMonitorings = $components
+            ->flatMap(static fn (array $component): Collection => collect($component['monitorings']))
+            ->unique('id')
+            ->values();
 
         return [
             'kind' => 'status_page',
@@ -100,6 +125,13 @@ class PublicStatusPayloadService
             'accent_color' => $statusPage->accent_color,
             'footer_text' => $statusPage->footer_text,
             'status' => $this->aggregateStatus($components->pluck('status')),
+            'summary' => [
+                'operational_services' => $uniqueMonitorings->where('status', MonitoringStatus::UP->value)->count(),
+                'total_services' => $uniqueMonitorings->count(),
+                'uptime_30_days' => $this->combinedUptime($availabilityByMonitoring, '30'),
+                'uptime_90_days' => $this->combinedUptime($availabilityByMonitoring, '90'),
+                'incidents_90_days' => array_sum($incidentCounts),
+            ],
             'announcement' => $statusPage->activeAnnouncement === null ? null : [
                 'title' => $statusPage->activeAnnouncement->title,
                 'message' => $statusPage->activeAnnouncement->message,
@@ -128,6 +160,7 @@ class PublicStatusPayloadService
         $statusNow = $this->monitoringStatusService->getStatusNow($monitoring);
         $status = $this->normalizeStatus($statusSince['status'] ?? $statusNow['status'] ?? MonitoringStatus::UNKNOWN->value);
         $rangeSummaries = $this->monitoringAvailabilityService->getUptimeDowntimesForRanges($monitoring, [7, 30, 90]);
+        $daily = $this->statusPageUptimeCalendarService->getDailyForMonitorings(collect([$monitoring]))[(string) $monitoring->id] ?? [];
 
         return [
             'kind' => 'monitoring',
@@ -146,30 +179,51 @@ class PublicStatusPayloadService
                 'uptime' => collect($rangeSummaries)->mapWithKeys(
                     fn ($summary, string $days): array => [$days => $summary->toArray()]
                 )->all(),
+                'daily' => $daily,
             ],
-            'incidents' => $this->monitoringIncidentService
-                ->getIncidents($monitoring, Date::now()->subDays(90), Date::now())
-                ->take(10)
-                ->map(fn ($incident): array => [
-                    'monitoring_name' => $monitoring->name,
-                    'down_at' => $incident->downAt,
-                    'up_at' => $incident->upAt,
-                    'updates' => [],
-                ])
-                ->values()
-                ->all(),
+            'incidents' => $this->monitoringIncidents($monitoring),
         ];
     }
 
     /**
      * @param  array{status:RegionalConsensusStatus,total_locations:int,reporting_locations:int,required_failures:int,affected_locations:list<string>,locations:list<array{code:string,status:string,checked_at:string|null,availability?:string}>}|null  $consensus
      */
-    private function monitoringStatus(Monitoring $monitoring, ?array $consensus): string
+    /**
+     * @param  array{status:RegionalConsensusStatus,total_locations:int,reporting_locations:int,required_failures:int,affected_locations:list<string>,locations:list<array{code:string,status:string,checked_at:string|null,availability?:string}>}|null  $consensus
+     * @return array{status: string, status_since: string|null}
+     */
+    private function monitoringStatusDetails(Monitoring $monitoring, ?array $consensus): array
     {
         $statusSince = $this->monitoringStatusService->getStatusSince($monitoring, $consensus);
         $statusNow = $this->monitoringStatusService->getStatusNow($monitoring, regionalConsensus: $consensus);
 
-        return $this->normalizeStatus($statusSince['status'] ?? $statusNow['status'] ?? MonitoringStatus::UNKNOWN->value);
+        return [
+            'status' => $this->normalizeStatus($statusSince['status'] ?? $statusNow['status'] ?? MonitoringStatus::UNKNOWN->value),
+            'status_since' => $statusSince['since'] ?? null,
+        ];
+    }
+
+    /**
+     * @param  array<string, array<string, \App\Data\MonitoringAvailabilityPayload>>  $availabilityByMonitoring
+     */
+    private function combinedUptime(array $availabilityByMonitoring, string $days): ?float
+    {
+        $uptimeMinutes = 0;
+        $trackedMinutes = 0;
+
+        foreach ($availabilityByMonitoring as $ranges) {
+            $availability = $ranges[$days] ?? null;
+            if ($availability === null || ! $availability->hasData) {
+                continue;
+            }
+
+            $uptimeMinutes += $availability->uptime->minutes;
+            $trackedMinutes += $availability->uptime->minutes
+                + $availability->downtime->minutes
+                + $availability->unknown->minutes;
+        }
+
+        return $trackedMinutes > 0 ? ($uptimeMinutes / $trackedMinutes) * 100 : null;
     }
 
     /**
@@ -245,27 +299,78 @@ class PublicStatusPayloadService
             return [];
         }
 
-        return Incident::query()
-            ->with([
-                'monitoring' => fn ($query) => $query->withoutGlobalScope('user'),
-                'updates' => fn ($query) => $query->whereNull('suppressed_at')->oldest(),
-            ])
+        $relations = [
+            'monitoring' => fn ($query) => $query->withoutGlobalScope('user'),
+            'updates' => fn ($query) => $query->whereNull('suppressed_at')->oldest(),
+        ];
+        $activeIncidents = Incident::query()
+            ->with($relations)
             ->whereIn('monitoring_id', $monitoringIds)
-            ->whereBetween('down_at', [Date::now()->subDays(90)->startOfDay(), Date::now()->endOfDay()])
+            ->whereNull('up_at')
             ->latest('down_at')
-            ->limit(10)
-            ->get()
+            ->get();
+        $resolvedLimit = max(0, 10 - $activeIncidents->count());
+        $resolvedIncidents = $resolvedLimit > 0
+            ? Incident::query()
+                ->with($relations)
+                ->whereIn('monitoring_id', $monitoringIds)
+                ->whereNotNull('up_at')
+                ->whereBetween('down_at', [Date::now()->subDays(90)->startOfDay(), Date::now()->endOfDay()])
+                ->latest('down_at')
+                ->limit($resolvedLimit)
+                ->get()
+            : collect();
+
+        return array_values($activeIncidents->concat($resolvedIncidents)
             ->map(fn (Incident $incident): array => [
                 'monitoring_name' => $incident->monitoring->name,
                 'down_at' => $incident->down_at->toIso8601String(),
                 'up_at' => $incident->up_at?->toIso8601String(),
-                'updates' => $incident->updates->map(fn ($update): array => [
+                'updates' => array_values($incident->updates->map(fn ($update): array => [
                     'status' => $update->status->value,
                     'message' => $update->message,
                     'published_at' => $update->created_at?->toIso8601String(),
-                ])->values()->all(),
+                ])->all()),
             ])
             ->values()
-            ->all();
+            ->all());
+    }
+
+    /**
+     * @return list<array{monitoring_name: string, down_at: string, up_at: string|null, updates: list<array{status: string, message: string, published_at: string|null}>}>
+     */
+    private function monitoringIncidents(Monitoring $monitoring): array
+    {
+        $activeIncidents = Incident::query()
+            ->with(['updates' => fn ($query) => $query->whereNull('suppressed_at')->oldest()])
+            ->where('monitoring_id', $monitoring->id)
+            ->whereNull('up_at')
+            ->latest('down_at')
+            ->get(['id', 'down_at', 'up_at']);
+        $resolvedLimit = max(0, 10 - $activeIncidents->count());
+        $resolvedIncidents = $resolvedLimit > 0
+            ? Incident::query()
+                ->with(['updates' => fn ($query) => $query->whereNull('suppressed_at')->oldest()])
+                ->where('monitoring_id', $monitoring->id)
+                ->whereNotNull('up_at')
+                ->whereBetween('down_at', [Date::now()->subDays(90)->startOfDay(), Date::now()->endOfDay()])
+                ->latest('down_at')
+                ->limit($resolvedLimit)
+                ->get(['id', 'down_at', 'up_at'])
+            : collect();
+
+        return array_values($activeIncidents->concat($resolvedIncidents)
+            ->map(fn (Incident $incident): array => [
+                'monitoring_name' => $monitoring->name,
+                'down_at' => $incident->down_at->toIso8601String(),
+                'up_at' => $incident->up_at?->toIso8601String(),
+                'updates' => array_values($incident->updates->map(fn ($update): array => [
+                    'status' => $update->status->value,
+                    'message' => $update->message,
+                    'published_at' => $update->created_at?->toIso8601String(),
+                ])->all()),
+            ])
+            ->values()
+            ->all());
     }
 }

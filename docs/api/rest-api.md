@@ -359,6 +359,8 @@ Incident acknowledgement is available through the scoped management API. The sig
 | `POST` | `/api/public/status/{status}/subscribers/confirm/{token}` | `none` | `public.status.subscribers.confirm` |
 | `DELETE` | `/api/public/status/{status}/subscribers/unsubscribe/{token}` | `none` | `public.status.subscribers.destroy` |
 
+`GET /api/public/status/{status}` keeps its existing fields and adds public availability details. Status-page payloads include a `summary` with operational and total service counts, weighted 30 and 90 day uptime percentages, and the 90 day incident count. Each component monitoring includes `status_since`, `uptime` percentages for 30 and 90 days, and a `daily` array of 90 date and uptime-percentage entries, oldest first. Days before tracking began or without uptime and downtime results have a `null` percentage. The current day uses live check data. Single-monitoring payloads add the same `daily` array under `monitoring`; existing uptime summaries remain unchanged.
+
 ## Keeping the contract current
 
 `docs/api/openapi.json` is generated from the registered routes and form requests:

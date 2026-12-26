@@ -20,6 +20,8 @@ final class StatusPageUptimeCalendarService
 {
     public const LOOKBACK_DAYS = 30;
 
+    public const DETAIL_LOOKBACK_DAYS = 90;
+
     public function __construct(private readonly MonitoringAvailabilityService $monitoringAvailabilityService) {}
 
     public function getLast30Days(StatusPage $statusPage): MonitoringUptimeCalendarPayload
@@ -112,6 +114,61 @@ final class StatusPageUptimeCalendarService
             });
 
         return new MonitoringUptimeCalendarPayload($months);
+    }
+
+    /**
+     * @param  Collection<int, Monitoring>  $monitorings
+     * @return array<string, list<array{date: string, uptime_percentage: float|null}>>
+     */
+    public function getDailyForMonitorings(Collection $monitorings, int $days = self::DETAIL_LOOKBACK_DAYS): array
+    {
+        if ($monitorings->isEmpty()) {
+            return [];
+        }
+
+        $days = max(1, $days);
+        $now = Date::now();
+        $today = $now->copy()->startOfDay();
+        $startDate = $today->copy()->subDays($days - 1);
+        $historicalEndDate = $today->copy()->subDay();
+        $historicalData = $startDate->lte($historicalEndDate)
+            ? MonitoringDailyResult::query()
+                ->whereIn('monitoring_id', $monitorings->pluck('id')->all())
+                ->where('date', '>=', $startDate->toDateString())
+                ->where('date', '<', $historicalEndDate->copy()->addDay()->toDateString())
+                ->select(['monitoring_id', 'date', 'uptime_minutes', 'downtime_minutes'])
+                ->get()
+                ->keyBy(fn (MonitoringDailyResult $result): string => $result->monitoring_id . '|' . Date::parse($result->date)->toDateString())
+            : collect();
+        $todayAvailability = $this->monitoringAvailabilityService->getRawUptimeDowntimesForMany($monitorings, $today, $now);
+
+        return $monitorings->mapWithKeys(function (Monitoring $monitoring) use ($days, $startDate, $today, $historicalData, $todayAvailability): array {
+            $monitoringId = (string) $monitoring->id;
+            $daily = [];
+
+            for ($offset = 0; $offset < $days; $offset++) {
+                $currentDay = $startDate->copy()->addDays($offset);
+                $date = $currentDay->toDateString();
+
+                if ($currentDay->isSameDay($today)) {
+                    $availability = $todayAvailability[$monitoringId] ?? null;
+                    $uptimeMinutes = $availability?->uptime->minutes ?? 0;
+                    $downtimeMinutes = $availability?->downtime->minutes ?? 0;
+                } else {
+                    $result = $historicalData->get($monitoringId . '|' . $date);
+                    $uptimeMinutes = $result === null ? 0 : (int) $result->uptime_minutes;
+                    $downtimeMinutes = $result === null ? 0 : (int) $result->downtime_minutes;
+                }
+
+                $trackedMinutes = $uptimeMinutes + $downtimeMinutes;
+                $daily[] = [
+                    'date' => $date,
+                    'uptime_percentage' => $trackedMinutes > 0 ? ($uptimeMinutes / $trackedMinutes) * 100 : null,
+                ];
+            }
+
+            return [$monitoringId => $daily];
+        })->all();
     }
 
     /**

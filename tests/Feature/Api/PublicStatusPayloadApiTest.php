@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Api;
 
+use App\Enums\IncidentUpdateStatus;
 use App\Enums\MonitoringStatus;
 use App\Mail\PublicStatusPageSubscriptionConfirmationMail;
 use App\Models\Incident;
+use App\Models\IncidentUpdate;
 use App\Models\MaintenanceWindow;
 use App\Models\Monitoring;
+use App\Models\MonitoringDailyResult;
 use App\Models\MonitoringResponse;
 use App\Models\Package;
 use App\Models\StatusPage;
@@ -81,6 +84,9 @@ class PublicStatusPayloadApiTest extends TestCase
         $this->assertStringNotContainsString('private-status-request-body', $publicStatusPayload);
         $this->assertStringNotContainsString('consensus_snapshot', $publicStatusPayload);
         $this->assertStringNotContainsString('private-consensus-diagnostic', $publicStatusPayload);
+        $this->assertStringNotContainsString('http_status_code', $publicStatusPayload);
+        $this->assertStringNotContainsString('response_time', $publicStatusPayload);
+        $this->assertStringNotContainsString('location_code', $publicStatusPayload);
 
         $this->getJson(route('public.status.show', ['status' => 'acme-status']))
             ->assertOk()
@@ -163,7 +169,150 @@ class PublicStatusPayloadApiTest extends TestCase
             ->assertJsonPath('data.components.0.monitorings.0.maintenance_window.recurring', true);
         $this->assertLessThanOrEqual(6, collect($queries)->filter(static fn (array $query): bool => str_contains($query['query'], 'monitoring_response_results'))->count());
         $this->assertLessThanOrEqual(1, collect($queries)->filter(static fn (array $query): bool => str_contains($query['query'], 'maintenance_windows'))->count());
-        $this->assertLessThanOrEqual(1, collect($queries)->filter(static fn (array $query): bool => str_contains($query['query'], 'monitoring_daily_results'))->count());
+        $this->assertLessThanOrEqual(4, collect($queries)->filter(static fn (array $query): bool => str_contains($query['query'], 'monitoring_daily_results'))->count());
+    }
+
+    public function test_public_status_page_adds_weighted_summary_and_unique_service_history(): void
+    {
+        Date::setTestNow('2026-08-23 00:00:00');
+        $user = $this->user();
+        $statusPage = StatusPage::query()->create(['user_id' => $user->id, 'name' => 'Weighted status', 'is_public' => true]);
+        $firstComponent = $statusPage->components()->create(['name' => 'Core', 'position' => 0]);
+        $secondComponent = $statusPage->components()->create(['name' => 'Shared', 'position' => 1]);
+
+        $available = Monitoring::factory()->for($user)->create(['name' => 'Available', 'created_at' => Date::now()->subDays(100)]);
+        $mostlyDown = Monitoring::factory()->for($user)->create(['name' => 'Mostly down', 'created_at' => Date::now()->subDays(100)]);
+        $firstComponent->monitorings()->attach($available->id, ['position' => 0]);
+        $firstComponent->monitorings()->attach($mostlyDown->id, ['position' => 1]);
+        $secondComponent->monitorings()->attach($available->id, ['position' => 0]);
+
+        foreach ([[$available, MonitoringStatus::UP, 1440, 0], [$mostlyDown, MonitoringStatus::DOWN, 1, 9]] as [$monitoring, $status, $uptimeMinutes, $downtimeMinutes]) {
+            MonitoringResponse::query()->forceCreate([
+                'monitoring_id' => $monitoring->id,
+                'status' => $status,
+                'created_at' => Date::now()->subDays(100),
+                'updated_at' => Date::now()->subDays(100),
+            ]);
+            MonitoringDailyResult::query()->create([
+                'monitoring_id' => $monitoring->id,
+                'date' => Date::now()->subDay()->toDateString(),
+                'uptime_minutes' => $uptimeMinutes,
+                'downtime_minutes' => $downtimeMinutes,
+                'unknown_minutes' => 0,
+                'uptime_total' => $uptimeMinutes > 0 ? 1 : 0,
+                'downtime_total' => $downtimeMinutes > 0 ? 1 : 0,
+                'unknown_total' => 0,
+                'uptime_percentage' => $uptimeMinutes > 0 ? 100 : 0,
+                'downtime_percentage' => $downtimeMinutes > 0 ? 100 : 0,
+                'unknown_percentage' => 0,
+                'incidents_count' => 0,
+            ]);
+        }
+        Incident::query()->create([
+            'monitoring_id' => $available->id,
+            'down_at' => Date::now()->subDays(2),
+            'up_at' => Date::now()->subDays(2)->addHour(),
+        ]);
+
+        $response = $this->getJson(route('public.status.show', $statusPage))->assertOk();
+        $expectedWeightedUptime = (1440 + 1) / (1440 + 1 + 9) * 100;
+
+        $response
+            ->assertJsonPath('data.summary.operational_services', 1)
+            ->assertJsonPath('data.summary.total_services', 2)
+            ->assertJsonPath('data.summary.incidents_90_days', 1)
+            ->assertJsonPath('data.components.0.monitorings.0.status_since', Date::now()->subDays(2)->addHour()->toIso8601String())
+            ->assertJsonPath('data.components.0.monitorings.0.uptime.30', 100)
+            ->assertJsonPath('data.components.0.monitorings.1.uptime.30', 10)
+            ->assertJsonCount(90, 'data.components.0.monitorings.0.daily')
+            ->assertJsonPath('data.components.0.monitorings.0.daily.0.uptime_percentage', null)
+            ->assertJsonPath('data.components.0.monitorings.0.daily.88.uptime_percentage', 100)
+            ->assertJsonPath('data.components.0.monitorings.0.daily.89.uptime_percentage', null);
+        $this->assertEqualsWithDelta($expectedWeightedUptime, $response->json('data.summary.uptime_30_days'), 0.0001);
+        $this->assertNotEqualsWithDelta(55, (float) $response->json('data.summary.uptime_30_days'), 0.0001);
+        $this->assertSame($available->id, $response->json('data.components.1.monitorings.0.id'));
+    }
+
+    public function test_public_status_page_incident_summary_counts_more_than_the_list_limit(): void
+    {
+        Date::setTestNow('2026-08-23 12:00:00');
+        $user = $this->user();
+        $monitoring = Monitoring::factory()->for($user)->create();
+        $statusPage = StatusPage::query()->create(['user_id' => $user->id, 'name' => 'Incident count', 'is_public' => true]);
+        $statusPage->components()->create(['name' => 'Services', 'position' => 0])->monitorings()->attach($monitoring->id);
+
+        foreach (range(1, 12) as $day) {
+            Incident::query()->create([
+                'monitoring_id' => $monitoring->id,
+                'down_at' => Date::now()->subDays($day),
+                'up_at' => Date::now()->subDays($day)->addMinutes(15),
+            ]);
+        }
+
+        $this->getJson(route('public.status.show', $statusPage))
+            ->assertOk()
+            ->assertJsonPath('data.summary.incidents_90_days', 12)
+            ->assertJsonCount(10, 'data.incidents');
+    }
+
+    public function test_public_status_payload_shows_every_open_incident_on_both_page_types(): void
+    {
+        Date::setTestNow('2026-08-23 12:00:00');
+        $user = $this->user();
+        $monitoring = Monitoring::factory()->for($user)->create(['public_label_enabled' => true]);
+        $statusPage = StatusPage::query()->create(['user_id' => $user->id, 'name' => 'Open incidents', 'is_public' => true]);
+        $statusPage->components()->create(['name' => 'Services', 'position' => 0])->monitorings()->attach($monitoring->id);
+
+        foreach (range(1, 12) as $day) {
+            $incident = Incident::query()->create([
+                'monitoring_id' => $monitoring->id,
+                'down_at' => Date::now()->subDays($day),
+                'up_at' => null,
+            ]);
+
+            if ($day === 1) {
+                IncidentUpdate::query()->create([
+                    'incident_id' => $incident->id,
+                    'status' => IncidentUpdateStatus::INVESTIGATING,
+                    'message' => 'Investigating a public incident.',
+                ]);
+            }
+        }
+
+        $this->getJson(route('public.status.show', $statusPage))
+            ->assertOk()
+            ->assertJsonCount(12, 'data.incidents')
+            ->assertJsonPath('data.incidents.0.updates.0.message', 'Investigating a public incident.');
+        $this->getJson(route('public.status.show', $monitoring))
+            ->assertOk()
+            ->assertJsonCount(12, 'data.incidents')
+            ->assertJsonPath('data.incidents.0.updates.0.message', 'Investigating a public incident.');
+    }
+
+    public function test_public_status_page_query_count_is_constant_for_one_or_many_monitorings(): void
+    {
+        Date::setTestNow('2026-08-23 12:00:00');
+        $user = $this->user();
+        $singlePage = StatusPage::query()->create(['user_id' => $user->id, 'name' => 'One service', 'is_public' => true]);
+        $singlePage->components()->create(['name' => 'Services', 'position' => 0])
+            ->monitorings()->attach(Monitoring::factory()->for($user)->create()->id);
+        $manyPage = StatusPage::query()->create(['user_id' => $user->id, 'name' => 'Many services', 'is_public' => true]);
+        $manyComponent = $manyPage->components()->create(['name' => 'Services', 'position' => 0]);
+        foreach (Monitoring::factory()->count(8)->for($user)->create() as $position => $monitoring) {
+            $manyComponent->monitorings()->attach($monitoring->id, ['position' => $position]);
+        }
+
+        $queryCount = function (StatusPage $statusPage): int {
+            DB::enableQueryLog();
+            DB::flushQueryLog();
+            $this->getJson(route('public.status.show', $statusPage))->assertOk();
+            $count = count(DB::getQueryLog());
+            DB::disableQueryLog();
+
+            return $count;
+        };
+
+        $this->assertSame($queryCount($singlePage), $queryCount($manyPage));
     }
 
     public function test_public_status_page_payload_includes_only_an_active_announcement(): void
@@ -244,11 +393,24 @@ class PublicStatusPayloadApiTest extends TestCase
 
     public function test_public_monitoring_payload_keeps_label_details_and_hides_heartbeat_targets(): void
     {
+        Date::setTestNow('2026-08-23 12:00:00');
         $user = $this->user();
         $monitoring = Monitoring::factory()->for($user)->create([
             'name' => 'Public API',
             'public_label_enabled' => true,
             'target' => 'https://status.example.test/api',
+        ]);
+        MonitoringResponse::query()->forceCreate([
+            'monitoring_id' => $monitoring->id,
+            'status' => MonitoringStatus::UP,
+            'created_at' => Date::today(),
+            'updated_at' => Date::today(),
+        ]);
+        MonitoringResponse::query()->forceCreate([
+            'monitoring_id' => $monitoring->id,
+            'status' => MonitoringStatus::UP,
+            'created_at' => Date::now()->subMinutes(2),
+            'updated_at' => Date::now()->subMinutes(2),
         ]);
         $heartbeat = Monitoring::factory()->heartbeat()->for($user)->create([
             'public_label_enabled' => true,
@@ -257,11 +419,14 @@ class PublicStatusPayloadApiTest extends TestCase
         $this->getJson(route('public.status.show', $monitoring))
             ->assertOk()
             ->assertJsonPath('data.kind', 'monitoring')
-            ->assertJsonPath('data.monitoring.target', 'https://status.example.test/api');
+            ->assertJsonPath('data.monitoring.target', 'https://status.example.test/api')
+            ->assertJsonCount(90, 'data.monitoring.daily')
+            ->assertJsonPath('data.monitoring.daily.89.uptime_percentage', 100);
 
         $this->getJson(route('public.status.show', $heartbeat))
             ->assertOk()
-            ->assertJsonPath('data.monitoring.target', null);
+            ->assertJsonPath('data.monitoring.target', null)
+            ->assertJsonCount(90, 'data.monitoring.daily');
     }
 
     public function test_public_status_page_subscription_endpoint_sends_confirmation_without_authentication(): void

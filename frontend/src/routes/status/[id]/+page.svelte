@@ -15,13 +15,33 @@
     import AppearanceSelector from "#lib/components/AppearanceSelector.svelte";
     import LocaleSelector from "#lib/components/LocaleSelector.svelte";
     import AvailabilityRibbon from "#lib/components/AvailabilityRibbon.svelte";
-    import type { PublicStatusPayload } from "#lib/api/public-status.ts";
+    import type { PublicDailyAvailabilityDay, PublicStatusPayload } from "#lib/api/public-status.ts";
+    import {
+        groupResolvedIncidentsByDay,
+        publicAvailabilityWindow,
+        publicDurationParts,
+        publicStatusHeadlineKey,
+    } from "#lib/public-status-display.ts";
     import { monitoringTypeName } from "#lib/monitoring-type.ts";
 
     interface FormState {
         email?: string;
         error?: string;
         message?: string;
+    }
+
+    interface AvailabilityRangePresentation {
+        points: Array<"up" | "degraded" | "down" | "no-data">;
+        pointLabels: string[];
+        ariaLabel: string;
+        uptime: number | null;
+        startLabel: string;
+        endLabel: string;
+    }
+
+    interface AvailabilityHistoryPresentation {
+        compact: AvailabilityRangePresentation;
+        wide: AvailabilityRangePresentation;
     }
 
     interface PublicStatusPageData extends PublicStatusPayload {
@@ -41,6 +61,13 @@
 
     function text(value: string): string {
         return translate(value, data.locale, data.messages);
+    }
+
+    function localized(template: string, replacements: Record<string, string | number> = {}): string {
+        return Object.entries(replacements).reduce(
+            (message, [key, value]) => message.replaceAll(`:${key}`, String(value)),
+            text(template),
+        );
     }
 
     function statusAccentForeground(value: string | null | undefined): string | undefined {
@@ -90,16 +117,86 @@
         });
     }
 
-    const statusLabel = $derived(text(data.status === "up" ? "All systems operational" : data.status === "down" ? "Major service outage" : data.status === "unknown" ? "Status unavailable" : "Partial service disruption"));
-    const statusTileClasses = $derived(data.status === "up" ? "border-wg-status-up bg-wg-status-up text-wg-status-up-foreground" : data.status === "down" ? "border-wg-status-down bg-wg-status-down text-wg-status-down-foreground" : data.status === "unknown" ? "border-wg-border bg-wg-surface-muted text-wg-text" : "border-wg-status-degraded bg-wg-status-degraded text-wg-status-degraded-foreground");
+    function duration(startedAt: string | null, endedAt: string | null): string {
+        return publicDurationParts(startedAt, endedAt).map(({ unit, value }) => {
+            const pluralUnit = value === 1 ? unit : `${unit}s`;
+            return localized(`:count ${pluralUnit}`, { count: formatNumber(value) });
+        }).join(" ");
+    }
+
+    function availabilityPoints(days: PublicDailyAvailabilityDay[]): Array<"up" | "degraded" | "down" | "no-data"> {
+        return days.map((day) => day.uptime_percentage === null
+            ? "no-data"
+            : day.uptime_percentage >= 97.5
+                ? "up"
+                : day.uptime_percentage >= 90
+                    ? "degraded"
+                    : "down");
+    }
+
+    function availabilityPointLabels(days: PublicDailyAvailabilityDay[]): string[] {
+        return days.map((day) => `${calendarDayLabel(day.date)}: ${percentage(day.uptime_percentage)} ${text("Uptime")}`);
+    }
+
+    function availabilityAltText(days: PublicDailyAvailabilityDay[], uptime: number | null): string {
+        const outageDays = days.filter((day) => day.uptime_percentage !== null && day.uptime_percentage < 100).length;
+        const noDataDays = days.filter((day) => day.uptime_percentage === null).length;
+
+        return localized("Availability history. Uptime: :uptime. Days with outages: :outage_days. Days without data: :no_data.", {
+            uptime: percentage(uptime),
+            outage_days: formatNumber(outageDays),
+            no_data: formatNumber(noDataDays),
+        });
+    }
+
+    function availabilityHistoryPresentation(
+        daily: PublicDailyAvailabilityDay[],
+        uptime: { "30": number | null; "90": number | null },
+    ): AvailabilityHistoryPresentation {
+        const range = (days: 30 | 90): AvailabilityRangePresentation => {
+            const window = publicAvailabilityWindow(daily, days);
+            const percentageValue = uptime[String(days) as "30" | "90"];
+
+            return {
+                points: availabilityPoints(window.days),
+                pointLabels: availabilityPointLabels(window.days),
+                ariaLabel: availabilityAltText(window.days, percentageValue),
+                uptime: percentageValue,
+                startLabel: window.daysAgoLabel,
+                endLabel: window.endLabel,
+            };
+        };
+
+        return { compact: range(30), wide: range(90) };
+    }
+
+    function incidentDayLabel(value: string): string {
+        return formatDateTime(value, text("Not recorded"), {
+            weekday: "long", year: "numeric", month: "long", day: "numeric",
+        });
+    }
+
+    const statusPageServices = $derived.by(() => [...new Map(
+        (data.components ?? []).flatMap((component) => component.monitorings).map((monitoring) => [monitoring.id, monitoring]),
+    ).values()]);
+    const statusHeadline = $derived(publicStatusHeadlineKey(data.status, data.kind, statusPageServices));
+    const statusLabel = $derived(text(statusHeadline));
+    const statusToneClass = $derived(statusHeadline === "Partial service disruption"
+        ? "text-wg-status-degraded-foreground"
+        : statusHeadline === "Major service outage"
+            ? "text-wg-status-down-foreground"
+            : statusHeadline === "All systems operational"
+                ? "text-wg-status-up-foreground"
+                : "text-wg-text");
     const activeIncidents = $derived(data.incidents.filter((incident) => incident.up_at === null));
     const activeIncident = $derived(activeIncidents[0] ?? null);
+    const additionalAffectedServices = $derived([...new Set(activeIncidents
+        .slice(1)
+        .map((incident) => incident.monitoring_name)
+        .filter((name) => name !== activeIncident?.monitoring_name))]);
     const resolvedIncidents = $derived(data.incidents.filter((incident) => incident.up_at !== null));
+    const resolvedIncidentGroups = $derived(groupResolvedIncidentsByDay(resolvedIncidents, incidentDayLabel));
     const stateLabel = (status: string) => text(status === "up" ? "Operational" : status === "down" ? "Down" : "Unknown");
-    const uptime90 = $derived(data.monitoring?.uptime["90"]?.uptime.percentage ?? null);
-    const calendarDays = $derived(Object.values(data.uptime_calendar ?? {}).flatMap((month) => month.days).filter((day) => day.date.slice(0, 10) <= new Date().toISOString().slice(0, 10)).slice(-30));
-    const calendarPoints = $derived(calendarDays.map((day) => day.uptime_percentage === null ? "no-data" as const : day.uptime_percentage >= 97.5 ? "up" as const : day.uptime_percentage >= 90 ? "degraded" as const : "down" as const));
-    const calendarPointLabels = $derived(calendarDays.map((day) => `${calendarDayLabel(day.date)}: ${percentage(day.uptime_percentage)} ${text("Uptime")}`));
     const statusUpdatedAt = $derived([
         data.monitoring?.last_checked_at,
         ...(data.components ?? []).flatMap((component) => component.monitorings.map((monitoring) => monitoring.last_checked_at)),
@@ -174,47 +271,63 @@
         </header>
 
         <Card.Root as="section" class="wg-panel mt-8 p-5 sm:p-8" role="region" aria-label={text("Overall service status")}>
-            <div class="flex items-start gap-5 sm:gap-6">
-                <div class={`grid size-16 shrink-0 place-items-center rounded-2xl border sm:size-20 ${statusTileClasses}`}>
-                    {#if data.status === "up"}
-                        <CircleCheck class="size-8 sm:size-10" aria-hidden="true" />
-                    {:else if data.status === "down"}
-                        <TriangleAlert class="size-8 sm:size-10" aria-hidden="true" />
-                    {:else}
-                        <CircleHelp class="size-8 sm:size-10" aria-hidden="true" />
-                    {/if}
-                </div>
-                <div class="min-w-0 pt-1">
-                    {#if activeIncident}<p class="text-sm font-semibold text-wg-status-down-foreground">{statusLabel}</p>{/if}
-                    <h2 class="mt-1 text-2xl leading-tight font-semibold sm:text-[2rem]">{activeIncident?.monitoring_name ?? statusLabel}</h2>
+            <div class="min-w-0">
+                    {#if activeIncident}<p class={`text-sm font-semibold ${statusToneClass}`}>{statusLabel}</p>{/if}
+                    <h2 class={`mt-1 text-2xl leading-tight font-semibold sm:text-[2rem] ${activeIncident ? "text-wg-text" : statusToneClass}`}>{activeIncident?.monitoring_name ?? statusLabel}</h2>
                     {#if activeIncident}
                         <p class="mt-3 text-sm text-wg-text-muted">{text("Ongoing")}{" · "}{text("Started")} <time datetime={activeIncident.down_at}>{dateTime(activeIncident.down_at)}</time></p>
                         {#if latestActiveUpdate}<p class="mt-3 max-w-3xl leading-6 text-wg-text-muted">{latestActiveUpdate.message}</p>{/if}
+                        {#if additionalAffectedServices.length > 0}
+                            <p class="mt-2 max-w-3xl break-words text-sm text-wg-text-muted">{text("Also affected")} {additionalAffectedServices.join(", ")}</p>
+                        {/if}
                     {:else if statusUpdatedAt}
                         <p class="mt-3 text-sm text-wg-text-muted">{text("Last updated")} <time datetime={statusUpdatedAt}>{dateTime(statusUpdatedAt)}</time></p>
                     {/if}
-                </div>
             </div>
+            {#if data.kind === "status_page" && data.summary}
+                <dl class="mt-6 grid grid-cols-2 gap-x-4 gap-y-5 border-t border-wg-border pt-5 sm:grid-cols-4">
+                    <div class="min-w-0">
+                        <dt class="text-sm text-wg-text-muted">{text("Services operational")}</dt>
+                        <dd class="mt-1 font-mono text-lg font-semibold tabular-nums">{localized(":operational of :total", {
+                            operational: formatNumber(data.summary.operational_services),
+                            total: formatNumber(data.summary.total_services),
+                        })}</dd>
+                    </div>
+                    <div class="min-w-0">
+                        <dt class="text-sm text-wg-text-muted">{text("30 day uptime")}</dt>
+                        <dd class="mt-1 font-mono text-lg font-semibold tabular-nums">{percentage(data.summary.uptime_30_days)}</dd>
+                    </div>
+                    <div class="min-w-0">
+                        <dt class="text-sm text-wg-text-muted">{text("90 day uptime")}</dt>
+                        <dd class="mt-1 font-mono text-lg font-semibold tabular-nums">{percentage(data.summary.uptime_90_days)}</dd>
+                    </div>
+                    <div class="min-w-0">
+                        <dt class="text-sm text-wg-text-muted">{text("Incidents in 90 days")}</dt>
+                        <dd class="mt-1 font-mono text-lg font-semibold tabular-nums">{formatNumber(data.summary.incidents_90_days)}</dd>
+                    </div>
+                </dl>
+            {/if}
         </Card.Root>
 
         {#if data.incidents.length > 0}
             <Card.Root as="section" class="wg-panel mt-6 p-5 sm:p-7" aria-labelledby="incidents-heading">
                 <h2 id="incidents-heading" class="text-lg font-semibold">{text("Recent incidents")}</h2>
-                <ol class="mt-5 border-s border-wg-border ps-5">
-                    {#each data.incidents as incident, index (`${incident.monitoring_name}-${index}`)}
-                        <li class="relative pb-6 last:pb-0">
-                            <span class={`absolute -start-[1.63rem] top-1.5 size-2.5 rounded-full ring-4 ring-wg-surface ${incident.up_at === null ? "bg-wg-status-down-solid" : "bg-wg-status-up-solid"}`} aria-hidden="true"></span>
-                            <article>
-                                <div class="flex flex-wrap items-center justify-between gap-2">
-                                    <h3 class="font-semibold">{incident.monitoring_name}</h3>
-                                    <Badge class={incident.up_at === null ? "bg-wg-status-down text-wg-status-down-foreground" : "bg-wg-status-up text-wg-status-up-foreground"}>{text(incident.up_at === null ? "Ongoing" : "Resolved")}</Badge>
-                                </div>
-                                <p class="mt-2 text-sm text-wg-text-muted">{text("Started")} <time datetime={incident.down_at}>{dateTime(incident.down_at)}</time>{#if incident.up_at}{" · "}{text("Resolved")} <time datetime={incident.up_at}>{dateTime(incident.up_at)}</time>{/if}</p>
-                                {@render Updates(incident.updates)}
-                            </article>
-                        </li>
-                    {/each}
-                </ol>
+                {#if activeIncidents.length > 0}
+                    <h3 class="mt-5 text-sm font-medium text-wg-text-muted">{text("Ongoing incidents")}</h3>
+                    <ol class="mt-3 border-s border-wg-border ps-5">
+                        {#each activeIncidents as incident, index (`active-${incident.monitoring_name}-${index}`)}
+                            {@render IncidentEntry(incident)}
+                        {/each}
+                    </ol>
+                {/if}
+                {#each resolvedIncidentGroups as group (group.label)}
+                    <h3 class="mt-6 text-sm font-medium text-wg-text-muted">{group.label}</h3>
+                    <ol class="mt-3 border-s border-wg-border ps-5">
+                        {#each group.incidents as incident, index (`resolved-${incident.monitoring_name}-${index}`)}
+                            {@render IncidentEntry(incident)}
+                        {/each}
+                    </ol>
+                {/each}
             </Card.Root>
         {/if}
 
@@ -238,12 +351,6 @@
             <Card.Root as="section" class="wg-panel mt-8 overflow-hidden p-0" aria-label={text("Service components")}>
                 <header class="px-5 pt-5 sm:px-7 sm:pt-7">
                     <h2 class="text-lg font-semibold">{text("Service components")}</h2>
-                    {#if calendarDays.length > 0}
-                        <div class="wg-inset mt-5 p-4">
-                            <p class="text-sm font-medium text-wg-text-muted">{text("Daily availability over the last 30 days")}</p>
-                            <AvailabilityRibbon class="mt-3 h-6" points={calendarPoints} pointLabels={calendarPointLabels} ariaLabel={text("Daily availability over the last 30 days")} />
-                        </div>
-                    {/if}
                 </header>
                 <div class="mt-5 divide-y divide-wg-border">
                     {#each data.components ?? [] as component (component.id)}
@@ -261,15 +368,19 @@
                             {#if component.monitorings.length > 0}
                                 <div class="mt-4 divide-y divide-wg-border">
                                     {#each component.monitorings as monitoring (monitoring.id)}
-                                        <div class="flex flex-col gap-2 py-4 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between">
-                                            <div class="min-w-0">
-                                                <p class="font-medium">{text(monitoring.name)}</p>
-                                                <p class="mt-1 text-sm text-wg-text-muted">{monitoringTypeLabel(monitoring.type)}{#if monitoring.last_checked_at}{" · "}{text("Last checked")} {dateTime(monitoring.last_checked_at)}{/if}</p>
+                                        <div class="py-4 first:pt-0 last:pb-0">
+                                            <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                                                <div class="min-w-0">
+                                                    <p class="font-medium">{text(monitoring.name)}</p>
+                                                    <p class="mt-1 text-sm text-wg-text-muted">{monitoringTypeLabel(monitoring.type)}{" · "}{text("Last checked")} {dateTime(monitoring.last_checked_at)}</p>
+                                                    <p class="mt-1 text-sm text-wg-text-muted">{text("State since")} <time datetime={monitoring.status_since ?? undefined}>{dateTime(monitoring.status_since)}</time></p>
+                                                </div>
+                                                <div class="flex shrink-0 flex-wrap items-center gap-2">
+                                                    {#if monitoring.is_under_maintenance}<Badge class="bg-wg-status-maintenance text-wg-status-maintenance-foreground">{text("Maintenance")}</Badge>{/if}
+                                                    {@render StatusIndicator(monitoring.status)}
+                                                </div>
                                             </div>
-                                            <div class="flex shrink-0 flex-wrap items-center gap-2">
-                                                {#if monitoring.is_under_maintenance}<Badge class="bg-wg-status-maintenance text-wg-status-maintenance-foreground">{text("Maintenance")}</Badge>{/if}
-                                                {@render StatusIndicator(monitoring.status)}
-                                            </div>
+                                            {@render AvailabilityHistory(availabilityHistoryPresentation(monitoring.daily, monitoring.uptime))}
                                         </div>
                                     {/each}
                                 </div>
@@ -283,13 +394,18 @@
                 <div class="flex flex-wrap items-start justify-between gap-4">
                     <div>
                         <h2 class="text-lg font-semibold">{text(data.name)}</h2>
-                        <p class="mt-2 text-sm text-wg-text-muted">{monitoringTypeLabel(data.monitoring.type)}{#if data.monitoring.last_checked_at}{" · "}{text("Last checked")} {dateTime(data.monitoring.last_checked_at)}{/if}</p>
+                        <p class="mt-2 text-sm text-wg-text-muted">{monitoringTypeLabel(data.monitoring.type)}{" · "}{text("Last checked")} {dateTime(data.monitoring.last_checked_at)}</p>
+                        <p class="mt-1 text-sm text-wg-text-muted">{text("State since")} <time datetime={data.monitoring.status_since ?? undefined}>{dateTime(data.monitoring.status_since)}</time></p>
                     </div>
                     <div class="flex flex-wrap gap-2">
                         {#if data.monitoring.is_under_maintenance}<Badge class="bg-wg-status-maintenance text-wg-status-maintenance-foreground">{text("Maintenance")}</Badge>{/if}
                         {@render StatusIndicator(data.status)}
                     </div>
                 </div>
+                {@render AvailabilityHistory(availabilityHistoryPresentation(data.monitoring.daily, {
+                    "30": data.monitoring.uptime["30"]?.uptime.percentage ?? null,
+                    "90": data.monitoring.uptime["90"]?.uptime.percentage ?? null,
+                }))}
                 {#if data.monitoring.maintenance_window}
                     <Alert.Root variant="inline" role="note" class="wg-inset mt-5 p-4 text-sm text-wg-text">
                         <Alert.Title class="font-semibold">{text(data.monitoring.maintenance_window.active ? "Maintenance in progress" : "Upcoming maintenance")}</Alert.Title>
@@ -327,23 +443,11 @@
         {#if data.kind === "monitoring" && data.monitoring}
             <section class="mt-8" aria-labelledby="uptime-heading">
                 <h2 id="uptime-heading" class="text-lg font-semibold">{text("Uptime")}</h2>
-                <div class="mt-4 grid gap-4 sm:grid-cols-3">
-                    {#each [7, 30, 90] as days}
-                        <Card.Root class="wg-panel p-5">
-                            <p class="font-semibold">{text("Last")} {formatNumber(days)} {text("days")}</p>
-                            <p class="mt-3 text-3xl font-semibold text-wg-text">{percentage(data.monitoring.uptime[String(days)]?.uptime.percentage ?? null)}</p>
-                            {#if days === 90 && uptime90 !== null}
-                                <div class="mt-4">
-                                    <svg class="h-2 w-full overflow-hidden rounded-full" role="progressbar" aria-label={text("Last 90 days")} aria-valuemin="0" aria-valuemax="100" aria-valuenow={Math.min(100, Math.max(0, uptime90))}>
-                                        <rect width="100%" height="100%" class="fill-wg-surface-muted" />
-                                        <rect width={`${Math.min(100, Math.max(0, uptime90))}%`} height="100%" class="fill-wg-status-up-foreground" />
-                                    </svg>
-                                </div>
-                            {/if}
-                            <p class="mt-2 text-sm text-wg-text-muted">{formatNumber(data.monitoring.uptime[String(days)]?.downtime.incidents_count ?? 0)} {text("incidents")}</p>
-                        </Card.Root>
-                    {/each}
-                </div>
+                <Card.Root class="wg-panel mt-4 inline-block min-w-48 p-5">
+                    <p class="font-semibold">{text("Last")} {formatNumber(7)} {text("days")}</p>
+                    <p class="mt-3 text-3xl font-semibold text-wg-text">{percentage(data.monitoring.uptime["7"]?.uptime.percentage ?? null)}</p>
+                    <p class="mt-2 text-sm text-wg-text-muted">{formatNumber(data.monitoring.uptime["7"]?.downtime.incidents_count ?? 0)} {text("incidents")}</p>
+                </Card.Root>
             </section>
         {/if}
 
@@ -371,6 +475,60 @@
         {/if}
     </div>
 </main>
+
+{#snippet AvailabilityHistory(history: AvailabilityHistoryPresentation)}
+    <div class="mt-4">
+        <div class="sm:hidden">
+            <div class="flex items-center gap-3">
+                <div class="min-w-0 flex-1">
+                    <AvailabilityRibbon
+                        class="h-4"
+                        points={history.compact.points}
+                        pointLabels={history.compact.pointLabels}
+                        ariaLabel={history.compact.ariaLabel}
+                    />
+                </div>
+                <span class="shrink-0 font-mono text-sm font-semibold tabular-nums">{percentage(history.compact.uptime)}</span>
+            </div>
+            <div class="mt-1 flex justify-between text-xs text-wg-text-muted">
+                <span>{text(history.compact.startLabel)}</span>
+                <span>{text(history.compact.endLabel)}</span>
+            </div>
+        </div>
+        <div class="hidden sm:block">
+            <div class="flex items-center gap-3">
+                <div class="min-w-0 flex-1">
+                    <AvailabilityRibbon
+                        class="h-4"
+                        points={history.wide.points}
+                        pointLabels={history.wide.pointLabels}
+                        ariaLabel={history.wide.ariaLabel}
+                    />
+                </div>
+                <span class="shrink-0 font-mono text-sm font-semibold tabular-nums">{percentage(history.wide.uptime)}</span>
+            </div>
+            <div class="mt-1 flex justify-between text-xs text-wg-text-muted">
+                <span>{text(history.wide.startLabel)}</span>
+                <span>{text(history.wide.endLabel)}</span>
+            </div>
+        </div>
+    </div>
+{/snippet}
+
+{#snippet IncidentEntry(incident: typeof data.incidents[number])}
+    <li class="relative pb-6 last:pb-0">
+        <span class={`absolute -start-[1.63rem] top-1.5 size-2.5 rounded-full ring-4 ring-wg-surface ${incident.up_at === null ? "bg-wg-status-down-solid" : "bg-wg-status-up-solid"}`} aria-hidden="true"></span>
+        <article>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <h4 class="font-semibold">{incident.monitoring_name}</h4>
+                <Badge class={incident.up_at === null ? "bg-wg-status-down text-wg-status-down-foreground" : "bg-wg-status-up text-wg-status-up-foreground"}>{text(incident.up_at === null ? "Ongoing" : "Resolved")}</Badge>
+            </div>
+            <p class="mt-2 text-sm text-wg-text-muted">{text("Started")} <time datetime={incident.down_at ?? undefined}>{dateTime(incident.down_at)}</time>{#if incident.up_at}{" · "}{text("Resolved")} <time datetime={incident.up_at}>{dateTime(incident.up_at)}</time>{/if}</p>
+            <p class="mt-2 text-sm text-wg-text-muted">{text(incident.up_at === null ? "Running for" : "Duration")} {duration(incident.down_at, incident.up_at)}</p>
+            {@render Updates(incident.updates)}
+        </article>
+    </li>
+{/snippet}
 
 {#snippet StatusIndicator(status: "up" | "down" | "unknown")}
     <Badge class={`inline-flex min-h-7 items-center gap-1.5 px-2.5 py-1 text-xs font-semibold ${stateClasses(status)}`}>
