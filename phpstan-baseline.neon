@@ -601,12 +601,6 @@ parameters:
 			path: app/Services/PlannedMaintenanceNotificationService.php
 
 		-
-			message: '#^Method App\\Services\\PublicStatusPayloadService\:\:statusPageIncidents\(\) should return list\<array\<string, mixed\>\> but returns array\<int, array\{monitoring_name\: string, down_at\: string, up_at\: string\|null, updates\: array\<int, array\{status\: string, message\: string, published_at\: string\|null\}\>\}\>\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Services/PublicStatusPayloadService.php
-
-		-
 			message: '#^Offset ''status'' on array\{status\: App\\Enums\\MonitoringStatus\|string, checked_at\: string\|null, next\: string, interval\: int\} on left side of \?\? always exists and is not nullable\.$#'
 			identifier: nullCoalesce.offset
 			count: 2

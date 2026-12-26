@@ -6,10 +6,10 @@ namespace App\Services\Availability;
 
 use App\Data\MonitoringAvailabilityPayload;
 use App\Models\Monitoring;
-use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\DB;
 use Carbon\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Date;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Sums pre-aggregated daily results and adds raw data for the current day.
@@ -112,7 +112,8 @@ class AggregatedAvailabilityCalculator
         $trackingStarts = $this->availabilityTrackingStart->fromDailyResultsFor($monitorings);
         $daily = DB::table('monitoring_daily_results')
             ->whereIn('monitoring_id', $ids)
-            ->whereBetween('date', [$startDate->toDateString(), $endDate->toDateString()])
+            ->where('date', '>=', $startDate->toDateString())
+            ->where('date', '<', $endDate->copy()->addDay()->toDateString())
             ->selectRaw('monitoring_id, SUM(uptime_minutes) as uptime_minutes, SUM(downtime_minutes) as downtime_minutes, SUM(unknown_minutes) as unknown_minutes, SUM(uptime_total) as uptime_total, SUM(downtime_total) as downtime_total, SUM(unknown_total) as unknown_total')
             ->groupBy('monitoring_id')
             ->get()
@@ -140,6 +141,88 @@ class AggregatedAvailabilityCalculator
                 (int) ($aggregated->downtime_total ?? 0),
                 (int) ($aggregated->unknown_total ?? 0),
                 $incidentCounts[$monitoring->id] ?? 0,
+            )];
+        })->all();
+    }
+
+    /**
+     * Calculate an aggregated range for many monitorings and include live data for today.
+     *
+     * @param  Collection<int, Monitoring>  $monitorings
+     * @param  array<string, Carbon>  $trackingStarts  from AvailabilityTrackingStart::fromResponsesFor()
+     * @return array<string, MonitoringAvailabilityPayload>
+     */
+    public function calculateForManyWithIntraday(
+        Collection $monitorings,
+        Carbon $startDate,
+        Carbon $endDate,
+        array $trackingStarts
+    ): array {
+        $ids = $monitorings->pluck('id')->all();
+        if ($ids === []) {
+            return [];
+        }
+
+        if ($endDate->isFuture()) {
+            $endDate = Date::now();
+        }
+
+        $today = Date::today();
+        $historicalEndDate = $endDate->copy()->min($today->copy()->subDay()->endOfDay());
+        $daily = $startDate->lte($historicalEndDate)
+            ? DB::table('monitoring_daily_results')
+                ->whereIn('monitoring_id', $ids)
+                ->where('date', '>=', $startDate->toDateString())
+                ->where('date', '<', $historicalEndDate->copy()->addDay()->toDateString())
+                ->selectRaw('monitoring_id, SUM(uptime_minutes) as uptime_minutes, SUM(downtime_minutes) as downtime_minutes, SUM(unknown_minutes) as unknown_minutes, SUM(uptime_total) as uptime_total, SUM(downtime_total) as downtime_total, SUM(unknown_total) as unknown_total')
+                ->groupBy('monitoring_id')
+                ->get()
+                ->keyBy(static fn (object $row): string => (string) $row->monitoring_id)
+            : collect();
+
+        $todayAvailability = [];
+        if ($endDate->gte($today)) {
+            $liveStartDate = $startDate->copy()->max($today);
+            if ($liveStartDate->lt($endDate)) {
+                $todayAvailability = $this->rawAvailabilityCalculator->calculateEach(
+                    $monitorings,
+                    $liveStartDate,
+                    $endDate,
+                    $trackingStarts
+                );
+            }
+        }
+
+        $incidentCounts = $this->availabilityIncidentCounter->countOverlappingFor($monitorings, $startDate, $endDate);
+
+        return $monitorings->mapWithKeys(function (Monitoring $monitoring) use (
+            $daily,
+            $todayAvailability,
+            $incidentCounts,
+            $trackingStarts,
+            $startDate,
+            $endDate
+        ): array {
+            $monitoringId = (string) $monitoring->id;
+            $trackingStartedAt = $trackingStarts[$monitoringId] ?? null;
+            if ($trackingStartedAt === null || $trackingStartedAt->gt($endDate)) {
+                return [$monitoringId => $this->availabilityPayloadFactory->empty($startDate, $endDate, $trackingStartedAt)];
+            }
+
+            $aggregated = $daily->get($monitoringId);
+            $currentDay = $todayAvailability[$monitoringId] ?? null;
+
+            return [$monitoringId => $this->availabilityPayloadFactory->build(
+                $startDate,
+                $endDate,
+                $trackingStartedAt,
+                (int) ($aggregated->uptime_minutes ?? 0) + ($currentDay?->uptime->minutes ?? 0),
+                (int) ($aggregated->downtime_minutes ?? 0) + ($currentDay?->downtime->minutes ?? 0),
+                (int) ($aggregated->unknown_minutes ?? 0) + ($currentDay?->unknown->minutes ?? 0),
+                (int) ($aggregated->uptime_total ?? 0) + ($currentDay?->uptime->total ?? 0),
+                (int) ($aggregated->downtime_total ?? 0) + ($currentDay?->downtime->total ?? 0),
+                (int) ($aggregated->unknown_total ?? 0) + ($currentDay?->unknown->total ?? 0),
+                $incidentCounts[$monitoringId] ?? 0,
             )];
         })->all();
     }

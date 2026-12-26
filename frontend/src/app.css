@@ -385,6 +385,27 @@ body {
 }
 
 @media (forced-colors: active) {
+    .availability-point {
+        forced-color-adjust: none;
+        outline: 1px solid CanvasText;
+    }
+
+    .availability-point[data-state="up"] {
+        background-color: Highlight;
+    }
+
+    .availability-point[data-state="degraded"] {
+        background-color: Mark;
+    }
+
+    .availability-point[data-state="down"] {
+        background-color: LinkText;
+    }
+
+    .availability-point[data-state="no-data"] {
+        background-color: GrayText;
+    }
+
     .wg-panel,
     .wg-inset,
     .wg-control,

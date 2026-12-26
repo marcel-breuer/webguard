@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Data\MonitoringAvailabilityPayload;
-use Illuminate\Support\Collection;
 use App\Models\Monitoring;
 use App\Services\Availability\AggregatedAvailabilityCalculator;
 use App\Services\Availability\AvailabilityIncidentCounter;
@@ -14,6 +13,7 @@ use App\Services\Availability\AvailabilityTrackingStart;
 use App\Services\Availability\RawAvailabilityCalculator;
 use App\Services\Availability\RollingRangeAvailabilityCalculator;
 use Carbon\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Date;
 
 /**
@@ -110,7 +110,7 @@ class MonitoringAvailabilityService
     }
 
     /**
-     * getUptimeDowntimesForRanges() for a collection, without per-monitoring queries when a range of one day or less is requested.
+     * getUptimeDowntimesForRanges() for a collection, with a fixed number of queries per range.
      *
      * @param  Collection<int, Monitoring>  $monitorings
      * @param  array<int, int>  $days
@@ -119,29 +119,83 @@ class MonitoringAvailabilityService
     public function getUptimeDowntimesForRangesMany(Collection $monitorings, array $days): array
     {
         $normalizedDays = collect($days)->filter(static fn (int $day): bool => $day > 0)->unique()->sort()->values();
-
-        if (! $normalizedDays->contains(static fn (int $day): bool => $day <= 1)) {
-            return $monitorings
-                ->mapWithKeys(fn (Monitoring $monitoring): array => [(string) $monitoring->id => $this->getUptimeDowntimesForRanges($monitoring, $days)])
-                ->all();
+        if ($normalizedDays->isEmpty()) {
+            return [];
         }
 
         $now = Date::now();
+        if ($normalizedDays->contains(static fn (int $day): bool => $day <= 1)) {
+            $trackingStarts = $this->availabilityTrackingStart->fromResponsesFor($monitorings);
+            /** @var Collection<int, Monitoring> $young */
+            $young = collect();
+            /** @var Collection<int, Monitoring> $established */
+            $established = collect();
+
+            foreach ($monitorings as $monitoring) {
+                /** @var Carbon $createdAt */
+                $createdAt = $monitoring->created_at;
+
+                ($createdAt->diffInDays($now) < 1 ? $young : $established)->push($monitoring);
+            }
+            $results = [];
+
+            foreach ($normalizedDays as $day) {
+                $startDate = $now->copy()->subDays($day)->startOfDay();
+                $endDate = $now->copy();
+                $raw = $this->rawAvailabilityCalculator->calculateEach(
+                    $day <= 1 ? $monitorings : $young,
+                    $startDate,
+                    $endDate,
+                    $trackingStarts
+                );
+                $aggregated = $day <= 1
+                    ? []
+                    : $this->aggregatedAvailabilityCalculator->calculateForMany(
+                        $established,
+                        $startDate,
+                        $endDate,
+                        true
+                    );
+
+                foreach ($raw + $aggregated as $monitoringId => $payload) {
+                    $results[$monitoringId][(string) $day] = $payload;
+                }
+            }
+
+            return $results;
+        }
+
         $trackingStarts = $this->availabilityTrackingStart->fromResponsesFor($monitorings);
-        [$young, $established] = $monitorings->partition(static function (Monitoring $monitoring) use ($now): bool {
+        /** @var Collection<int, Monitoring> $young */
+        $young = collect();
+        /** @var Collection<int, Monitoring> $established */
+        $established = collect();
+
+        foreach ($monitorings as $monitoring) {
             /** @var Carbon $createdAt */
             $createdAt = $monitoring->created_at;
 
-            return $createdAt->diffInDays($now) < 1;
-        });
+            ($createdAt->diffInDays($now) < 1 ? $young : $established)->push($monitoring);
+        }
         $results = [];
 
         foreach ($normalizedDays as $day) {
             $startDate = $now->copy()->subDays($day)->startOfDay();
-            // Each range gets its own end instance, like getUptimeDowntime().
             $endDate = $now->copy();
-            $raw = $this->rawAvailabilityCalculator->calculateEach($day <= 1 ? $monitorings : $young, $startDate, $endDate, $trackingStarts);
-            $aggregated = $day <= 1 ? [] : $this->aggregatedAvailabilityCalculator->calculateForMany($established, $startDate, $endDate, true);
+            $raw = $this->rawAvailabilityCalculator->calculateEach(
+                $day <= 1 ? $monitorings : $young,
+                $startDate,
+                $endDate,
+                $trackingStarts
+            );
+            $aggregated = $day <= 1
+                ? []
+                : $this->aggregatedAvailabilityCalculator->calculateForManyWithIntraday(
+                    $established,
+                    $startDate,
+                    $endDate,
+                    $trackingStarts
+                );
 
             foreach ($raw + $aggregated as $monitoringId => $payload) {
                 $results[$monitoringId][(string) $day] = $payload;
@@ -149,6 +203,22 @@ class MonitoringAvailabilityService
         }
 
         return $results;
+    }
+
+    /**
+     * Return raw uptime data for a shared time range without per-monitoring history lookups.
+     *
+     * @param  Collection<int, Monitoring>  $monitorings
+     * @return array<string, MonitoringAvailabilityPayload>
+     */
+    public function getRawUptimeDowntimesForMany(Collection $monitorings, Carbon $startDate, Carbon $endDate): array
+    {
+        return $this->rawAvailabilityCalculator->calculateEach(
+            $monitorings,
+            $startDate->copy(),
+            $endDate->copy(),
+            $this->availabilityTrackingStart->fromResponsesFor($monitorings)
+        );
     }
 
     public function countIncidents(Monitoring $monitoring, Carbon $startDate, Carbon $endDate): int
