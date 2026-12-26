@@ -192,8 +192,8 @@
     function healthLabel(): string {
         if (!dashboard) return text("Loading");
         if (dashboard.summary.down > 0) return text("Action needed");
-        if (dashboard.summary.unknown > 0) return text("Needs a check");
-        if (dashboard.summary.healthy > 0) return text("Working");
+        if (dashboard.summary.unknown > 0) return text("Some websites need a recent check");
+        if (dashboard.summary.healthy > 0) return text("All checked websites are working");
         if (dashboard.summary.maintenance > 0) return text("Maintenance");
         return text("Paused");
     }
