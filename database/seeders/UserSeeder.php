@@ -15,7 +15,7 @@ class UserSeeder extends Seeder
      */
     public function run(): void
     {
-        $user = User::where('email', 'breuer.marcel@outlook.com')->first();
+        $user = User::where('email', 'admin@example.com')->first();
 
         if ($user) {
             $user->delete();
@@ -24,7 +24,7 @@ class UserSeeder extends Seeder
         $user = User::factory()->create([
             'name' => 'Marcel Breuer',
             'password' => 'password',
-            'email' => 'breuer.marcel@outlook.com',
+            'email' => 'admin@example.com',
             'role' => UserRole::ADMIN->value,
         ]);
 
