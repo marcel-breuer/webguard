@@ -314,7 +314,7 @@ Workflows:
 | `ci.yml` / `tests` | Checks changed PHP files with Pint on pull requests, then runs PHPStan using the committed baseline and the full Pest unit and feature suite (`composer test`) in one CI Docker image. Pull requests may remove PHPStan baseline entries or lower their counts; new entries and increased counts fail CI. |
 | `ci.yml` / `frontend` | For relevant pull requests and pushes to `main`, installs frontend dependencies from the frozen lockfile, runs `bun run test`, `bun run check`, `bun run build`, and `bun run budget`. Manual runs also execute these checks. |
 | `ci.yml` / `topology` | SvelteKit container topology smoke test on every push to `main` and on pull requests that change runtime or infrastructure files. |
-| `dependabot-auto-merge.yml` | Auto-merge for Dependabot pull requests (`pull_request_target`). Not a test or release step. |
+| `dependabot-auto-merge.yml` | Auto-merge for Dependabot pull requests (`pull_request`). Not a test or release step. |
 | `tag.yml` | After a successful `CI` run on `main`, creates the next tag and publishes the GitHub release notes. Also supports manual backfill. |
 
 Removed workflows and jobs:
