@@ -36,7 +36,7 @@ Use this setup when you prefer running services directly on your host machine.
 1. Clone the repository.
 
    ```bash
-   git clone https://github.com/m-breuer/webguard.git
+   git clone https://github.com/marcel-breuer/webguard.git
    cd webguard
    ```
 
@@ -294,7 +294,7 @@ The local override adds everything that should only exist during development:
 1. Clone and enter the repository.
 
    ```bash
-   git clone https://github.com/m-breuer/webguard.git
+   git clone https://github.com/marcel-breuer/webguard.git
    cd webguard
    ```
 
