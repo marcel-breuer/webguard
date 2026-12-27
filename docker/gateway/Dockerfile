@@ -1,4 +1,7 @@
-FROM nginx:1.31-alpine
+FROM nginx:1.31.11-alpine
+
+# Refresh zlib and busybox to versions with the available security fixes.
+RUN apk add --no-cache --upgrade zlib busybox
 
 COPY docker/gateway/nginx.conf /etc/nginx/nginx.conf
 COPY docker/gateway/proxy-headers.conf /etc/nginx/proxy-headers.conf
