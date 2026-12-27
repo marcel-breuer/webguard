@@ -92,7 +92,13 @@ RUN --mount=type=cache,target=/tmp/bun-cache,sharing=locked \
 COPY --link frontend frontend
 RUN bun run frontend:build
 
-FROM oven/bun:1-slim AS sveltekit_production
+FROM oven/bun:1.5.0-slim AS sveltekit_production
+# The published Bun tag is behind Debian's fixes for these packages.
+RUN apt-get update \
+    && DEBIAN_FRONTEND=noninteractive apt-get install --yes --no-install-recommends --only-upgrade \
+        libc6 libc-bin passwd libzstd1 \
+    && rm -rf /var/lib/apt/lists/*
+
 WORKDIR /app
 ENV NODE_ENV=production \
     HOST=0.0.0.0 \
