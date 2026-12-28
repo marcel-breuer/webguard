@@ -21,23 +21,23 @@
         "@axe-core/playwright": "^4.14.1",
         "@internationalized/date": "^3.12.0",
         "@playwright/test": "^1.66.1",
-        "@sveltejs/adapter-node": "^6.0.7",
-        "@sveltejs/kit": "^3.5.3",
+        "@sveltejs/adapter-node": "^6.0.8",
+        "@sveltejs/kit": "^3.7.0",
         "@sveltejs/vite-plugin-svelte": "^7.4.0",
         "@tailwindcss/vite": "^4.3.5",
         "@types/node": "^26.6.12",
         "svelte": "^5.63.0",
         "svelte-check": "^4.8.2",
         "tailwindcss": "^4.3.5",
-        "vite": "^8.4.5"
+        "vite": "^8.4.6"
     },
     "dependencies": {
-        "@lucide/svelte": "^1.94.0",
+        "@lucide/svelte": "^1.96.0",
         "bits-ui": "^2.24.3",
-        "chart.js": "^4.6.3",
+        "chart.js": "^4.6.4",
         "cn": "^0.5.2",
         "svelte-sonner": "^1.2.3",
-        "tailwind-variants": "^4.1.0",
+        "tailwind-variants": "^4.2.0",
         "tw-animate-css": "^1.5.0"
     }
 }
