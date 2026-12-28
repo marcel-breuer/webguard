@@ -82,6 +82,24 @@ class MobileNotificationBoardApiTest extends TestCase
         $this->assertDatabaseHas('monitorings', ['id' => $monitoring->id, 'notification_on_failure' => false, 'ssl_expiry_warning_days' => 14]);
     }
 
+    public function test_mobile_notification_board_includes_structured_flapping_state(): void
+    {
+        $user = $this->user();
+        $monitoring = Monitoring::factory()->for($user)->create();
+        $flapping = $this->notification($monitoring, NotificationType::STATUS_CHANGE, 'FLAPPING', Date::now());
+        $flapping->forceFill(['metadata' => ['flapping' => true]])->save();
+        $normal = $this->notification($monitoring, NotificationType::STATUS_CHANGE, 'UP', Date::now()->subMinute());
+        $this->actingAsMobile($user);
+
+        $response = $this->getJson('/api/mobile/notification-board')->assertOk();
+        $entries = collect($response->json('data'))->keyBy('id');
+
+        $this->assertTrue($entries->has($flapping->id));
+        $this->assertTrue($entries->has($normal->id));
+        $this->assertTrue($entries[$flapping->id]['is_flapping']);
+        $this->assertFalse($entries[$normal->id]['is_flapping']);
+    }
+
     public function test_mobile_notification_preferences_are_per_team_member(): void
     {
         $user = $this->user();

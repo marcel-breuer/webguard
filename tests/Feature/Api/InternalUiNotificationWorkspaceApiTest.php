@@ -78,6 +78,74 @@ final class InternalUiNotificationWorkspaceApiTest extends TestCase
         Http::assertSentCount(1);
     }
 
+    public function test_quiet_hours_only_update_preserves_channels_summaries_and_alert_grouping(): void
+    {
+        $channels = [
+            'slack' => ['enabled' => true, 'webhook_url' => 'https://hooks.slack.com/services/test'],
+            'telegram' => ['enabled' => true, 'bot_token' => 'token', 'chat_id' => 'chat'],
+            'discord' => ['enabled' => true, 'webhook_url' => 'https://discord.com/api/webhooks/test'],
+            'teams' => ['enabled' => true, 'webhook_url' => 'https://example.test/teams'],
+            'webhook' => ['enabled' => true, 'url' => 'https://example.test/hook'],
+            'email' => ['enabled' => true],
+            'mobile_push' => ['enabled' => true],
+        ];
+        $user = User::factory()->create(['notification_channels' => $channels]);
+        $user->forceFill([
+            'quiet_hours' => ['enabled' => false, 'starts_at' => '22:00', 'ends_at' => '07:00', 'timezone' => 'UTC', 'channels' => []],
+            'group_alerts' => true,
+            'monitoring_digest_enabled' => true,
+            'monitoring_digest_frequency' => 'monthly',
+            'unread_notifications_reminder_enabled' => true,
+            'unread_notifications_reminder_frequency' => 'weekly',
+        ])->save();
+
+        $this->actingAs($user)->patchJson(route('app.profile.notification-settings.update'), [
+            'quiet_hours' => [
+                'enabled' => true,
+                'starts_at' => '21:30',
+                'ends_at' => '06:30',
+                'timezone' => 'Europe/Berlin',
+                'channels' => ['email'],
+            ],
+        ])->assertOk()
+            ->assertJsonPath('data.quiet_hours.enabled', true)
+            ->assertJsonPath('data.quiet_hours.starts_at', '21:30')
+            ->assertJsonPath('data.group_alerts', true)
+            ->assertJsonPath('data.monitoring_digest_enabled', true)
+            ->assertJsonPath('data.monitoring_digest_frequency', 'monthly')
+            ->assertJsonPath('data.unread_notifications_reminder_enabled', true)
+            ->assertJsonPath('data.unread_notifications_reminder_frequency', 'weekly');
+
+        $fresh = $user->fresh();
+        $this->assertSame($channels, $fresh->notification_channels);
+        $this->assertTrue($fresh->group_alerts);
+        $this->assertTrue($fresh->monitoring_digest_enabled);
+        $this->assertSame('monthly', $fresh->monitoring_digest_frequency);
+        $this->assertTrue($fresh->unread_notifications_reminder_enabled);
+        $this->assertSame('weekly', $fresh->unread_notifications_reminder_frequency);
+    }
+
+    public function test_web_form_can_turn_off_quiet_hours_and_email_summaries(): void
+    {
+        $user = User::factory()->create();
+        $user->forceFill([
+            'quiet_hours' => ['enabled' => true, 'starts_at' => '22:00', 'ends_at' => '07:00', 'timezone' => 'UTC', 'channels' => ['email']],
+            'monitoring_digest_enabled' => true,
+            'unread_notifications_reminder_enabled' => true,
+        ])->save();
+
+        // Browsers omit unchecked checkboxes; the form sends hidden zeros only for the summaries.
+        $this->actingAs($user)->patch(route('app.profile.notification-settings.update'), [
+            'quiet_hours' => ['starts_at' => '22:00', 'ends_at' => '07:00', 'timezone' => 'UTC'],
+            'monitoring_digest_enabled' => '0',
+            'unread_notifications_reminder_enabled' => '0',
+        ])->assertOk()
+            ->assertJsonPath('data.quiet_hours.enabled', false)
+            ->assertJsonPath('data.quiet_hours.channels', [])
+            ->assertJsonPath('data.monitoring_digest_enabled', false)
+            ->assertJsonPath('data.unread_notifications_reminder_enabled', false);
+    }
+
     public function test_demo_user_can_read_but_cannot_change_notification_settings(): void
     {
         $user = User::factory()->create([

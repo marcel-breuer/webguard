@@ -565,12 +565,6 @@ parameters:
 			path: app/Services/NotificationBoardService.php
 
 		-
-			message: '#^Method App\\Services\\NotificationBoardService\:\:mobileEntries\(\) should return Illuminate\\Support\\Collection\<int, array\<string, mixed\>\> but returns Illuminate\\Support\\Collection\<int, array\{id\: string, event_type\: string, severity\: string, message\: string, occurred_at\: string\|null, read\: bool, delivery_status\: string, monitoring\: array\{id\: string, name\: string, target\: string\}, \.\.\.\}\>\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Services/NotificationBoardService.php
-
-		-
 			message: '#^Parameter \#2 \$eventType of method App\\Services\\NotificationBoardService\:\:filterMobileEntriesByEventType\(\) expects string, string\|null given\.$#'
 			identifier: argument.type
 			count: 1

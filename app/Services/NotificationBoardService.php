@@ -75,10 +75,12 @@ class NotificationBoardService
                 default => 'info',
             };
 
-            return [
+            /** @var array<string, mixed> $entry */
+            $entry = [
                 'id' => $monitoringNotification->id,
                 'event_type' => $eventType,
                 'severity' => $severity,
+                'is_flapping' => (bool) ($monitoringNotification->metadata['flapping'] ?? false),
                 'message' => $monitoringNotification->message,
                 'occurred_at' => $monitoringNotification->created_at?->toIso8601String(),
                 'read' => $monitoringNotification->user_read_at !== null,
@@ -90,6 +92,8 @@ class NotificationBoardService
                 ],
                 'cursor' => $this->encodeCursor($monitoringNotification),
             ];
+
+            return $entry;
         });
     }
 

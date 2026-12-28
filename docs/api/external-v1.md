@@ -318,7 +318,8 @@ Acknowledgement is domain-idempotent: repeating the request leaves the original 
 
 Native clients use `/api/mobile/notification-board` for a token-scoped
 notification history. Entries include a monitoring summary, event type,
-severity, occurrence time, and the authenticated user's read state. The
+severity, `is_flapping`, occurrence time, and the authenticated user's read state.
+`is_flapping` is always a boolean and is true for the flapping notice. The
 default response excludes read entries; `show_read=true` includes them.
 Results are ordered newest first and use an opaque `next_cursor`, so clients
 must pass the cursor unchanged to fetch the next page.

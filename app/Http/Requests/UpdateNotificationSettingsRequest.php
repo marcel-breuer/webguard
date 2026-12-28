@@ -93,10 +93,15 @@ final class UpdateNotificationSettingsRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        $this->merge([
-            'monitoring_digest_frequency' => $this->normalizeNullableFrequency('monitoring_digest_frequency'),
-            'unread_notifications_reminder_frequency' => $this->normalizeNullableFrequency('unread_notifications_reminder_frequency'),
-        ]);
+        $normalized = [];
+
+        foreach (['monitoring_digest_frequency', 'unread_notifications_reminder_frequency'] as $key) {
+            if ($this->has($key)) {
+                $normalized[$key] = $this->normalizeNullableFrequency($key);
+            }
+        }
+
+        $this->merge($normalized);
     }
 
     private function normalizeNullableFrequency(string $key): ?string
