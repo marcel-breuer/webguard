@@ -15,6 +15,7 @@ class SvelteKitCutoverReadinessTest extends TestCase
         $this->assertIsString($gatewayConfiguration);
         $this->assertStringContainsString('location = /status', $gatewayConfiguration);
         $this->assertStringContainsString('location = /badge.js', $gatewayConfiguration);
+        $this->assertMatchesRegularExpression('#location = /locale \{\s+proxy_pass http://sveltekit;#', $gatewayConfiguration);
         $this->assertStringContainsString('location ^~ /api/', $gatewayConfiguration);
         $this->assertStringContainsString('location ^~ /sanctum/', $gatewayConfiguration);
         $this->assertStringContainsString('proxy_pass http://sveltekit', $gatewayConfiguration);

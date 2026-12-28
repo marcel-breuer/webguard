@@ -22,8 +22,6 @@
     let saving = $state(false);
     let error = $state("");
 
-    const guestLocaleCookieMaxAge = 60 * 60 * 24 * 365;
-
     $effect(() => {
         locale = initialLocale;
     });
@@ -38,7 +36,12 @@
 
         try {
             if (endpoint === null) {
-                document.cookie = `webguard_locale=${encodeURIComponent(nextLocale)}; Max-Age=${guestLocaleCookieMaxAge}; path=/; SameSite=Lax`;
+                const response = await fetch("/locale", {
+                    body: JSON.stringify({ locale: nextLocale }),
+                    headers: { "Content-Type": "application/json" },
+                    method: "POST",
+                });
+                if (!response.ok) throw new Error("Language could not be saved.");
             } else {
                 await requestFirstPartyApi<{ locale: string }>(endpoint, {
                     body: JSON.stringify({ locale: nextLocale }),
