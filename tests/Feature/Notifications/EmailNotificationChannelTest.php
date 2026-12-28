@@ -91,6 +91,66 @@ final class EmailNotificationChannelTest extends TestCase
         ]);
     }
 
+    public function test_one_alert_uses_each_recipients_language_for_email_and_chat_channels(): void
+    {
+        Package::factory()->create();
+        $germanUser = User::factory()->create([
+            'email' => 'de@example.test',
+            'locale' => 'de',
+            'mail_locale' => 'en',
+            'notification_channels' => [
+                'email' => ['enabled' => true],
+                'slack' => ['enabled' => true, 'webhook_url' => 'https://hooks.slack.test/de'],
+                'webhook' => ['enabled' => true, 'url' => 'https://hooks.slack.test/webhook'],
+            ],
+        ]);
+        $englishUser = User::factory()->create([
+            'email' => 'en@example.test',
+            'locale' => 'en',
+            'mail_locale' => 'de',
+            'notification_channels' => [
+                'email' => ['enabled' => true],
+                'slack' => ['enabled' => true, 'webhook_url' => 'https://hooks.slack.test/en'],
+            ],
+        ]);
+        $team = Team::factory()->create();
+        TeamMembership::factory()->for($team)->for($germanUser)->admin()->create();
+        TeamMembership::factory()->for($team)->for($englishUser)->create(['role' => TeamRole::MEMBER]);
+        $monitoring = Monitoring::factory()->create([
+            'user_id' => null,
+            'team_id' => $team->id,
+            'name' => 'Checkout API',
+            'target' => 'https://checkout.example.test',
+            'notification_on_failure' => true,
+            'notification_channels' => ['email', 'slack', 'webhook'],
+        ]);
+        MonitoringNotification::query()->create([
+            'monitoring_id' => $monitoring->id,
+            'type' => NotificationType::STATUS_CHANGE,
+            'message' => 'DOWN',
+            'read' => false,
+            'sent' => false,
+        ]);
+        Http::fake(['https://hooks.slack.test/*' => Http::response(['ok' => true], 200)]);
+
+        Artisan::call('notifications:dispatch-status-changes');
+
+        Mail::assertQueued(MonitoringAlertMail::class, function (MonitoringAlertMail $mail): bool {
+            return $mail->hasTo('de@example.test')
+                && $mail->locale === 'en'
+                && str_contains($mail->render(), 'Checkout API (https://checkout.example.test) changed status to DOWN.');
+        });
+        Mail::assertQueued(MonitoringAlertMail::class, function (MonitoringAlertMail $mail): bool {
+            return $mail->hasTo('en@example.test')
+                && $mail->locale === 'de'
+                && str_contains($mail->render(), 'Checkout API (https://checkout.example.test) ist jetzt NICHT VERFÜGBAR.');
+        });
+        Http::assertSent(fn ($request): bool => str_contains((string) ($request->data()['text'] ?? ''), 'Checkout API (https://checkout.example.test) ist jetzt NICHT VERFÜGBAR.'));
+        Http::assertSent(fn ($request): bool => $request->url() === 'https://hooks.slack.test/webhook'
+            && $request->data()['message'] === 'Checkout API (https://checkout.example.test) changed status to DOWN.');
+        Http::assertSent(fn ($request): bool => str_contains((string) ($request->data()['text'] ?? ''), 'Checkout API (https://checkout.example.test) changed status to DOWN.'));
+    }
+
     public function test_team_incident_email_only_includes_acknowledgement_link_for_admin(): void
     {
         $admin = User::factory()->create([

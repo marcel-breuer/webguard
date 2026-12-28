@@ -67,7 +67,7 @@ class NotificationBoardService
             });
         }
 
-        return $builder->get()->map(function (MonitoringNotification $monitoringNotification): array {
+        return $builder->get()->map(function (MonitoringNotification $monitoringNotification) use ($user): array {
             $eventType = $this->mobileEventType($monitoringNotification);
             $severity = match ($eventType) {
                 'incident', 'ssl_expired', 'domain_expired' => 'critical',
@@ -81,7 +81,7 @@ class NotificationBoardService
                 'event_type' => $eventType,
                 'severity' => $severity,
                 'is_flapping' => (bool) ($monitoringNotification->metadata['flapping'] ?? false),
-                'message' => $monitoringNotification->message,
+                'message' => $monitoringNotification->translatedMessageFor($user->locale ?: (string) config('app.locale')),
                 'occurred_at' => $monitoringNotification->created_at?->toIso8601String(),
                 'read' => $monitoringNotification->user_read_at !== null,
                 'delivery_status' => (int) $monitoringNotification->failed_delivery_count > 0 ? 'failed' : 'unknown',

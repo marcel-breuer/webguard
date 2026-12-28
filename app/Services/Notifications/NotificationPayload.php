@@ -45,4 +45,20 @@ class NotificationPayload
             'meta' => $this->meta,
         ];
     }
+
+    public function withMessage(string $message): self
+    {
+        return new self(
+            eventType: $this->eventType,
+            title: $this->title,
+            message: $message,
+            severity: $this->severity,
+            monitoringId: $this->monitoringId,
+            monitoringName: $this->monitoringName,
+            monitoringTarget: $this->monitoringTarget,
+            occurredAt: $this->occurredAt,
+            meta: $this->meta,
+            isFlapping: $this->isFlapping,
+        );
+    }
 }
