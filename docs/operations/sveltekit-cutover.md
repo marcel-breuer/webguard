@@ -17,7 +17,8 @@ rollback window.
 | Canonical public status pages and their confirmation/unsubscribe pages | SvelteKit | Verify SSR, subscription, confirmation, unsubscribe, cache headers, and the canonical `/status/{id}` URL. |
 | `/api`, `/api/*`, `/sanctum/*` | Laravel | Keep the same origin, cookies, CSRF endpoint, policy checks, and response contracts. |
 | `/status` health endpoint and `/badge.js` | Laravel | Confirm health probes and existing embeds before every promotion. |
-| `/heartbeat/{token}`, `/locale`, signed invitation and legacy public URLs | Laravel fallback | Exercise valid and expired tokens; do not turn a SvelteKit `404` into a gateway error. |
+| `POST /locale` | SvelteKit | Switch the language while signed out, also after an earlier sign-in. |
+| `/heartbeat/{token}`, signed invitation and legacy public URLs | Laravel fallback | Exercise valid and expired tokens; do not turn a SvelteKit `404` into a gateway error. |
 | Unsupported browser URLs | Laravel fallback | Keep the gateway's `error_page 404 = @laravel` policy through the rollback window. |
 
 Laravel mail templates, Scribe output, framework error pages, and token/signed

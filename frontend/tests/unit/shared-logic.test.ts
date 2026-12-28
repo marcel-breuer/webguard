@@ -10,6 +10,7 @@ import {
 } from "../../src/lib/i18n/formatters.ts";
 import { resolveLocale } from "../../src/lib/i18n/locales.ts";
 import { localized, translate } from "../../src/lib/i18n/localize.ts";
+import { POST as storeLocale } from "../../src/routes/locale/+server.ts";
 import { monitoringTypeName } from "../../src/lib/monitoring-type.ts";
 
 describe("availabilityState", () => {
@@ -188,5 +189,32 @@ describe("local date and time conversion", () => {
         process.env.TZ = "Asia/Tokyo";
         expect(fromLocalInput("2024-07-15T21:15")).toBe("2024-07-15T12:15:00.000Z");
         expect(toLocalInput(new Date("2024-07-15T12:15:00Z"))).toBe("2024-07-15T21:15");
+    });
+});
+
+describe("visitor language", () => {
+    const store = async (body: string) => {
+        const stored: unknown[][] = [];
+        const event = {
+            cookies: { set: (...cookie: unknown[]) => stored.push(cookie) },
+            request: new Request("https://webguard.test/locale", { body, method: "POST" }),
+            url: new URL("https://webguard.test/locale"),
+        };
+        const response = await storeLocale(event as unknown as Parameters<typeof storeLocale>[0]);
+
+        return { status: response.status, stored };
+    };
+
+    it("stores a supported language in a server-set cookie", async () => {
+        const { status, stored } = await store('{"locale":"it"}');
+
+        expect(status).toBe(204);
+        expect(stored).toEqual([["webguard_locale", "it", { maxAge: 31536000, path: "/", sameSite: "lax", secure: true }]]);
+    });
+
+    it("rejects unsupported and malformed values", async () => {
+        for (const body of ['{"locale":"nl"}', "null", "x"]) {
+            await expect(store(body)).rejects.toMatchObject({ status: 422 });
+        }
     });
 });
