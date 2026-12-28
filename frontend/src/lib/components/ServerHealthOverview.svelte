@@ -6,7 +6,7 @@
     import { onMount } from "svelte";
     import { FirstPartyApiError } from "#lib/api/client.ts";
     import { formatDateTime, formatNumber, formatPercentage as formatLocalizedPercentage } from "#lib/i18n/format.ts";
-    import { translate } from "#lib/i18n/localize.ts";
+    import { localized } from "#lib/i18n/localize.ts";
     import type { MonitoringDetailData } from "#lib/api/monitoring.ts";
     import Select from "#lib/components/Select.svelte";
 
@@ -70,12 +70,8 @@
         return formatDateTime(value, "—", { month: "short", day: "numeric" });
     }
 
-    function text(template: string, replacements: Record<string, string | number> = {}): string {
-        return Object.entries(replacements).reduce(
-            (message, [key, value]) => message.replaceAll(`:${key}`, String(value)),
-            translate(template, page.data.locale, page.data.messages),
-        );
-    }
+    const text = (template: string, replacements: Record<string, string | number> = {}): string =>
+        localized(template, replacements, page.data.locale, page.data.messages);
 
     function metricState(value: number | null, threshold: number | null): MetricState {
         if (value === null || threshold === null || threshold <= 0) return "neutral";

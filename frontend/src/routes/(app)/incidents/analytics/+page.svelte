@@ -7,7 +7,7 @@
     import * as Table from "#lib/components/ui/table/index.ts";
     import Button from "#lib/components/Button.svelte";
     import { formatDateTime, formatNumber } from "#lib/i18n/format.ts";
-    import { translate } from "#lib/i18n/localize.ts";
+    import { localized, translate } from "#lib/i18n/localize.ts";
     import ChevronDownIcon from "@lucide/svelte/icons/chevron-down";
     import Card from "#lib/components/Card.svelte";
     import EmptyState from "#lib/components/EmptyState.svelte";
@@ -41,12 +41,14 @@
 
     function duration(incident: IncidentAnalyticsItem): string {
         if (incident.duration_minutes === null) return text("Ongoing");
-        if (incident.duration_minutes < 60) return `${formatNumber(incident.duration_minutes)} min`;
+        if (incident.duration_minutes < 60) return localized(":minutes min", { minutes: formatNumber(incident.duration_minutes) }, page.data.locale, page.data.messages);
 
         const hours = Math.floor(incident.duration_minutes / 60);
         const minutes = incident.duration_minutes % 60;
 
-        return minutes === 0 ? `${formatNumber(hours)} h` : `${formatNumber(hours)} h ${formatNumber(minutes)} min`;
+        return minutes === 0
+            ? localized(":hours h", { hours: formatNumber(hours) }, page.data.locale, page.data.messages)
+            : localized(":hours h :minutes min", { hours: formatNumber(hours), minutes: formatNumber(minutes) }, page.data.locale, page.data.messages);
     }
 
     function paginationHref(page: number): string {
@@ -125,7 +127,7 @@
             <div class="min-w-0 sm:px-3"><dt class="text-xs text-wg-text-muted">{text("Open incidents")}</dt><dd class="m-0 mt-1 font-mono text-xl tabular-nums">{formatNumber(analytics.metrics.open)}</dd></div>
             <div class="min-w-0 sm:px-3"><dt class="text-xs text-wg-text-muted">{text("Average MTTR")}</dt><dd class="m-0 mt-1 font-mono text-xl tabular-nums">{analytics.metrics.mttr_minutes === null ? "n/a" : `${formatNumber(analytics.metrics.mttr_minutes)} min`}</dd></div>
         </dl>
-        <p class="mb-3 text-sm text-wg-text-muted">{pagination.total === 0 ? text("No incidents match the selected filters.") : text(":from–:to of :total incidents").replace(":from", formatNumber(pagination.from ?? 0)).replace(":to", formatNumber(pagination.to ?? 0)).replace(":total", formatNumber(pagination.total))}</p>
+        <p class="mb-3 text-sm text-wg-text-muted">{pagination.total === 0 ? text("No incidents match the selected filters.") : localized(":from–:to of :total incidents", { from: formatNumber(pagination.from ?? 0), to: formatNumber(pagination.to ?? 0), total: formatNumber(pagination.total) }, page.data.locale, page.data.messages)}</p>
         {#if analytics.incidents.length === 0}<div class="wg-panel mt-3 p-5"><EmptyState title={text("No incidents match the selected filters.")} description={text("Try a broader period or remove one of the filters.")} /></div>{:else}
             <div class="wg-panel mt-3 overflow-hidden">
                 <div class="mb-0 flex flex-wrap gap-x-4 gap-y-2 border-b border-wg-border px-5 py-3 text-xs md:hidden" aria-label={text("Sort incidents")}>
@@ -146,7 +148,7 @@
     </section>
 
     <section class="mt-6" aria-label="Incident metrics and trends">
-        <div class="mt-6 grid gap-6 xl:grid-cols-[1.7fr_1fr]"><Card title={text("Incidents over time")} description={text("Last :days days").replace(":days", formatNumber(analytics.filters.days))}>
+        <div class="mt-6 grid gap-6 xl:grid-cols-[1.7fr_1fr]"><Card title={text("Incidents over time")} description={localized("Last :value days", { value: formatNumber(analytics.filters.days) }, page.data.locale, page.data.messages)}>
             {#if analytics.metrics.total === 0}<EmptyDescription class="text-sm text-wg-text-muted">{text("No incidents were recorded in the selected period.")}</EmptyDescription>{:else}<div class="px-5"><div class="relative h-56">
                 <svg class="block h-full w-full overflow-visible text-wg-accent" viewBox="0 0 100 86" preserveAspectRatio="none" aria-hidden="true">
                     <defs><linearGradient id="incident-trend-area" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="currentColor" stop-opacity="0.12" /><stop offset="100%" stop-color="currentColor" stop-opacity="0" /></linearGradient></defs>
@@ -162,7 +164,7 @@
                 {#if hoveredTrendPoint}
                     <div id="incident-trend-tooltip" class="pointer-events-none absolute right-2 top-2 z-10 wg-panel px-3 py-2 text-xs shadow-md" role="tooltip">
                         <p class="m-0 text-wg-text-muted">{trendLabel(hoveredTrendPoint.date)}</p>
-                        <p class="m-0 mt-1 font-mono font-medium tabular-nums text-wg-text">{text(":count incidents").replace(":count", formatNumber(hoveredTrendPoint.count))}</p>
+                        <p class="m-0 mt-1 font-mono font-medium tabular-nums text-wg-text">{localized(hoveredTrendPoint.count === 1 ? ":count incident" : ":count incidents", { count: formatNumber(hoveredTrendPoint.count) }, page.data.locale, page.data.messages)}</p>
                     </div>
                 {/if}
             </div><p class="sr-only">Incident counts from {trendLabel(analytics.trend.points[0]?.date)} to {trendLabel(analytics.trend.points.at(-1)?.date)}; {analytics.metrics.total} incidents in total.</p><div class="mt-1 flex h-4 justify-between gap-2 overflow-hidden text-[10px] text-wg-text-muted" aria-hidden="true">{#each trendDateLabels as point}<span class="truncate whitespace-nowrap">{trendLabel(point.date)}</span>{/each}</div></div><details class="group mt-3 rounded-lg border border-wg-border p-3"><summary class="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 font-semibold focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wg-focus"><span>{text("Show chart data")}</span><ChevronDownIcon class="size-4 transition-transform group-open:rotate-180" aria-hidden="true" /></summary><Table.Root class="mt-2"><Table.Header><Table.Row><Table.Head scope="col">{text("Date")}</Table.Head><Table.Head scope="col">{text("Incidents")}</Table.Head></Table.Row></Table.Header><Table.Body>{#each analytics.trend.points as point}<Table.Row><Table.Cell>{trendLabel(point.date)}</Table.Cell><Table.Cell>{formatNumber(point.count)}</Table.Cell></Table.Row>{/each}</Table.Body></Table.Root></details>{/if}

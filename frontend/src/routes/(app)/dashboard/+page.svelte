@@ -13,7 +13,7 @@
     import { FirstPartyApiError, requestFirstPartyApi } from "#lib/api/client.ts";
     import { appRoutes } from "#lib/routes.ts";
     import { formatDateTime, formatNumber, formatPercentage } from "#lib/i18n/format.ts";
-    import { translate, type TranslationMessages } from "#lib/i18n/localize.ts";
+    import { localized, translate, type TranslationMessages } from "#lib/i18n/localize.ts";
     import Button from "#lib/components/Button.svelte";
     import Card from "#lib/components/Card.svelte";
     import Dialog from "#lib/components/Dialog.svelte";
@@ -299,7 +299,7 @@
                         <span class="text-xs text-wg-text-muted">{text("Down")}</span>
                         <span class={`font-mono text-lg font-semibold leading-none tabular-nums ${countTone(dashboard.summary.down, "text-wg-status-down-foreground")}`}>{formatNumber(dashboard.summary.down)}</span>
                     </a>
-                    <a class="wg-inset flex min-h-14 flex-col justify-center gap-1 px-3 py-2 no-underline transition-colors hover:border-wg-focus focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wg-focus motion-reduce:transition-none" href={appRoutes.monitorings} aria-label={text(":count monitorings").replace(":count", formatNumber(dashboard.summary.total))}>
+                    <a class="wg-inset flex min-h-14 flex-col justify-center gap-1 px-3 py-2 no-underline transition-colors hover:border-wg-focus focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wg-focus motion-reduce:transition-none" href={appRoutes.monitorings} aria-label={localized(":count monitorings", { count: formatNumber(dashboard.summary.total) }, data.locale, data.messages)}>
                         <span class="text-xs text-wg-text-muted">{text("All monitorings")}</span>
                         <span class="font-mono text-lg font-semibold leading-none tabular-nums text-wg-text">{formatNumber(dashboard.summary.total)}</span>
                     </a>

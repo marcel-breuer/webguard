@@ -1458,6 +1458,7 @@ return [
         ':minutes min' => ':minutes Min.',
         ':hours h' => ':hours Std.',
         ':hours h :minutes min' => ':hours Std. :minutes Min.',
+        ':name | Status pages | WebGuard' => ':name | Statusseiten | WebGuard',
         'On call' => 'Bereitschaft',
         'Current coverage across your teams' => 'Aktuelle Bereitschaftsabdeckung Ihrer Teams',
         'On call now' => 'Derzeit im Bereitschaftsdienst',

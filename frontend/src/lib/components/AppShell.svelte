@@ -18,7 +18,7 @@
     import { appRoutes } from "#lib/routes.ts";
     import { requestFirstPartyApi } from "#lib/api/client.ts";
     import { formatNumber } from "#lib/i18n/format.ts";
-    import { translate } from "#lib/i18n/localize.ts";
+    import { localized, translate } from "#lib/i18n/localize.ts";
     import MonitoringSearch from "#lib/components/MonitoringSearch.svelte";
     import AppearanceSelector from "#lib/components/AppearanceSelector.svelte";
     import LocaleSelector from "#lib/components/LocaleSelector.svelte";
@@ -279,7 +279,7 @@
 
 {#snippet NavItem(item: NavigationItem)}
     {@const notifications = item.href === appRoutes.notifications}
-    {@const label = notifications && unreadNotificationCount > 0 ? `Notifications, ${formatNumber(unreadNotificationCount)} unread` : item.label}
+    {@const label = notifications && unreadNotificationCount > 0 ? localized("Notifications, :count unread", { count: formatNumber(unreadNotificationCount) }, page.data.locale, page.data.messages) : item.label}
     <Sidebar.MenuItem>
         <Sidebar.MenuButton isActive={isActive(item.href)} data-active={isActive(item.href) ? "true" : undefined} tooltipContent={compact ? label : undefined}
             tooltipContentProps={{ role: "tooltip", portalProps: { to: "#localized-app" } }}

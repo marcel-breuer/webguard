@@ -9,7 +9,7 @@ import {
     resolveFormatLocale,
 } from "../../src/lib/i18n/formatters.ts";
 import { resolveLocale } from "../../src/lib/i18n/locales.ts";
-import { translate } from "../../src/lib/i18n/localize.ts";
+import { localized, translate } from "../../src/lib/i18n/localize.ts";
 import { monitoringTypeName } from "../../src/lib/monitoring-type.ts";
 
 describe("availabilityState", () => {
@@ -75,9 +75,40 @@ describe("translate", () => {
         expect(translate("Today", "en")).toBe("Today");
     });
 
-    it("keeps the German title suffix out of other languages", () => {
-        expect(translate("Acme | Status pages | WebGuard", "de")).toBe("Acme | Statusseiten | WebGuard");
-        expect(translate("Acme | Status pages | WebGuard", "fr")).toBe("Acme | Status pages | WebGuard");
+});
+
+describe("localized", () => {
+    const messages = {
+        ":count incident": ":count Vorfall",
+        ":count incidents": ":count Vorfälle",
+        "Last checked :value": "Zuletzt geprüft :value",
+        ":name | Status pages | WebGuard": ":name | Statusseiten | WebGuard",
+    };
+    const englishMessages = {
+        ":count incident": ":count incident",
+        ":count incidents": ":count incidents",
+        "Last checked :value": "Last checked :value",
+    };
+
+    it("translates templates before inserting formatted replacements", () => {
+        expect(localized("Last checked :value", { value: "28.12.2026, 14:30" }, "de", messages))
+            .toBe("Zuletzt geprüft 28.12.2026, 14:30");
+        expect(localized("Last checked :value", { value: "12/28/2026, 2:30 PM" }, "en", englishMessages))
+            .toBe("Last checked 12/28/2026, 2:30 PM");
+    });
+
+    it("supports caller-selected singular and plural templates", () => {
+        expect(localized(":count incident", { count: "1" }, "de", messages)).toBe("1 Vorfall");
+        expect(localized(":count incidents", { count: "1.234" }, "de", messages)).toBe("1.234 Vorfälle");
+        expect(localized(":count incidents", { count: "1,234" }, "en", englishMessages)).toBe("1,234 incidents");
+    });
+
+    it("keeps localized interpolated text stable when translated again", () => {
+        const title = localized(":name | Status pages | WebGuard", { name: "Acme" }, "de", messages);
+
+        expect(title).toBe("Acme | Statusseiten | WebGuard");
+        expect(translate(title, "de", messages)).toBe(title);
+        expect(translate(title, "fr", messages)).toBe(title);
     });
 });
 

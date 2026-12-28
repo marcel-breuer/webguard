@@ -5,202 +5,10 @@ export interface LocalizeOptions {
     messages: TranslationMessages;
 }
 
-function interpolate(template: string, replacements: Record<string, string>): string {
-    return template.replace(/:([A-Za-z0-9_]+)/g, (_, key: string) => replacements[key] ?? `:${key}`);
-}
+export type TranslationReplacements = Record<string, string | number>;
 
-function dynamicMessage(
-    messages: TranslationMessages,
-    key: string,
-    replacements: Record<string, string>,
-    fallback: string,
-): string {
-    return interpolate(messages[key] ?? fallback, replacements);
-}
-
-function translateDynamic(value: string, messages: TranslationMessages): string | undefined {
-    const unread = value.match(/^Notifications, ([\d.,\u00a0\u202f]+) unread$/);
-
-    if (unread) {
-        return dynamicMessage(messages, "Notifications, :count unread", { count: unread[1] }, value);
-    }
-
-    const unreadTitle = value.match(/^Notifications \(([\d.,\u00a0\u202f]+) unread\)$/);
-
-    if (unreadTitle) {
-        return dynamicMessage(messages, "Notifications (:count unread)", { count: unreadTitle[1] }, value);
-    }
-
-    const checkedEvery = value.match(/^Checked every ([\d.,\u00a0\u202f]+) (minutes|seconds)$/);
-
-    if (checkedEvery) {
-        const unit = checkedEvery[2] === "minutes" ? "minutes" : "seconds";
-
-        return dynamicMessage(messages, `Checked every :value ${unit}`, { value: checkedEvery[1] }, `Checked every :value ${unit}`);
-    }
-
-    const downtime = value.match(/^([\d.,\u00a0\u202f]+) (incident|incidents), ([\d.,\u00a0\u202f]+)% downtime$/);
-
-    if (downtime) {
-        const key = `:count ${downtime[2]}, :percent downtime`;
-
-        return dynamicMessage(messages, key, { count: downtime[1], percent: downtime[3] }, value);
-    }
-
-    const loadedChecks = value.match(/^([\d.,\u00a0\u202f]+) loaded checks · Live and archived data$/);
-
-    if (loadedChecks) {
-        return dynamicMessage(messages, ":count loaded checks · Live and archived data", { count: loadedChecks[1] }, value);
-    }
-
-    const duration = value.match(/^(.* · )([\d.,\u00a0\u202f]+)(h|m)(?: ([\d.,\u00a0\u202f]+)m)?$/);
-
-    if (duration) {
-        if (duration[3] === "h" && duration[4]) {
-            return `${duration[1]}${dynamicMessage(messages, ":hours h :minutes min", { hours: duration[2], minutes: duration[4] }, ":hours h :minutes min")}`;
-        }
-
-        if (duration[3] === "h") {
-            return `${duration[1]}${dynamicMessage(messages, ":hours h", { hours: duration[2] }, ":hours h")}`;
-        }
-
-        return `${duration[1]}${dynamicMessage(messages, ":minutes min", { minutes: duration[2] }, ":minutes min")}`;
-    }
-
-    const firstResults = value.match(/^The first monitoring results can take up to ([\d.,\u00a0\u202f]+) minutes, based on the configured check interval\.$/);
-
-    if (firstResults) {
-        return dynamicMessage(
-            messages,
-            "The first monitoring results can take up to :minutes minutes, based on the configured check interval.",
-            { minutes: firstResults[1] },
-            value,
-        );
-    }
-
-    const since = value.match(/^Since (.+)$/);
-
-    if (since) {
-        return dynamicMessage(messages, "Since :value", { value: since[1] }, value);
-    }
-
-    const validUntil = value.match(/^Valid until (.+)$/);
-
-    if (validUntil) {
-        return dynamicMessage(messages, "Valid until :value", { value: validUntil[1] }, value);
-    }
-
-    const starts = value.match(/^Starts (.+)$/);
-
-    if (starts) {
-        return dynamicMessage(messages, "Starts :value", { value: starts[1] }, value);
-    }
-
-    const availabilityFor = value.match(/^Availability for (.+)$/);
-
-    if (availabilityFor) {
-        return dynamicMessage(messages, "Availability for :value", { value: availabilityFor[1] }, value);
-    }
-
-    const lastChecked = value.match(/^Last checked (.+)$/);
-
-    if (lastChecked) {
-        return dynamicMessage(messages, "Last checked :value", { value: lastChecked[1] }, value);
-    }
-
-    const lastDays = value.match(/^Last ([\d.,\u00a0\u202f]+) days$/);
-
-    if (lastDays) {
-        return dynamicMessage(messages, "Last :value days", { value: lastDays[1] }, value);
-    }
-
-    const incidentCount = value.match(/^([\d.,\u00a0\u202f]+) incidents?$/);
-
-    if (incidentCount) {
-        const count = Number(incidentCount[1].replace(/[.,\u00a0\u202f]/g, ""));
-        const key = count === 1 ? ":count incident" : ":count incidents";
-
-        return dynamicMessage(messages, key, { count: incidentCount[1] }, value);
-    }
-
-    const groupSummary = value.match(/^([\d.,\u00a0\u202f]+) monitorings · ([\d.,\u00a0\u202f]+) healthy(?: · ([\d.,\u00a0\u202f]+) down)?$/);
-
-    if (groupSummary) {
-        const key = groupSummary[3]
-            ? ":monitorings monitorings · :healthy healthy · :down down"
-            : ":monitorings monitorings · :healthy healthy";
-
-        return dynamicMessage(messages, key, {
-            monitorings: groupSummary[1],
-            healthy: groupSummary[2],
-            down: groupSummary[3] ?? "",
-        }, value);
-    }
-
-    const statusPageSummary = value.match(/^([\d.,\u00a0\u202f]+) components · ([\d.,\u00a0\u202f]+) monitorings$/);
-
-    if (statusPageSummary) {
-        return dynamicMessage(messages, ":components components · :monitorings monitorings", {
-            components: statusPageSummary[1],
-            monitorings: statusPageSummary[2],
-        }, value);
-    }
-
-    const namedMonitorings = value.match(/^(.* · )([\d.,\u00a0\u202f]+) monitorings$/);
-
-    if (namedMonitorings) {
-        return `${namedMonitorings[1]}${dynamicMessage(messages, ":count monitorings", { count: namedMonitorings[2] }, namedMonitorings[0])}`;
-    }
-
-    const pagination = value.match(/^([\d.,\u00a0\u202f]+)–([\d.,\u00a0\u202f]+) of ([\d.,\u00a0\u202f]+) incidents$/);
-
-    if (pagination) {
-        return dynamicMessage(messages, ":from–:to of :total incidents", {
-            from: pagination[1],
-            to: pagination[2],
-            total: pagination[3],
-        }, value);
-    }
-
-    const showing = value.match(/^Showing ([\d.,\u00a0\u202f]+) of ([\d.,\u00a0\u202f]+) entries$/);
-
-    if (showing) {
-        return dynamicMessage(messages, "Showing :count of :total entries", { count: showing[1], total: showing[2] }, value);
-    }
-
-    const totalMonitorings = value.match(/^Total monitorings: ([\d.,\u00a0\u202f]+)$/);
-
-    if (totalMonitorings) {
-        return dynamicMessage(messages, "Total monitorings: :count", { count: totalMonitorings[1] }, value);
-    }
-
-    const websites = value.match(/^([\d.,\u00a0\u202f]+) websites$/);
-
-    if (websites) {
-        return dynamicMessage(messages, ":count websites", { count: websites[1] }, value);
-    }
-
-    const monitorings = value.match(/^([\d.,\u00a0\u202f]+) monitorings$/);
-
-    if (monitorings) {
-        return dynamicMessage(messages, ":count monitorings", { count: monitorings[1] }, value);
-    }
-
-    const minutes = value.match(/^([\d.,\u00a0\u202f]+) min$/);
-
-    if (minutes) {
-        return dynamicMessage(messages, ":minutes min", { minutes: minutes[1] }, value);
-    }
-
-    const compactDuration = value.match(/^([\d.,\u00a0\u202f]+) h(?: ([\d.,\u00a0\u202f]+) min)?$/);
-
-    if (compactDuration) {
-        return compactDuration[2]
-            ? dynamicMessage(messages, ":hours h :minutes min", { hours: compactDuration[1], minutes: compactDuration[2] }, value)
-            : dynamicMessage(messages, ":hours h", { hours: compactDuration[1] }, value);
-    }
-
-    return undefined;
+function interpolate(template: string, replacements: TranslationReplacements): string {
+    return template.replace(/:([A-Za-z0-9_]+)/g, (_, key: string) => String(replacements[key] ?? `:${key}`));
 }
 
 export function translate(value: string, locale: string, messages: TranslationMessages = {}): string {
@@ -209,13 +17,18 @@ export function translate(value: string, locale: string, messages: TranslationMe
     const leading = value.match(/^\s*/)?.[0] ?? "";
     const trailing = value.match(/\s*$/)?.[0] ?? "";
     const content = value.trim();
-    const translated = messages[content]
-        ?? translateDynamic(content, messages)
-        ?? (locale === "de" && content.endsWith(" | Status pages | WebGuard")
-            ? `${content.slice(0, -" | Status pages | WebGuard".length)} | Statusseiten | WebGuard`
-            : content);
+    const translated = messages[content] ?? content;
 
     return `${leading}${translated}${trailing}`;
+}
+
+export function localized(
+    template: string,
+    replacements: TranslationReplacements = {},
+    locale: string,
+    messages: TranslationMessages = {},
+): string {
+    return interpolate(translate(template, locale, messages), replacements);
 }
 
 const sourceText = new WeakMap<Node, string>();

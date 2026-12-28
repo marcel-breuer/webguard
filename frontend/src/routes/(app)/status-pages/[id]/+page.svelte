@@ -21,7 +21,7 @@
     import Select from "#lib/components/Select.svelte";
     import StatusBadge from "#lib/components/StatusBadge.svelte";
     import StatusPageWebhooks from "#lib/components/StatusPageWebhooks.svelte";
-    import { translate } from "#lib/i18n/localize.ts";
+    import { localized, translate } from "#lib/i18n/localize.ts";
     import { page } from "$app/state";
     import { appRoutes } from "#lib/routes.ts";
     import Textarea from "#lib/components/Textarea.svelte";
@@ -146,7 +146,7 @@
     }
 </script>
 
-<svelte:head><title>{statusPage.name} | Status pages | WebGuard</title></svelte:head>
+<svelte:head><title>{localized(":name | Status pages | WebGuard", { name: statusPage.name }, page.data.locale, page.data.messages)}</title></svelte:head>
 
 <PageContainer width="wide">
     <PageHeader title={statusPage.name} description={statusPage.description ?? undefined} back={{ href: appRoutes.statusPages, label: t("Status pages") }}>
