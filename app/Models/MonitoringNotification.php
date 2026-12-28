@@ -20,6 +20,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Lang;
 
 /**
  * @property Carbon|null $user_read_at
@@ -87,6 +88,67 @@ class MonitoringNotification extends Model
     public function statusChangeKey(bool $maintenanceActive = false): string
     {
         return 'notifications.status_change.' . $this->statusChangeIdentifier($maintenanceActive);
+    }
+
+    public function translatedMessageFor(string $locale): string
+    {
+        if (is_array($snapshot = $this->metadata['regional_consensus'] ?? null)) {
+            $status = in_array($snapshot['status'] ?? null, ['regional', 'global'], true) ? $snapshot['status'] : 'regional';
+            $affectedLocations = is_array($snapshot['affected_locations'] ?? null)
+                ? array_values(array_map('strval', $snapshot['affected_locations']))
+                : [];
+
+            return Lang::get('notifications.regional_consensus.message', [
+                'classification' => Lang::get('notifications.regional_consensus.statuses.' . $status, [], $locale),
+                'failed_count' => count($affectedLocations),
+                'reporting' => (int) ($snapshot['reporting_locations'] ?? 0),
+                'total' => (int) ($snapshot['total_locations'] ?? 0),
+                'required' => (int) ($snapshot['required_failures'] ?? 0),
+                'failed_locations' => $affectedLocations === [] ? '—' : implode(', ', $affectedLocations),
+                'unavailable_locations' => Lang::get('notifications.regional_consensus.none', [], $locale),
+            ], $locale);
+        }
+
+        if ($this->type === NotificationType::STATUS_CHANGE) {
+            $status = self::extractStatusChangeIdentifierFromMessage($this->message);
+
+            if (! in_array($status, ['up', 'down'], true)) {
+                return $this->message;
+            }
+
+            return Lang::get('notifications.status_messages.' . $status, ['name' => $this->monitoring->name], $locale);
+        }
+
+        if ($this->type === NotificationType::SSL_EXPIRY) {
+            return match ($this->message) {
+                'SSL_EXPIRED' => Lang::get('notifications.ssl_messages.expired', ['name' => $this->monitoring->name], $locale),
+                'SSL_EXPIRING' => Lang::get('notifications.ssl_messages.expiring', ['name' => $this->monitoring->name], $locale),
+                default => $this->message,
+            };
+        }
+
+        if ($this->type === NotificationType::DOMAIN_EXPIRY) {
+            return match ($this->message) {
+                'DOMAIN_EXPIRED' => Lang::get('notifications.domain_messages.expired', ['name' => $this->monitoring->name], $locale),
+                'DOMAIN_EXPIRING' => Lang::get('notifications.domain_messages.expiring', ['name' => $this->monitoring->name], $locale),
+                default => $this->message,
+            };
+        }
+
+        if ($this->type === NotificationType::PERFORMANCE && ($this->metadata['alert_kind'] ?? null) === 'historical_response_time') {
+            $messageType = $this->message === 'DEGRADED' ? 'degraded' : 'recovered';
+
+            return Lang::get('notifications.performance_messages.' . $messageType, [
+                'name' => $this->monitoring?->name ?? '',
+                'location' => $this->metadata['location_code'] ?? 'default',
+                'current_ms' => $this->metadata['response_time_ms'] ?? 0,
+                'baseline_ms' => $this->metadata['baseline_median_ms'] ?? 0,
+                'increase_percent' => $this->metadata['increase_percent'] ?? 0,
+            ], $locale);
+        }
+
+        // For other types, return the original message.
+        return $this->message;
     }
 
     protected static function booted(): void
@@ -239,48 +301,7 @@ class MonitoringNotification extends Model
      */
     protected function translatedMessage(): Attribute
     {
-        return Attribute::make(get: function () {
-            if ($this->type === NotificationType::STATUS_CHANGE) {
-                $status = self::extractStatusChangeIdentifierFromMessage($this->message);
-
-                if (! in_array($status, ['up', 'down'], true)) {
-                    return $this->message;
-                }
-
-                return __('notifications.status_messages.' . $status, ['name' => $this->monitoring->name]);
-            }
-
-            if ($this->type === NotificationType::SSL_EXPIRY) {
-                return match ($this->message) {
-                    'SSL_EXPIRED' => __('notifications.ssl_messages.expired', ['name' => $this->monitoring->name]),
-                    'SSL_EXPIRING' => __('notifications.ssl_messages.expiring', ['name' => $this->monitoring->name]),
-                    default => $this->message,
-                };
-            }
-
-            if ($this->type === NotificationType::DOMAIN_EXPIRY) {
-                return match ($this->message) {
-                    'DOMAIN_EXPIRED' => __('notifications.domain_messages.expired', ['name' => $this->monitoring->name]),
-                    'DOMAIN_EXPIRING' => __('notifications.domain_messages.expiring', ['name' => $this->monitoring->name]),
-                    default => $this->message,
-                };
-            }
-
-            if ($this->type === NotificationType::PERFORMANCE && ($this->metadata['alert_kind'] ?? null) === 'historical_response_time') {
-                $messageType = $this->message === 'DEGRADED' ? 'degraded' : 'recovered';
-
-                return __('notifications.performance_messages.' . $messageType, [
-                    'name' => $this->monitoring?->name ?? '',
-                    'location' => $this->metadata['location_code'] ?? 'default',
-                    'current_ms' => $this->metadata['response_time_ms'] ?? 0,
-                    'baseline_ms' => $this->metadata['baseline_median_ms'] ?? 0,
-                    'increase_percent' => $this->metadata['increase_percent'] ?? 0,
-                ]);
-            }
-
-            // For other types, return the original message
-            return $this->message;
-        });
+        return Attribute::make(get: fn (): string => $this->translatedMessageFor((string) app()->getLocale()));
     }
 
     /**

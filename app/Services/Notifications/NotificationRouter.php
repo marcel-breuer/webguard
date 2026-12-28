@@ -34,7 +34,8 @@ class NotificationRouter
         TeamsChannelDriver $teamsChannelDriver,
         WebhookChannelDriver $webhookChannelDriver,
         MobilePushChannelDriver $mobilePushChannelDriver,
-        EmailChannelDriver $emailChannelDriver
+        EmailChannelDriver $emailChannelDriver,
+        private readonly NotificationPayloadLocalizer $notificationPayloadLocalizer
     ) {
         $this->drivers = [
             $slackChannelDriver->channel() => $slackChannelDriver,
@@ -58,6 +59,10 @@ class NotificationRouter
         $hasSuccess = false;
 
         foreach ($channels as $channel => $config) {
+            $locale = $channel === 'email' ? $user->mailLocale() : ($user->locale ?: (string) config('app.locale'));
+            $channelPayload = is_string($notificationPayload->meta['notification_id'] ?? null)
+                ? $notificationPayload->withMessage($this->notificationPayloadLocalizer->messageFor($notificationPayload, $locale))
+                : $notificationPayload;
             $driver = $this->drivers[$channel] ?? null;
 
             if (! $driver) {
@@ -72,7 +77,7 @@ class NotificationRouter
                 ]);
                 $this->logDelivery(
                     $user,
-                    $notificationPayload,
+                    $channelPayload,
                     $channel,
                     NotificationDeliveryStatus::SKIPPED,
                     $monitoringNotificationId,
@@ -82,29 +87,29 @@ class NotificationRouter
                 continue;
             }
 
-            if ($this->shouldDefer($user, $notificationPayload, $channel)) {
+            if ($this->shouldDefer($user, $channelPayload, $channel)) {
                 $schedule = is_array($user->quiet_hours) ? $user->quiet_hours : [];
                 $deliverAfter = $this->quietHoursEnd($schedule);
                 DeferredNotification::query()->create([
                     'user_id' => $user->id,
                     'channel' => $channel,
-                    'payload' => $notificationPayload->toArray(),
+                    'payload' => $channelPayload->toArray(),
                     'deliver_after' => $deliverAfter,
                 ]);
-                $this->logDelivery($user, $notificationPayload, $channel, NotificationDeliveryStatus::DEFERRED, $monitoringNotificationId, 'Deferred until quiet hours end.');
+                $this->logDelivery($user, $channelPayload, $channel, NotificationDeliveryStatus::DEFERRED, $monitoringNotificationId, 'Deferred until quiet hours end.');
                 $hasSuccess = true;
 
                 continue;
             }
 
             try {
-                $channelPayload = in_array($channel, ['email', 'slack', 'teams', 'telegram', 'discord'], true)
-                    ? $notificationPayload
-                    : $this->withoutAcknowledgementLink($notificationPayload);
-                $driver->send($channelPayload, $config);
+                $outboundPayload = in_array($channel, ['email', 'slack', 'teams', 'telegram', 'discord'], true)
+                    ? $channelPayload
+                    : $this->withoutAcknowledgementLink($channelPayload);
+                $driver->send($outboundPayload, $config);
                 $this->logDelivery(
                     $user,
-                    $notificationPayload,
+                    $channelPayload,
                     $channel,
                     NotificationDeliveryStatus::SENT,
                     $monitoringNotificationId,
@@ -127,7 +132,7 @@ class NotificationRouter
                 ]);
                 $this->logDelivery(
                     $user,
-                    $notificationPayload,
+                    $channelPayload,
                     $channel,
                     NotificationDeliveryStatus::FAILED,
                     $monitoringNotificationId,
