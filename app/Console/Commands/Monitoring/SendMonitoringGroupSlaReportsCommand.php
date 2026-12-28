@@ -53,6 +53,7 @@ class SendMonitoringGroupSlaReportsCommand extends Command
 
                     try {
                         Mail::to($group->user->email)
+                            ->locale($group->user?->mailLocale())
                             ->send(new MonitoringGroupSlaReportMail($group, $report, $this->monitoringGroupSlaReportService->csv($report)));
                     } catch (Throwable $throwable) {
                         report($throwable);

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Enums\PublicLanguage;
 use App\Models\Monitoring;
 use App\Models\StatusPage;
 use App\Services\PublicStatusSubscriptionService;
@@ -22,7 +23,7 @@ class PublicStatusSubscriptionController extends Controller
     {
         $validated = $request->validate(['email' => ['required', 'string', 'email', 'max:255']]);
         $resource = $this->publicStatusResourceResolver->resolve($statusPage);
-        $this->publicStatusSubscriptionService->subscribe($statusPage, $validated['email']);
+        $this->publicStatusSubscriptionService->subscribe($statusPage, $validated['email'], PublicLanguage::fromRequest($request));
 
         return to_route('public-status-pages.show', [
             'statusPage' => $resource,

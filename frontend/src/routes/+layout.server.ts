@@ -1,4 +1,5 @@
 import type { LayoutServerLoad } from "./$types";
+import { resolveLocale } from "#lib/i18n/locales.ts";
 import type { TranslationMessages } from "#lib/i18n/localize.ts";
 
 interface TranslationResponse {
@@ -7,10 +8,8 @@ interface TranslationResponse {
     };
 }
 
-export const load: LayoutServerLoad = async ({ cookies, fetch, request }) => {
-    const cookieLocale = cookies.get("webguard_locale");
-    const preferredLocale = request.headers.get("accept-language")?.toLowerCase().startsWith("de") ? "de" : "en";
-    const locale = cookieLocale === "de" || cookieLocale === "en" ? cookieLocale : preferredLocale;
+export const load: LayoutServerLoad = async ({ cookies, fetch, request, route }) => {
+    const locale = resolveLocale(route.id, cookies.get("webguard_locale"), request.headers.get("accept-language"));
     let messages: TranslationMessages = {};
 
     try {

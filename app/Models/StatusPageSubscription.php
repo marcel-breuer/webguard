@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use Illuminate\Contracts\Translation\HasLocalePreference;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Attributes\Table;
@@ -21,13 +22,14 @@ use LogicException;
     'status_page_id',
     'monitoring_id',
     'email',
+    'locale',
     'confirmation_token_hash',
     'unsubscribe_token',
     'verified_at',
 ])]
 #[Table(name: 'status_page_subscriptions', key: 'id', keyType: 'string')]
 #[WithoutIncrementing]
-class StatusPageSubscription extends Model
+class StatusPageSubscription extends Model implements HasLocalePreference
 {
     /** @use HasFactory<Factory<self>> */
     use HasFactory;
@@ -58,6 +60,11 @@ class StatusPageSubscription extends Model
     public function statusPageResource(): StatusPage|Monitoring
     {
         return $this->statusPage ?? $this->monitoring ?? throw new LogicException('The status page subscription has no owner.');
+    }
+
+    public function preferredLocale(): ?string
+    {
+        return $this->locale;
     }
 
     public function markVerified(): void

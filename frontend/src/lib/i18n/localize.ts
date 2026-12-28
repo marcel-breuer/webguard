@@ -204,14 +204,14 @@ function translateDynamic(value: string, messages: TranslationMessages): string 
 }
 
 export function translate(value: string, locale: string, messages: TranslationMessages = {}): string {
-    if (locale !== "de") return value;
+    if (locale === "en") return value;
 
     const leading = value.match(/^\s*/)?.[0] ?? "";
     const trailing = value.match(/\s*$/)?.[0] ?? "";
     const content = value.trim();
     const translated = messages[content]
         ?? translateDynamic(content, messages)
-        ?? (content.endsWith(" | Status pages | WebGuard")
+        ?? (locale === "de" && content.endsWith(" | Status pages | WebGuard")
             ? `${content.slice(0, -" | Status pages | WebGuard".length)} | Statusseiten | WebGuard`
             : content);
 
@@ -225,7 +225,7 @@ let sourceTitle: string | null = null;
 function localizeTextNode(node: Node, options: LocalizeOptions): void {
     const currentValue = node.nodeValue ?? "";
     const sourceValue = sourceText.get(node);
-    const value = sourceValue === undefined || (currentValue !== sourceValue && currentValue !== translate(sourceValue, "de", options.messages))
+    const value = sourceValue === undefined || (currentValue !== sourceValue && currentValue !== translate(sourceValue, options.locale, options.messages))
         ? currentValue
         : sourceValue;
 
@@ -246,7 +246,7 @@ function localizeElement(element: Element, options: LocalizeOptions): void {
 
         const attributes = sourceAttributes.get(element) ?? new Map<string, string>();
         const sourceValue = attributes.get(attribute);
-        const value = sourceValue === undefined || (currentValue !== sourceValue && currentValue !== translate(sourceValue, "de", options.messages))
+        const value = sourceValue === undefined || (currentValue !== sourceValue && currentValue !== translate(sourceValue, options.locale, options.messages))
             ? currentValue
             : sourceValue;
 

@@ -41,6 +41,7 @@ use Spatie\Activitylog\Support\LogOptions;
  * @property Carbon|null $privacy_accepted_at
  * @property string|null $package_id
  * @property string|null $format_locale
+ * @property string|null $mail_locale
  * @property array<string, mixed>|null $notification_channels
  * @property Carbon|null $notification_channels_hint_seen_at
  * @property Carbon|null $first_run_notification_tested_at
@@ -78,6 +79,7 @@ use Spatie\Activitylog\Support\LogOptions;
     'package_id',
     'locale',
     'format_locale',
+    'mail_locale',
     'theme',
     'avatar',
     'notification_channels',
@@ -106,6 +108,14 @@ class User extends Authenticatable implements MustVerifyEmail
     use HasUlids;
     use LogsActivity;
     use Notifiable;
+
+    /**
+     * The language of account emails: the chosen email language, otherwise the interface language.
+     */
+    public function mailLocale(): string
+    {
+        return $this->mail_locale ?? $this->locale ?? (string) config('app.locale');
+    }
 
     /**
      * Get all monitorings that belong to the user.

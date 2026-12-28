@@ -2,11 +2,13 @@
     import { FieldError } from "#lib/components/ui/field/index.ts";
     import * as DropdownMenu from "#lib/components/ui/dropdown-menu/index.ts";
     import { FirstPartyApiError, requestFirstPartyApi } from "#lib/api/client.ts";
+    import { interfaceLocales, type LocaleOption } from "#lib/i18n/locales.ts";
     import NavIcon from "#lib/components/NavIcon.svelte";
     import ChevronDownIcon from "@lucide/svelte/icons/chevron-down";
 
     interface Props {
         initialLocale: string;
+        options?: LocaleOption[];
         endpoint?: string | null;
         menuAlign?: "left" | "right";
         menuPlacement?: "above" | "below";
@@ -15,15 +17,11 @@
         onOpen?: () => void;
     }
 
-    let { initialLocale, endpoint = "/api/locale", menuAlign = "left", menuPlacement = "above", variant = "sidebar", open = $bindable(false), onOpen }: Props = $props();
+    let { initialLocale, options = interfaceLocales, endpoint = "/api/locale", menuAlign = "left", menuPlacement = "above", variant = "sidebar", open = $bindable(false), onOpen }: Props = $props();
     let locale = $state("");
     let saving = $state(false);
     let error = $state("");
 
-    const options = [
-        { value: "en", label: "English", shortLabel: "EN" },
-        { value: "de", label: "Deutsch", shortLabel: "DE" },
-    ];
     const guestLocaleCookieMaxAge = 60 * 60 * 24 * 365;
 
     $effect(() => {

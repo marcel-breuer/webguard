@@ -16,9 +16,9 @@ use App\Models\StatusPage;
 use App\Models\User;
 use App\Services\IncidentAcknowledgementLink;
 use App\Services\Notifications\FlappingStatusService;
+use App\Services\Notifications\GroupedAlertBuffer;
 use App\Services\Notifications\MonitoringNotificationPreferenceResolver;
 use App\Services\Notifications\MonitoringNotificationStateService;
-use App\Services\Notifications\GroupedAlertBuffer;
 use App\Services\Notifications\NotificationPayload;
 use App\Services\Notifications\NotificationRouter;
 use Illuminate\Console\Attributes\Description;
@@ -323,7 +323,7 @@ class DispatchStatusChangeNotificationsCommand extends Command
             $monitoring->statusPageSubscriptions()
                 ->verified()
                 ->each(function ($subscription) use ($monitoring, $monitoringNotification, $status): void {
-                    Mail::to($subscription->email)->send(
+                    Mail::to($subscription)->send(
                         new PublicStatusPageStatusUpdateMail($subscription, $monitoring, $monitoringNotification, $status)
                     );
                 });
@@ -339,7 +339,7 @@ class DispatchStatusChangeNotificationsCommand extends Command
             ->get()
             ->each(function (StatusPage $statusPage) use ($monitoring, $monitoringNotification, $status): void {
                 $statusPage->subscriptions->each(function ($subscription) use ($monitoring, $monitoringNotification, $status): void {
-                    Mail::to($subscription->email)->send(
+                    Mail::to($subscription)->send(
                         new PublicStatusPageStatusUpdateMail($subscription, $monitoring, $monitoringNotification, $status)
                     );
                 });
