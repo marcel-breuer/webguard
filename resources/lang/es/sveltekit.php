@@ -1020,6 +1020,8 @@ return [
         'English (United States) · 1,234.56' => 'Inglés (Estados Unidos) · 1,234.56',
         'French (France) · 1 234,56' => 'Francés (Francia) · 1 234,56',
         'Spanish (Spain) · 1.234,56' => 'Español (España) · 1.234,56',
+        'Italian (Italy) · 1.234,56' => 'Italiano (Italia) · 1.234,56',
+        'Portuguese (Brazil) · 1.234,56' => 'Portugués (Brasil) · 1.234,56',
         'New password' => 'Contraseña nueva',
         'No notification channels are configured.' => 'No hay canales de notificación configurados.',
         'Notification settings' => 'Ajustes de notificación',

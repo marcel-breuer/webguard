@@ -1,7 +1,7 @@
 export type DateTimeFormatOptions = Intl.DateTimeFormatOptions;
 
 const languageFormatLocales: Record<string, string> = { de: "de-DE", fr: "fr-FR", es: "es-ES", it: "it-IT", pt: "pt-BR" };
-const supportedFormatLocales = new Set(["de-DE", "en-GB", "en-US", "fr-FR", "es-ES"]);
+const supportedFormatLocales = new Set(["de-DE", "en-GB", "en-US", "fr-FR", "es-ES", "it-IT", "pt-BR"]);
 
 export function resolveFormatLocale(preference: string | null | undefined, language: string): string {
     if (typeof preference === "string" && supportedFormatLocales.has(preference)) {

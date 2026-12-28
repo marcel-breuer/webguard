@@ -44,7 +44,7 @@ class PublicLanguageTest extends TestCase
     {
         $english = array_merge(...array_values(require lang_path('en/sveltekit.php')));
 
-        foreach (['fr', 'es'] as $locale) {
+        foreach (['fr', 'es', 'it', 'pt'] as $locale) {
             $texts = array_merge(...array_values(require lang_path($locale . '/sveltekit.php')));
 
             $this->assertSame([], array_values(array_diff(array_keys($english), array_keys($texts))), $locale);
@@ -153,7 +153,7 @@ class PublicLanguageTest extends TestCase
         $this->assertStringContainsString('Crítica', $html);
     }
 
-    public function test_italian_and_portuguese_cover_emails_but_not_the_interface(): void
+    public function test_italian_and_portuguese_cover_emails_and_the_interface(): void
     {
         foreach (['it' => 'non è raggiungibile.', 'pt' => 'está fora do ar.'] as $locale => $headline) {
             $user = User::factory()->make(['locale' => 'en', 'mail_locale' => $locale]);
@@ -165,7 +165,7 @@ class PublicLanguageTest extends TestCase
 
             $this->assertStringContainsString('<html lang="' . $locale . '">', $html);
             $this->assertStringContainsString($headline, $html);
-            $this->assertFalse(SupportedLanguage::isSupported($locale));
+            $this->assertTrue(SupportedLanguage::isSupported($locale));
 
             foreach (['notifications.alert_messages', 'notifications.regional_consensus', 'notifications.performance_messages', 'admin.server_instances.health', 'app.legal.privacy_policy', 'incident_acknowledgement.confirm', 'team.mail.invitation.action'] as $key) {
                 $this->assertTrue(Lang::hasForLocale($key, $locale), $locale . ': ' . $key);

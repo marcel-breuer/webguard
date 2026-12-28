@@ -2,8 +2,23 @@
 
 declare(strict_types=1);
 
-// Only the entries that public emails need. Every other key falls back to English.
+// Only the entries that the application uses. Every other key falls back to English.
 return [
+    'read' => 'Lida',
+    'status' => [
+        'success' => 'Bem-sucedido',
+        'redirect' => 'Redirecionamento',
+        'client_error' => 'Erro do cliente',
+        'server_error' => 'Erro do servidor',
+        'unknown' => 'Desconhecido',
+        'maintenance' => 'Manutenção',
+    ],
+    'status_change' => [
+        'up' => 'Última mudança de status: monitor recuperado.',
+        'down' => 'Última mudança de status: monitor fora do ar.',
+        'unknown' => 'Última mudança de status: status desconhecido.',
+        'maintenance' => 'Última mudança de status: monitor em manutenção.',
+    ],
     'status_messages' => [
         'up' => 'O status do monitor :name mudou para UP',
         'down' => 'O status do monitor :name mudou para DOWN',
