@@ -20,6 +20,7 @@ use App\Services\Notifications\GroupedAlertBuffer;
 use App\Services\Notifications\MonitoringNotificationPreferenceResolver;
 use App\Services\Notifications\MonitoringNotificationStateService;
 use App\Services\Notifications\NotificationPayload;
+use App\Services\Notifications\NotificationPayloadLocalizer;
 use App\Services\Notifications\NotificationRouter;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
@@ -131,7 +132,7 @@ class DispatchStatusChangeNotificationsCommand extends Command
             if ($isFlappingNotification) {
                 $message = sprintf('%s is flapping. Notifications are grouped until it remains stable.', $monitoring->name);
             } elseif (is_array($regionalConsensus)) {
-                $message = $this->regionalConsensusMessage($regionalConsensus);
+                $message = NotificationPayloadLocalizer::regionalConsensusMessage($regionalConsensus, (string) app()->getLocale());
             } elseif ($hasHistoricalResponseTimeDetails) {
                 $message = $notification->translated_message;
             } else {
@@ -275,39 +276,6 @@ class DispatchStatusChangeNotificationsCommand extends Command
                     });
                 }
             });
-    }
-
-    /** @param array<string, mixed> $snapshot */
-    private function regionalConsensusMessage(array $snapshot): string
-    {
-        $status = in_array($snapshot['status'] ?? null, ['regional', 'global'], true)
-            ? $snapshot['status']
-            : 'regional';
-        $affectedLocations = is_array($snapshot['affected_locations'] ?? null)
-            ? array_values(array_map('strval', $snapshot['affected_locations']))
-            : [];
-        $unavailableLocations = is_array($snapshot['locations'] ?? null)
-            ? collect($snapshot['locations'])
-                ->filter(static fn (mixed $location): bool => is_array($location) && in_array($location['availability'] ?? null, ['stale', 'missing'], true))
-                ->map(static fn (array $location): string => sprintf(
-                    '%s (%s)',
-                    (string) ($location['code'] ?? ''),
-                    __('notifications.regional_consensus.availability.' . $location['availability'])
-                ))
-                ->implode(', ')
-            : '';
-
-        return __('notifications.regional_consensus.message', [
-            'classification' => __('notifications.regional_consensus.statuses.' . $status),
-            'failed_count' => count($affectedLocations),
-            'reporting' => (int) ($snapshot['reporting_locations'] ?? 0),
-            'total' => (int) ($snapshot['total_locations'] ?? 0),
-            'required' => (int) ($snapshot['required_failures'] ?? 0),
-            'failed_locations' => $affectedLocations === [] ? '—' : implode(', ', $affectedLocations),
-            'unavailable_locations' => $unavailableLocations === ''
-                ? __('notifications.regional_consensus.none')
-                : $unavailableLocations,
-        ]);
     }
 
     private function dispatchPublicStatusSubscriberEmails(

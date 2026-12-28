@@ -6,6 +6,7 @@ namespace App\Models;
 
 use App\Enums\NotificationType;
 use App\Models\Scopes\UserScope;
+use App\Services\Notifications\NotificationPayloadLocalizer;
 use Illuminate\Database\Eloquent\Attributes\Appends;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
@@ -93,20 +94,7 @@ class MonitoringNotification extends Model
     public function translatedMessageFor(string $locale): string
     {
         if (is_array($snapshot = $this->metadata['regional_consensus'] ?? null)) {
-            $status = in_array($snapshot['status'] ?? null, ['regional', 'global'], true) ? $snapshot['status'] : 'regional';
-            $affectedLocations = is_array($snapshot['affected_locations'] ?? null)
-                ? array_values(array_map('strval', $snapshot['affected_locations']))
-                : [];
-
-            return Lang::get('notifications.regional_consensus.message', [
-                'classification' => Lang::get('notifications.regional_consensus.statuses.' . $status, [], $locale),
-                'failed_count' => count($affectedLocations),
-                'reporting' => (int) ($snapshot['reporting_locations'] ?? 0),
-                'total' => (int) ($snapshot['total_locations'] ?? 0),
-                'required' => (int) ($snapshot['required_failures'] ?? 0),
-                'failed_locations' => $affectedLocations === [] ? '—' : implode(', ', $affectedLocations),
-                'unavailable_locations' => Lang::get('notifications.regional_consensus.none', [], $locale),
-            ], $locale);
+            return NotificationPayloadLocalizer::regionalConsensusMessage($snapshot, $locale);
         }
 
         if ($this->type === NotificationType::STATUS_CHANGE) {

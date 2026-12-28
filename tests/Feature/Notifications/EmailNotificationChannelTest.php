@@ -101,6 +101,7 @@ final class EmailNotificationChannelTest extends TestCase
             'notification_channels' => [
                 'email' => ['enabled' => true],
                 'slack' => ['enabled' => true, 'webhook_url' => 'https://hooks.slack.test/de'],
+                'webhook' => ['enabled' => true, 'url' => 'https://hooks.slack.test/webhook'],
             ],
         ]);
         $englishUser = User::factory()->create([
@@ -121,7 +122,7 @@ final class EmailNotificationChannelTest extends TestCase
             'name' => 'Checkout API',
             'target' => 'https://checkout.example.test',
             'notification_on_failure' => true,
-            'notification_channels' => ['email', 'slack'],
+            'notification_channels' => ['email', 'slack', 'webhook'],
         ]);
         MonitoringNotification::query()->create([
             'monitoring_id' => $monitoring->id,
@@ -144,8 +145,10 @@ final class EmailNotificationChannelTest extends TestCase
                 && $mail->locale === 'de'
                 && str_contains($mail->render(), 'Checkout API (https://checkout.example.test) ist jetzt NICHT VERFÜGBAR.');
         });
-        Http::assertSent(fn ($request): bool => str_contains((string) $request->data()['text'], 'Checkout API (https://checkout.example.test) ist jetzt NICHT VERFÜGBAR.'));
-        Http::assertSent(fn ($request): bool => str_contains((string) $request->data()['text'], 'Checkout API (https://checkout.example.test) changed status to DOWN.'));
+        Http::assertSent(fn ($request): bool => str_contains((string) ($request->data()['text'] ?? ''), 'Checkout API (https://checkout.example.test) ist jetzt NICHT VERFÜGBAR.'));
+        Http::assertSent(fn ($request): bool => $request->url() === 'https://hooks.slack.test/webhook'
+            && $request->data()['message'] === 'Checkout API (https://checkout.example.test) changed status to DOWN.');
+        Http::assertSent(fn ($request): bool => str_contains((string) ($request->data()['text'] ?? ''), 'Checkout API (https://checkout.example.test) changed status to DOWN.'));
     }
 
     public function test_team_incident_email_only_includes_acknowledgement_link_for_admin(): void

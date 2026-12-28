@@ -60,7 +60,8 @@ class NotificationRouter
 
         foreach ($channels as $channel => $config) {
             $locale = $channel === 'email' ? $user->mailLocale() : ($user->locale ?: (string) config('app.locale'));
-            $channelPayload = is_string($notificationPayload->meta['notification_id'] ?? null)
+            // Webhook consumers parse the message, so its wording stays independent of the account language.
+            $channelPayload = $channel !== 'webhook' && is_string($notificationPayload->meta['notification_id'] ?? null)
                 ? $notificationPayload->withMessage($this->notificationPayloadLocalizer->messageFor($notificationPayload, $locale))
                 : $notificationPayload;
             $driver = $this->drivers[$channel] ?? null;
