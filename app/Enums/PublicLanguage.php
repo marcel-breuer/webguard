@@ -15,6 +15,9 @@ enum PublicLanguage: string
     case DE = 'de';
     case FR = 'fr';
     case ES = 'es';
+    case IT = 'it';
+    // Brazilian Portuguese; visitors from Portugal get it too.
+    case PT = 'pt';
 
     /**
      * @return list<string>

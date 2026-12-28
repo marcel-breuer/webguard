@@ -69,7 +69,7 @@ class FrontendTranslationApiTest extends TestCase
 
     public function test_unsupported_locale_falls_back_to_the_english_catalog(): void
     {
-        $this->getJson(route('translations.index', ['locale' => 'it']))
+        $this->getJson(route('translations.index', ['locale' => 'nl']))
             ->assertOk()
             ->assertJsonPath('data.locale', 'en')
             ->assertJsonPath('data.messages.Service operations', 'Service operations')

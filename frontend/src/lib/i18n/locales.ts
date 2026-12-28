@@ -13,7 +13,11 @@ export const interfaceLocales: LocaleOption[] = [
 ];
 
 /** Languages of public status pages and emails. Keep in sync with App\Enums\PublicLanguage. */
-export const publicLocales: LocaleOption[] = [...interfaceLocales];
+export const publicLocales: LocaleOption[] = [
+    ...interfaceLocales,
+    { value: "it", label: "Italiano", shortLabel: "IT" },
+    { value: "pt", label: "Português (Brasil)", shortLabel: "PT" },
+];
 
 /** Resolves the visitor language for a route: cookie first, then browser preference, then English. */
 export function resolveLocale(

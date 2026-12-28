@@ -59,7 +59,7 @@ file path or arbitrary Laravel translation key.
 
 | Method | Path | Purpose |
 | --- | --- | --- |
-| `GET` | `/api/translations?locale=en|de|fr|es` | Return the requested locale, the English fallback locale, and the approved flat message catalog in `data` |
+| `GET` | `/api/translations?locale=en|de|fr|es|it|pt` | Return the requested locale, the English fallback locale, and the approved flat message catalog in `data` |
 
 The catalog files are grouped by UI domain (`common`, `navigation`,
 `monitorings`, `incidents`, `status_pages`, `admin`, `profile`, `teams`,
@@ -67,8 +67,8 @@ The catalog files are grouped by UI domain (`common`, `navigation`,
 `:value` and `:count`; SvelteKit performs interpolation after receiving the
 catalog. The management interface is available in English, German, French, and
 Spanish (`App\Enums\SupportedLanguage`). Public status pages and emails use
-`App\Enums\PublicLanguage`, which may contain a new language before the interface
-does; keys without a translation are then returned in English. Unsupported
+`App\Enums\PublicLanguage`, which also contains Italian and Brazilian Portuguese
+(`pt`). Their catalogs hold only the status page texts; keys without a translation are then returned in English. Unsupported
 locales fall back to English, and an unavailable catalog falls back to the
 original English source text in the browser.
 

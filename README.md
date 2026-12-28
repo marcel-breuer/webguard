@@ -25,7 +25,7 @@ The screenshots show demo data.
 - **Teams:** shared monitorings with admin and member roles.
 - **Automation:** REST API, [monitoring as code](docs/monitoring-as-code.md), [Prometheus metrics](docs/integrations/prometheus-grafana.md), and an [MCP server](docs/mcp.md) for AI agents.
 
-The interface, public status pages, and emails are available in English, German, French, and Spanish. The [feature overview](docs/features.md) describes everything in detail.
+The interface, public status pages, and emails are available in English, German, French, and Spanish; public status pages and emails also in Italian and Brazilian Portuguese. The [feature overview](docs/features.md) describes everything in detail.
 
 ## How it fits together
 

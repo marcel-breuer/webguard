@@ -1,0 +1,15 @@
+<?php
+
+declare(strict_types=1);
+
+// Only the entries that public emails need. Every other key falls back to English.
+return [
+    'name' => 'WebGuard',
+    'marketing_site' => 'Site do WebGuard',
+    'legal' => [
+        'footer_content' => 'Todos os direitos reservados.',
+        'imprint' => 'Informações legais',
+        'terms_of_use' => 'Termos de uso',
+        'privacy_policy' => 'Política de privacidade',
+    ],
+];
