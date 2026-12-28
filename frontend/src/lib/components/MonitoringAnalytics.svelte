@@ -9,7 +9,7 @@
     import { onMount, tick } from "svelte";
     import { FirstPartyApiError, requestFirstPartyApi } from "#lib/api/client.ts";
     import { formatDateTime, formatMonthYear, formatNumber, formatPercentage } from "#lib/i18n/format.ts";
-    import { translate } from "#lib/i18n/localize.ts";
+    import { localized as translateLocalized } from "#lib/i18n/localize.ts";
     import type { MonitoringDetailData, MonitoringDetailMeta, RegionalConsensusSnapshot } from "#lib/api/monitoring.ts";
     import Button from "#lib/components/Button.svelte";
     import IncidentDiagnosisPanel from "#lib/components/IncidentDiagnosis.svelte";
@@ -93,12 +93,8 @@
             : localized(":minutes min", { minutes: formatNumber(minutes) });
     }
 
-    function localized(template: string, replacements: Record<string, string | number> = {}): string {
-        return Object.entries(replacements).reduce(
-            (message, [key, value]) => message.replaceAll(":" + key, String(value)),
-            translate(template, page.data.locale, page.data.messages),
-        );
-    }
+    const localized = (template: string, replacements: Record<string, string | number> = {}): string =>
+        translateLocalized(template, replacements, page.data.locale, page.data.messages);
 
     function locationName(code: string): string {
         return locationLabels.find((location) => location.code === code)?.name ?? code;

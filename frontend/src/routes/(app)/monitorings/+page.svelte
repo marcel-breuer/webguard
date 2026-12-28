@@ -42,7 +42,7 @@
     import type { MonitoringTag } from "#lib/api/monitoring.ts";
     import { page } from "$app/state";
     import { goto } from "$app/navigation";
-    import { translate } from "#lib/i18n/localize.ts";
+    import { localized, translate } from "#lib/i18n/localize.ts";
     import { monitoringTypeName } from "#lib/monitoring-type.ts";
     import { fleetHourMetrics } from "#lib/fleet-health.ts";
 
@@ -294,10 +294,10 @@
             parts.push(`${text("Uptime")}: ${formatPercentage(metrics.uptimePercent, 2)}`);
         }
         if (point.downtime > 0) {
-            parts.push(`${text("Downtime")}: ${text(":minutes min").replace(":minutes", formatNumber(point.downtime))}`);
+            parts.push(`${text("Downtime")}: ${localized(":minutes min", { minutes: formatNumber(point.downtime) }, page.data.locale, page.data.messages)}`);
         }
         if (point.unknown > 0) {
-            parts.push(`${text("Unknown")}: ${text(":minutes min").replace(":minutes", formatNumber(point.unknown))}`);
+            parts.push(`${text("Unknown")}: ${localized(":minutes min", { minutes: formatNumber(point.unknown) }, page.data.locale, page.data.messages)}`);
         }
 
         return parts.join(" · ");
@@ -518,7 +518,7 @@
         {/if}
     {:else}
         <Card.Root as="section" class={`min-w-0 overflow-hidden ${selectedIds.length ? "pb-32 sm:pb-20" : ""}`} aria-labelledby="active-monitorings-heading">
-                <Card.Header class="gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5"><Card.Title id="active-monitorings-heading" class="text-base">{text("Monitorings")}</Card.Title><p class="text-xs font-medium tabular-nums text-wg-text-muted" aria-live="polite">{text("Showing :shown of :total monitorings").replace(":shown", formatNumber(visibleMonitorings.length)).replace(":total", formatNumber(monitorings.meta.total))}</p></Card.Header>
+                <Card.Header class="gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5"><Card.Title id="active-monitorings-heading" class="text-base">{text("Monitorings")}</Card.Title><p class="text-xs font-medium tabular-nums text-wg-text-muted" aria-live="polite">{localized("Showing :shown of :total monitorings", { shown: formatNumber(visibleMonitorings.length), total: formatNumber(monitorings.meta.total) }, page.data.locale, page.data.messages)}</p></Card.Header>
                 {#if visibleMonitorings.length === 0}
                     <Empty.Root class="items-start gap-0 rounded-none border-0 p-6 text-left text-sm text-wg-text-muted md:p-6">{text("No monitorings match the selected filters.")}</Empty.Root>
                 {:else}

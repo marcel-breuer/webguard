@@ -8,7 +8,7 @@
     import { formatDateTime, formatLocale, formatNumber } from "#lib/i18n/format.ts";
     import { goto } from "$app/navigation";
     import { page } from "$app/state";
-    import { translate } from "#lib/i18n/localize.ts";
+    import { localized, translate } from "#lib/i18n/localize.ts";
     import Button from "#lib/components/Button.svelte";
     import * as DropdownMenu from "#lib/components/ui/dropdown-menu/index.ts";
     import EmptyState from "#lib/components/EmptyState.svelte";
@@ -74,8 +74,7 @@
             ? ":count unread notification across your accessible monitorings."
             : ":count unread notifications across your accessible monitorings.";
 
-        return translate(template, page.data.locale, page.data.messages)
-            .replace(":count", formatNumber(meta.unread_count));
+        return localized(template, { count: formatNumber(meta.unread_count) }, page.data.locale, page.data.messages);
     }
 
     function eventLabel(entry: NotificationEntry): string {

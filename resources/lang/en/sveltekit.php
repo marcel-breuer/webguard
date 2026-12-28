@@ -1458,6 +1458,7 @@ return [
         ':minutes min' => ':minutes min',
         ':hours h' => ':hours h',
         ':hours h :minutes min' => ':hours h :minutes min',
+        ':name | Status pages | WebGuard' => ':name | Status pages | WebGuard',
         'On call' => 'On call',
         'Current coverage across your teams' => 'Current coverage across your teams',
         'On call now' => 'On call now',

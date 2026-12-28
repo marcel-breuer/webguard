@@ -12,7 +12,7 @@
     import { formatNumber } from "#lib/i18n/format.ts";
     import { formatDateTime } from "#lib/i18n/format.ts";
     import { FirstPartyApiError, requestFirstPartyApi } from "#lib/api/client.ts";
-    import { translate } from "#lib/i18n/localize.ts";
+    import { localized, translate } from "#lib/i18n/localize.ts";
     import Button from "#lib/components/Button.svelte";
     import Card from "#lib/components/Card.svelte";
     import { Badge } from "#lib/components/ui/badge/index.ts";
@@ -340,7 +340,7 @@
 <svelte:head><title>{data.data.name} | WebGuard</title></svelte:head>
 <PageContainer width="wide">
  <PageHeader title={data.data.name} description={data.data.description ?? undefined} back={{ href: appRoutes.teams, label: text("Teams") }}>
-     {#snippet details()}<p class="m-0 text-[13px] leading-5 text-wg-text-muted">{text(":count monitorings").replace(":count", formatNumber(data.data.monitoring_count))}</p>{/snippet}
+     {#snippet details()}<p class="m-0 text-[13px] leading-5 text-wg-text-muted">{localized(":count monitorings", { count: formatNumber(data.data.monitoring_count) }, page.data.locale, page.data.messages)}</p>{/snippet}
      {#snippet actions()}
          {#if data.data.can_manage}<Button class="min-h-9" onclick={() => inviteOpen = true}>{text("Invite member")}</Button>{/if}<DropdownMenu.Root><DropdownMenu.Trigger class="flex size-9 shrink-0 items-center justify-center rounded-control border border-wg-border text-wg-text-muted hover:bg-wg-surface-muted focus-visible:ring-2 focus-visible:ring-wg-focus" aria-label={text("Team actions")} title={text("Team actions")}><MoreHorizontal class="size-4" aria-hidden="true" /></DropdownMenu.Trigger><DropdownMenu.Content variant="raised" class="w-48 p-1.5 text-wg-text" align="end" sideOffset={8} portalProps={{ to: "#localized-app" }}>{#if data.data.can_manage}<DropdownMenu.Item class="cursor-pointer px-3 py-2" onSelect={() => (editOpen = true)}>{text("Edit team")}</DropdownMenu.Item><DropdownMenu.Separator /><DropdownMenu.Item variant="destructive" class="cursor-pointer px-3 py-2" onSelect={() => (deleteOpen = true)}>{text("Delete team")}</DropdownMenu.Item><DropdownMenu.Separator />{/if}<DropdownMenu.Item variant="destructive" class="cursor-pointer px-3 py-2" onSelect={() => (leaveOpen = true)}>{text("Leave team")}</DropdownMenu.Item></DropdownMenu.Content></DropdownMenu.Root>
      {/snippet}

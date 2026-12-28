@@ -9,7 +9,7 @@
     import TriangleAlert from "@lucide/svelte/icons/triangle-alert";
     import { enhance } from "$app/forms";
     import { formatDateTime, formatNumber, formatPercentage } from "#lib/i18n/format.ts";
-    import { translate, type TranslationMessages } from "#lib/i18n/localize.ts";
+    import { localized as localizeTemplate, translate, type TranslationMessages } from "#lib/i18n/localize.ts";
     import { publicLocales } from "#lib/i18n/locales.ts";
     import Button from "#lib/components/Button.svelte";
     import Input from "#lib/components/Input.svelte";
@@ -65,10 +65,7 @@
     }
 
     function localized(template: string, replacements: Record<string, string | number> = {}): string {
-        return Object.entries(replacements).reduce(
-            (message, [key, value]) => message.replaceAll(`:${key}`, String(value)),
-            text(template),
-        );
+        return localizeTemplate(template, replacements, data.locale, data.messages);
     }
 
     function statusAccentForeground(value: string | null | undefined): string | undefined {
