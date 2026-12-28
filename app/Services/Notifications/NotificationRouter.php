@@ -139,6 +139,11 @@ class NotificationRouter
         return $hasSuccess;
     }
 
+    public function hasActiveChannel(User $user, string $channel): bool
+    {
+        return $this->resolveChannels($user, [$channel]) !== [];
+    }
+
     private function shouldDefer(User $user, NotificationPayload $payload, string $channel): bool
     {
         $schedule = is_array($user->quiet_hours) ? $user->quiet_hours : [];
@@ -178,11 +183,6 @@ class NotificationRouter
         }
 
         return $end->setTimezone((string) config('app.timezone'));
-    }
-
-    public function hasActiveChannel(User $user, string $channel): bool
-    {
-        return $this->resolveChannels($user, [$channel]) !== [];
     }
 
     /**
