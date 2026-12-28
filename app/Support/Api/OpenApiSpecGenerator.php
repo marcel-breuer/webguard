@@ -202,7 +202,7 @@ final class OpenApiSpecGenerator
         ];
 
         if ($name === 'app.profile.notification-settings.update' && $method === 'PATCH') {
-            $operation['description'] = 'Only supplied top-level settings are updated. Omitted settings keep their stored values. When notification_channels is supplied, omitted channels in that object retain the existing form behavior: they are disabled, except omitted email and mobile_push settings are kept.';
+            $operation['description'] = 'Only supplied top-level settings are updated. Omitted settings keep their stored values. A supplied quiet_hours object replaces the stored one, so send it completely. When notification_channels is supplied, omitted channels in that object retain the existing form behavior: they are disabled, except omitted email and mobile_push settings are kept.';
         }
 
         if ($isPublic) {

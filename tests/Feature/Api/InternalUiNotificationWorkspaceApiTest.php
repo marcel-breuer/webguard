@@ -125,6 +125,27 @@ final class InternalUiNotificationWorkspaceApiTest extends TestCase
         $this->assertSame('weekly', $fresh->unread_notifications_reminder_frequency);
     }
 
+    public function test_web_form_can_turn_off_quiet_hours_and_email_summaries(): void
+    {
+        $user = User::factory()->create();
+        $user->forceFill([
+            'quiet_hours' => ['enabled' => true, 'starts_at' => '22:00', 'ends_at' => '07:00', 'timezone' => 'UTC', 'channels' => ['email']],
+            'monitoring_digest_enabled' => true,
+            'unread_notifications_reminder_enabled' => true,
+        ])->save();
+
+        // Browsers omit unchecked checkboxes; the form sends hidden zeros only for the summaries.
+        $this->actingAs($user)->patch(route('app.profile.notification-settings.update'), [
+            'quiet_hours' => ['starts_at' => '22:00', 'ends_at' => '07:00', 'timezone' => 'UTC'],
+            'monitoring_digest_enabled' => '0',
+            'unread_notifications_reminder_enabled' => '0',
+        ])->assertOk()
+            ->assertJsonPath('data.quiet_hours.enabled', false)
+            ->assertJsonPath('data.quiet_hours.channels', [])
+            ->assertJsonPath('data.monitoring_digest_enabled', false)
+            ->assertJsonPath('data.unread_notifications_reminder_enabled', false);
+    }
+
     public function test_demo_user_can_read_but_cannot_change_notification_settings(): void
     {
         $user = User::factory()->create([

@@ -75,7 +75,8 @@ class NotificationBoardService
                 default => 'info',
             };
 
-            return [
+            /** @var array<string, mixed> $entry */
+            $entry = [
                 'id' => $monitoringNotification->id,
                 'event_type' => $eventType,
                 'severity' => $severity,
@@ -91,6 +92,8 @@ class NotificationBoardService
                 ],
                 'cursor' => $this->encodeCursor($monitoringNotification),
             ];
+
+            return $entry;
         });
     }
 
