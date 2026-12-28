@@ -2,8 +2,23 @@
 
 declare(strict_types=1);
 
-// Only the entries that public emails need. Every other key falls back to English.
+// Only the entries that the application uses. Every other key falls back to English.
 return [
+    'read' => 'Letta',
+    'status' => [
+        'success' => 'Riuscito',
+        'redirect' => 'Reindirizzamento',
+        'client_error' => 'Errore del client',
+        'server_error' => 'Errore del server',
+        'unknown' => 'Sconosciuto',
+        'maintenance' => 'Manutenzione',
+    ],
+    'status_change' => [
+        'up' => 'Ultimo cambio di stato: monitor ripristinato.',
+        'down' => 'Ultimo cambio di stato: monitor non raggiungibile.',
+        'unknown' => 'Ultimo cambio di stato: stato sconosciuto.',
+        'maintenance' => 'Ultimo cambio di stato: monitor in manutenzione.',
+    ],
     'status_messages' => [
         'up' => 'Lo stato del monitor :name è passato a UP',
         'down' => 'Lo stato del monitor :name è passato a DOWN',
@@ -14,7 +29,7 @@ return [
         'performance_degraded' => 'Le prestazioni di :name (:target) sono peggiorate.',
         'performance_recovered' => 'Le prestazioni di :name (:target) sono tornate alla normalità.',
         'flapping' => ':name cambia stato di continuo. Le notifiche vengono raggruppate finché lo stato non resta stabile.',
-        'escalation' => ':name non è ancora raggiungibile; livello di escalation :step.',
+        'escalation' => ':name non è ancora raggiungibile; passaggio di escalation :step.',
         'ssl_subject' => 'Certificato SSL',
         'domain_subject' => 'Registrazione del dominio',
         'expiry_unknown' => ':subject di :name (:target): data di scadenza sconosciuta.',

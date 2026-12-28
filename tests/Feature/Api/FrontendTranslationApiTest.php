@@ -56,9 +56,9 @@ class FrontendTranslationApiTest extends TestCase
             ->assertJsonMissingPath('data.messages.dynamic');
     }
 
-    public function test_catalog_is_available_in_french_and_spanish(): void
+    public function test_catalog_is_available_in_every_other_interface_language(): void
     {
-        foreach (['fr' => ['Tous les systèmes sont opérationnels', 'Créer un moniteur'], 'es' => ['Todos los sistemas funcionan', 'Crear monitor']] as $locale => [$headline, $create]) {
+        foreach (['fr' => ['Tous les systèmes sont opérationnels', 'Créer un moniteur'], 'es' => ['Todos los sistemas funcionan', 'Crear monitor'], 'it' => ['Tutti i sistemi sono operativi', 'Crea monitor'], 'pt' => ['Todos os sistemas estão operacionais', 'Criar monitor']] as $locale => [$headline, $create]) {
             $this->getJson(route('translations.index', ['locale' => $locale]))
                 ->assertOk()
                 ->assertJsonPath('data.locale', $locale)

@@ -10,6 +10,9 @@ enum SupportedLanguage: string
     case DE = 'de';
     case FR = 'fr';
     case ES = 'es';
+    case IT = 'it';
+    // Brazilian Portuguese
+    case PT = 'pt';
 
     /**
      * @return list<string>
@@ -62,6 +65,8 @@ enum SupportedLanguage: string
             self::DE => 'Deutsch',
             self::FR => 'Français',
             self::ES => 'Español',
+            self::IT => 'Italiano',
+            self::PT => 'Português (Brasil)',
         };
     }
 }

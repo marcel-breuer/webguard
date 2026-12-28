@@ -6,12 +6,14 @@ import {
     formatPercentageForLocale,
     resolveFormatLocale,
 } from "../frontend/src/lib/i18n/formatters";
-import { translate } from "../frontend/src/lib/i18n/localize";
+import { localized } from "../frontend/src/lib/i18n/localize";
 
 describe("regional frontend formatting", () => {
     test("keeps formatting region independent from interface language and falls back safely", () => {
         expect(resolveFormatLocale("en-GB", "de")).toBe("en-GB");
-        expect(resolveFormatLocale("it-IT", "de")).toBe("de-DE");
+        expect(resolveFormatLocale("nl-NL", "de")).toBe("de-DE");
+        expect(resolveFormatLocale("it-IT", "de")).toBe("it-IT");
+        expect(resolveFormatLocale(null, "pt")).toBe("pt-BR");
         expect(resolveFormatLocale(null, "en")).toBe("en-US");
     });
 
@@ -46,8 +48,8 @@ describe("regional frontend formatting", () => {
             ":count loaded checks · Live and archived data": ":count geladene Prüfungen · Live- und Archivdaten",
         };
 
-        expect(translate("Showing 12.345 of 67.890 entries", "de", messages)).toBe("Zeige 12.345 von 67.890 Einträgen");
-        expect(translate("2026-10-24 · 1.234h 12m", "de", messages)).toBe("2026-10-24 · 1.234 Std. 12 Min.");
-        expect(translate("1.234 loaded checks · Live and archived data", "de", messages)).toBe("1.234 geladene Prüfungen · Live- und Archivdaten");
+        expect(localized("Showing :count of :total entries", { count: "12.345", total: "67.890" }, "de", messages)).toBe("Zeige 12.345 von 67.890 Einträgen");
+        expect(localized(":hours h :minutes min", { hours: "1.234", minutes: 12 }, "de", messages)).toBe("1.234 Std. 12 Min.");
+        expect(localized(":count loaded checks · Live and archived data", { count: "1.234" }, "de", messages)).toBe("1.234 geladene Prüfungen · Live- und Archivdaten");
     });
 });

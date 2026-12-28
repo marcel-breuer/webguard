@@ -101,6 +101,8 @@
                         <option value="en-US">English (United States) · 1,234.56</option>
                         <option value="fr-FR">French (France) · 1 234,56</option>
                         <option value="es-ES">Spanish (Spain) · 1.234,56</option>
+                        <option value="it-IT">Italian (Italy) · 1.234,56</option>
+                        <option value="pt-BR">Portuguese (Brazil) · 1.234,56</option>
                     </Select>
                 </Field>
                 </div>

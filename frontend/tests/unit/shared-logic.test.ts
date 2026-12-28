@@ -62,7 +62,8 @@ describe("resolveLocale", () => {
         ["/status/[id]", undefined, "it-IT", "it"],
         ["/status/[id]", undefined, "pt-BR,en;q=0.5", "pt"],
         ["/status/[id]", "xx", null, "en"],
-        ["/login", "it", "it-IT,de;q=0.5", "de"],
+        ["/login", "nl", "nl-NL,de;q=0.5", "de"],
+        ["/login", undefined, "pt-BR,pt;q=0.9", "pt"],
         ["/login", "fr", "de-DE", "fr"],
         [null, "de", null, "de"],
     ])("resolves %s with cookie %s and header %s to %s", (routeId, cookie, header, expected) => {
