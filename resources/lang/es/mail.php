@@ -3,6 +3,23 @@
 declare(strict_types=1);
 
 return [
+    'account_email' => [
+        'verification' => [
+            'subject' => 'Verifica tu dirección de correo electrónico',
+            'title' => 'Verifica tu dirección de correo electrónico',
+            'intro' => 'Confirma tu dirección de correo electrónico con el botón de abajo.',
+            'action' => 'Verificar dirección de correo',
+            'outro' => 'Si no has creado una cuenta, puedes ignorar este correo.',
+        ],
+        'password_reset' => [
+            'subject' => 'Restablece tu contraseña',
+            'title' => 'Restablece tu contraseña',
+            'intro' => 'Recibes este correo porque hemos recibido una solicitud para restablecer la contraseña de tu cuenta.',
+            'action' => 'Restablecer contraseña',
+            'expiry' => 'Este enlace caducará dentro de :count minutos.',
+            'outro' => 'Si no has solicitado restablecer la contraseña, puedes ignorar este correo.',
+        ],
+    ],
     'ssl_expiry_warning' => [
         'subject' => 'El certificado SSL de :monitoringName caduca pronto',
         'greeting' => 'Hola:',

@@ -258,6 +258,7 @@
                                 background-color: #ffffff;
                                 border: 1px solid #dcd9e8;
                                 border-top: 0;
+                                @yield('content-cell-style')
                             "
                         >
                             <div class="mail-content" style="color: #393d56; font-size: 15px; line-height: 1.6">

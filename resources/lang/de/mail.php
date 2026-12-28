@@ -3,6 +3,23 @@
 declare(strict_types=1);
 
 return [
+    'account_email' => [
+        'verification' => [
+            'subject' => 'Bestätigen Sie Ihre E-Mail-Adresse',
+            'title' => 'Bestätigen Sie Ihre E-Mail-Adresse',
+            'intro' => 'Bitte bestätigen Sie Ihre E-Mail-Adresse, indem Sie auf die Schaltfläche unten klicken.',
+            'action' => 'E-Mail-Adresse bestätigen',
+            'outro' => 'Falls Sie kein Konto erstellt haben, können Sie diese E-Mail ignorieren.',
+        ],
+        'password_reset' => [
+            'subject' => 'Setzen Sie Ihr Passwort zurück',
+            'title' => 'Setzen Sie Ihr Passwort zurück',
+            'intro' => 'Sie erhalten diese E-Mail, weil wir eine Anfrage zum Zurücksetzen Ihres Passworts erhalten haben.',
+            'action' => 'Passwort zurücksetzen',
+            'expiry' => 'Dieser Link läuft in :count Minuten ab.',
+            'outro' => 'Falls Sie keine Passwortzurücksetzung angefordert haben, können Sie diese E-Mail ignorieren.',
+        ],
+    ],
     'ssl_expiry_warning' => [
         'subject' => 'SSL-Zertifikat-Ablaufwarnung für :monitoringName',
         'greeting' => 'Hallo!',

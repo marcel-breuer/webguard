@@ -20,8 +20,10 @@ use App\Models\StatusPageSubscription;
 use App\Models\Team;
 use App\Models\TeamInvitation;
 use App\Models\User;
+use App\Services\Teams\TeamInvitationService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Date;
+use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
 class MailableContractTest extends TestCase
@@ -109,6 +111,31 @@ class MailableContractTest extends TestCase
         $rendered = (new TeamInvitationMail($teamInvitation, 'invite-token'))->render();
 
         $this->assertStringContainsString('Diese Einladung läuft am 01.01.2027 um 16:53 Uhr ab.', $rendered);
+    }
+
+    public function test_team_invitation_uses_invited_users_mail_locale_or_inviter_fallback(): void
+    {
+        Mail::fake();
+
+        $inviter = User::factory()->create([
+            'locale' => 'en',
+            'mail_locale' => 'en',
+        ]);
+        $recipient = User::factory()->create([
+            'email' => 'member@example.test',
+            'locale' => 'en',
+            'mail_locale' => 'de',
+        ]);
+        $team = Team::factory()->create([
+            'created_by_user_id' => $inviter->id,
+        ]);
+        $service = new TeamInvitationService;
+
+        $service->invite($team, $inviter, $recipient->email, TeamRole::MEMBER);
+        $service->invite($team, $inviter, 'new-member@example.test', TeamRole::MEMBER);
+
+        Mail::assertSent(TeamInvitationMail::class, static fn (TeamInvitationMail $mail): bool => $mail->hasTo($recipient->email) && $mail->locale === 'de');
+        Mail::assertSent(TeamInvitationMail::class, static fn (TeamInvitationMail $mail): bool => $mail->hasTo('new-member@example.test') && $mail->locale === 'en');
     }
 
     public function test_public_status_page_subscription_confirmation_mail_exposes_confirmation_contract(): void

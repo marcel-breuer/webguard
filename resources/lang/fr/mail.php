@@ -3,6 +3,23 @@
 declare(strict_types=1);
 
 return [
+    'account_email' => [
+        'verification' => [
+            'subject' => 'Confirmez votre adresse e-mail',
+            'title' => 'Confirmez votre adresse e-mail',
+            'intro' => 'Veuillez confirmer votre adresse e-mail en cliquant sur le bouton ci-dessous.',
+            'action' => 'Confirmer l’adresse e-mail',
+            'outro' => 'Si vous n’avez pas créé de compte, vous pouvez ignorer cet e-mail.',
+        ],
+        'password_reset' => [
+            'subject' => 'Réinitialisez votre mot de passe',
+            'title' => 'Réinitialisez votre mot de passe',
+            'intro' => 'Vous recevez cet e-mail, car nous avons reçu une demande de réinitialisation de votre mot de passe.',
+            'action' => 'Réinitialiser le mot de passe',
+            'expiry' => 'Ce lien expirera dans :count minutes.',
+            'outro' => 'Si vous n’avez pas demandé la réinitialisation de votre mot de passe, vous pouvez ignorer cet e-mail.',
+        ],
+    ],
     'ssl_expiry_warning' => [
         'subject' => 'Expiration prochaine du certificat SSL de :monitoringName',
         'greeting' => 'Bonjour,',
