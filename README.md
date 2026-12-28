@@ -8,6 +8,14 @@ WebGuard is a self-hostable monitoring platform for websites, APIs, servers, and
 
 A hosted version runs at [webguard.dev](https://webguard.dev).
 
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/monitorings-dark.png"><img src="docs/images/monitorings-light.png" alt="Monitoring list with fleet uptime over the last 24 hours and the status, uptime, and response time of each service"></picture>
+
+| Response time and locations | Public status page |
+| --- | --- |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/response-time-dark.png"><img src="docs/images/response-time-light.png" alt="Response time chart for 24 hours with the status reported by four check locations"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/status-page-dark.png"><img src="docs/images/status-page-light.png" alt="Public status page with overall status, uptime figures, an announcement, and daily history per service"></picture> |
+
+The screenshots show demo data.
+
 ## Features
 
 - **Checks:** HTTP, keywords, DNS records, SSL certificates, domain expiry, heartbeats for cron jobs, and server metrics.
