@@ -21,7 +21,8 @@ class NotificationPayload
         public readonly ?string $monitoringName,
         public readonly ?string $monitoringTarget,
         public readonly CarbonInterface $occurredAt,
-        public readonly array $meta = []
+        public readonly array $meta = [],
+        public readonly bool $isFlapping = false
     ) {}
 
     /**
@@ -40,6 +41,7 @@ class NotificationPayload
                 'target' => $this->monitoringTarget,
             ],
             'occurred_at' => $this->occurredAt->toIso8601String(),
+            'is_flapping' => $this->isFlapping,
             'meta' => $this->meta,
         ];
     }

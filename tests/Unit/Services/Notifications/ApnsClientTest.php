@@ -55,11 +55,24 @@ class ApnsClientTest extends TestCase
         ));
 
         Http::assertSent(fn ($request): bool => data_get($request->data(), 'aps.category') === 'MONITORING_ALERT'
+            && data_get($request->data(), 'is_flapping') === false
             && ! array_key_exists('incident_id', $request->data()));
     }
 
+    public function test_apns_payload_includes_structured_flapping_state(): void
+    {
+        (new ApnsClient())->sendToToken('device-token', $this->payload(
+            NotificationEventType::PERFORMANCE_DEGRADED,
+            ['notification_id' => 'notification-flapping'],
+            isFlapping: true,
+        ));
+
+        Http::assertSent(fn ($request): bool => data_get($request->data(), 'is_flapping') === true
+            && data_get($request->data(), 'event_type') === 'performance_degraded');
+    }
+
     /** @param array<string, mixed> $meta */
-    private function payload(NotificationEventType $eventType, array $meta): NotificationPayload
+    private function payload(NotificationEventType $eventType, array $meta, bool $isFlapping = false): NotificationPayload
     {
         return new NotificationPayload(
             eventType: $eventType,
@@ -71,6 +84,7 @@ class ApnsClientTest extends TestCase
             monitoringTarget: 'https://example.test',
             occurredAt: Date::parse('2026-12-06 09:00:00', 'UTC'),
             meta: $meta,
+            isFlapping: $isFlapping,
         );
     }
 }

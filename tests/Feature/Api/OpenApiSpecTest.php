@@ -78,6 +78,10 @@ class OpenApiSpecTest extends TestCase
         $metricsContent = $spec['paths']['/api/metrics']['get']['responses']['2XX']['content'];
         $this->assertArrayHasKey('text/plain; version=0.0.4', $metricsContent);
         $this->assertArrayHasKey('application/openmetrics-text; version=1.0.0', $metricsContent);
+        $this->assertStringContainsString(
+            'Only supplied top-level settings are updated.',
+            $spec['paths']['/api/profile/notification-settings']['patch']['description'],
+        );
 
         $operationIds = [];
         $tags = array_column($spec['tags'], 'name');

@@ -12,27 +12,46 @@ final class NotificationSettingsService
 {
     public function update(User $user, Request $request): void
     {
-        $user->notification_channels = $this->normalizeNotificationChannels($request);
-        $user->quiet_hours = [
-            'enabled' => $request->boolean('quiet_hours.enabled'),
-            'starts_at' => (string) $request->input('quiet_hours.starts_at', '22:00'),
-            'ends_at' => (string) $request->input('quiet_hours.ends_at', '07:00'),
-            'timezone' => (string) $request->input('quiet_hours.timezone', 'UTC'),
-            'channels' => array_values($request->input('quiet_hours.channels', [])),
-        ];
+        if ($request->has('notification_channels')) {
+            $user->notification_channels = $this->normalizeNotificationChannels($request);
+        }
+
+        if ($request->has('quiet_hours')) {
+            $user->quiet_hours = array_merge(
+                ['enabled' => false, 'starts_at' => '22:00', 'ends_at' => '07:00', 'timezone' => 'UTC', 'channels' => []],
+                is_array($user->quiet_hours) ? $user->quiet_hours : [],
+                [
+                    'enabled' => $request->has('quiet_hours.enabled')
+                        ? $request->boolean('quiet_hours.enabled')
+                        : (bool) data_get($user->quiet_hours, 'enabled', false),
+                    'starts_at' => (string) $request->input('quiet_hours.starts_at', data_get($user->quiet_hours, 'starts_at', '22:00')),
+                    'ends_at' => (string) $request->input('quiet_hours.ends_at', data_get($user->quiet_hours, 'ends_at', '07:00')),
+                    'timezone' => (string) $request->input('quiet_hours.timezone', data_get($user->quiet_hours, 'timezone', 'UTC')),
+                    'channels' => array_values($request->input('quiet_hours.channels', data_get($user->quiet_hours, 'channels', []))),
+                ],
+            );
+        }
+
         if ($request->has('group_alerts')) {
             $user->group_alerts = $request->boolean('group_alerts');
         }
-        $user->monitoring_digest_enabled = $request->boolean('monitoring_digest_enabled');
-        $user->monitoring_digest_frequency = $this->normalizeFrequency(
-            $request->input('monitoring_digest_frequency'),
-            'weekly'
-        );
-        $user->unread_notifications_reminder_enabled = $request->boolean('unread_notifications_reminder_enabled');
-        $user->unread_notifications_reminder_frequency = $this->normalizeFrequency(
-            $request->input('unread_notifications_reminder_frequency'),
-            'daily'
-        );
+
+        if ($request->has('monitoring_digest_enabled')) {
+            $user->monitoring_digest_enabled = $request->boolean('monitoring_digest_enabled');
+        }
+
+        if ($request->has('monitoring_digest_frequency')) {
+            $user->monitoring_digest_frequency = $this->normalizeFrequency($request->input('monitoring_digest_frequency'), 'weekly');
+        }
+
+        if ($request->has('unread_notifications_reminder_enabled')) {
+            $user->unread_notifications_reminder_enabled = $request->boolean('unread_notifications_reminder_enabled');
+        }
+
+        if ($request->has('unread_notifications_reminder_frequency')) {
+            $user->unread_notifications_reminder_frequency = $this->normalizeFrequency($request->input('unread_notifications_reminder_frequency'), 'daily');
+        }
+
         $user->save();
     }
 

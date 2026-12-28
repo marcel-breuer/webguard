@@ -267,6 +267,7 @@ class NotificationRouter
             monitoringTarget: $payload->monitoringTarget,
             occurredAt: $payload->occurredAt,
             meta: $meta,
+            isFlapping: $payload->isFlapping,
         );
     }
 }

@@ -181,6 +181,7 @@ class DispatchStatusChangeNotificationsCommand extends Command
                 monitoringTarget: $monitoring->target,
                 occurredAt: $notification->created_at,
                 meta: $metadata,
+                isFlapping: $isFlappingNotification,
             );
 
             $recipients = $isEscalationNotification

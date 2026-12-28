@@ -85,7 +85,7 @@ administrator role.
 | `PUT` | `/profile/password` | Update password through Laravel validation |
 | `GET`, `POST`, `DELETE` | `/profile/api-keys[/{apiKey}]` | List, create once, and revoke personal API keys |
 | `DELETE` | `/profile/account` | Schedule account deletion after password confirmation |
-| `GET`, `PATCH` | `/profile/notification-settings` | Read and persist notification-channel settings. `notification_channels.email` returns the derived, read-only `address` and `verified` fields; only `enabled` is persisted, and enabling requires a verified account email. Omitting `email` or `mobile_push` keeps the stored state. |
+| `GET`, `PATCH` | `/profile/notification-settings` | Read and persist notification-channel settings. PATCH updates supplied top-level settings and keeps omitted settings unchanged. Within a supplied `notification_channels` object, omitted channels retain existing form behavior: they are disabled, except omitted `email` or `mobile_push` settings are kept. `notification_channels.email` returns the derived, read-only `address` and `verified` fields; only `enabled` is persisted, and enabling requires a verified account email. |
 | `POST` | `/profile/notification-settings/{channel}/test` | Test a configured channel (`email` queues a test message to the verified account email) |
 
 ## Verified member workspace

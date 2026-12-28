@@ -5341,6 +5341,7 @@
                     "profile"
                 ],
                 "x-required-ability": "management:write",
+                "description": "Only supplied top-level settings are updated. Omitted settings keep their stored values. When notification_channels is supplied, omitted channels in that object retain the existing form behavior: they are disabled, except omitted email and mobile_push settings are kept.",
                 "requestBody": {
                     "required": false,
                     "content": {

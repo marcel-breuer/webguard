@@ -79,6 +79,7 @@ class NotificationBoardService
                 'id' => $monitoringNotification->id,
                 'event_type' => $eventType,
                 'severity' => $severity,
+                'is_flapping' => (bool) ($monitoringNotification->metadata['flapping'] ?? false),
                 'message' => $monitoringNotification->message,
                 'occurred_at' => $monitoringNotification->created_at?->toIso8601String(),
                 'read' => $monitoringNotification->user_read_at !== null,

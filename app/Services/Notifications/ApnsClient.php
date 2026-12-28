@@ -120,6 +120,7 @@ class ApnsClient
             'monitoring_target' => (string) $notificationPayload->monitoringTarget,
             'occurred_at' => $notificationPayload->occurredAt->toIso8601String(),
             'notification_id' => (string) data_get($notificationPayload->meta, 'notification_id', ''),
+            'is_flapping' => $notificationPayload->isFlapping,
         ];
 
         if ($isIncident && is_string($incidentId = data_get($notificationPayload->meta, 'incident_id'))) {
