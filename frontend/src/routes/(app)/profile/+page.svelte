@@ -9,7 +9,7 @@
     import { Badge } from "#lib/components/ui/badge/index.ts";
     import { untrack } from "svelte";
     import { page } from "$app/state";
-    import { publicLocales } from "#lib/i18n/locales.ts";
+    import { interfaceLocales, publicLocales } from "#lib/i18n/locales.ts";
     import { translate } from "#lib/i18n/localize.ts";
     import Button from "#lib/components/Button.svelte";
     import SettingsSection from "#lib/components/SettingsSection.svelte";
@@ -84,8 +84,7 @@
                 <div class="grid max-w-[36rem] gap-4">
                 <Field label="Language" hint="Choose the language used throughout the interface.">
                     <Select name="locale" bind:value={preferredLocale} required>
-                        <option value="en">English</option>
-                        <option value="de">Deutsch</option>
+                        {#each interfaceLocales as locale (locale.value)}<option value={locale.value}>{locale.label}</option>{/each}
                     </Select>
                 </Field>
                 <Field label="Email language" hint="Choose the language of alert, digest, and reminder emails.">
@@ -100,6 +99,8 @@
                         <option value="de-DE">German (Germany) · 1.234,56</option>
                         <option value="en-GB">English (United Kingdom) · 1,234.56</option>
                         <option value="en-US">English (United States) · 1,234.56</option>
+                        <option value="fr-FR">French (France) · 1 234,56</option>
+                        <option value="es-ES">Spanish (Spain) · 1.234,56</option>
                     </Select>
                 </Field>
                 </div>

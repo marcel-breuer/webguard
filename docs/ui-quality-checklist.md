@@ -20,7 +20,7 @@ monitoring list/detail pages, monitoring forms, status pages, and incident workb
 - [ ] Status is communicated with text or an accessible label in addition to color.
 - [ ] External links identify their destination and use safe target behavior.
 - [ ] Internal/private content is never rendered in public pages or public API responses.
-- [ ] English and German copy remain understandable with longer translated labels.
+- [ ] English, German, French, and Spanish copy remain understandable with longer translated labels.
 
 ## Responsive and visual quality
 
@@ -55,7 +55,7 @@ For affected surfaces, run the relevant browser checks at 1280px and 390px:
 - navigate to the page and verify the primary action;
 - tab through navigation, filters/forms, disclosures, and the primary action;
 - verify no console errors and no horizontal overflow;
-- repeat the visible-content check in English and German;
+- repeat the visible-content check in English, German, French, and Spanish;
 - verify public status pages do not expose internal incident metadata.
 
 Record any skipped check and create a follow-up issue for unresolved accessibility,

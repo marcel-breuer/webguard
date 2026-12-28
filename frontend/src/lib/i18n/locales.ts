@@ -4,18 +4,16 @@ export interface LocaleOption {
     shortLabel: string;
 }
 
-/** Languages of the management interface. */
+/** Languages of the management interface. Keep in sync with App\Enums\SupportedLanguage. */
 export const interfaceLocales: LocaleOption[] = [
     { value: "en", label: "English", shortLabel: "EN" },
     { value: "de", label: "Deutsch", shortLabel: "DE" },
-];
-
-/** Languages of public status pages and emails. Keep in sync with App\Enums\PublicLanguage. */
-export const publicLocales: LocaleOption[] = [
-    ...interfaceLocales,
     { value: "fr", label: "Français", shortLabel: "FR" },
     { value: "es", label: "Español", shortLabel: "ES" },
 ];
+
+/** Languages of public status pages and emails. Keep in sync with App\Enums\PublicLanguage. */
+export const publicLocales: LocaleOption[] = [...interfaceLocales];
 
 /** Resolves the visitor language for a route: cookie first, then browser preference, then English. */
 export function resolveLocale(

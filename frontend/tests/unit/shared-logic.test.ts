@@ -60,8 +60,8 @@ describe("resolveLocale", () => {
         ["/status/[id]/subscribers/unsubscribe/[token]", undefined, "it,es;q=0.5", "es"],
         ["/status/[id]", undefined, "it-IT", "en"],
         ["/status/[id]", "xx", null, "en"],
-        ["/login", "fr", "fr-FR,de;q=0.5", "de"],
-        ["/login", "fr", "fr-FR", "en"],
+        ["/login", "it", "it-IT,de;q=0.5", "de"],
+        ["/login", "fr", "de-DE", "fr"],
         [null, "de", null, "de"],
     ])("resolves %s with cookie %s and header %s to %s", (routeId, cookie, header, expected) => {
         expect(resolveLocale(routeId, cookie, header)).toBe(expected);
@@ -69,9 +69,10 @@ describe("resolveLocale", () => {
 });
 
 describe("translate", () => {
-    it("translates every language except the English source", () => {
+    it("uses the catalog and falls back to the source text", () => {
         expect(translate(" Today ", "fr", { Today: "Aujourd’hui" })).toBe(" Aujourd’hui ");
-        expect(translate("Today", "en", { Today: "Aujourd’hui" })).toBe("Today");
+        expect(translate("Incident status: monitoring", "en", { "Incident status: monitoring": "Monitoring" })).toBe("Monitoring");
+        expect(translate("Today", "en")).toBe("Today");
     });
 
     it("keeps the German title suffix out of other languages", () => {

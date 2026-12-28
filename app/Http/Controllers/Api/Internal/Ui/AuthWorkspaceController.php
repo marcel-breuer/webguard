@@ -63,7 +63,8 @@ final class AuthWorkspaceController extends Controller
             'email' => $validated['email'],
             'password' => Hash::make($validated['password']),
             'role' => UserRole::REGULAR,
-            // The interface has no version in these languages, so only emails can follow the visitor.
+            'locale' => app()->getLocale(),
+            // Without an interface version in the visitor language, only emails can follow it.
             'mail_locale' => SupportedLanguage::isSupported($publicLanguage->value) ? null : $publicLanguage->value,
             'terms_accepted_at' => now(),
             'privacy_accepted_at' => now(),

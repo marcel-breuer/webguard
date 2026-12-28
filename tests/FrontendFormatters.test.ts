@@ -11,7 +11,7 @@ import { translate } from "../frontend/src/lib/i18n/localize";
 describe("regional frontend formatting", () => {
     test("keeps formatting region independent from interface language and falls back safely", () => {
         expect(resolveFormatLocale("en-GB", "de")).toBe("en-GB");
-        expect(resolveFormatLocale("fr-FR", "de")).toBe("de-DE");
+        expect(resolveFormatLocale("it-IT", "de")).toBe("de-DE");
         expect(resolveFormatLocale(null, "en")).toBe("en-US");
     });
 

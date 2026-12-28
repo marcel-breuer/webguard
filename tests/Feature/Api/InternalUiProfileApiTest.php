@@ -135,8 +135,8 @@ final class InternalUiProfileApiTest extends TestCase
 
         $this->actingAs($member)
             ->patchJson(route('app.profile.preferences.update'), [
-                'locale' => 'fr',
-                'format_locale' => 'fr-FR',
+                'locale' => 'it',
+                'format_locale' => 'it-IT',
             ])
             ->assertUnprocessable()
             ->assertJsonValidationErrors(['locale', 'format_locale']);
