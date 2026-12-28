@@ -39,6 +39,21 @@ class PublicLanguageTest extends TestCase
         }
     }
 
+    public function test_every_interface_text_exists_in_every_interface_language(): void
+    {
+        $english = array_merge(...array_values(require lang_path('en/sveltekit.php')));
+
+        foreach (['fr', 'es'] as $locale) {
+            $texts = array_merge(...array_values(require lang_path($locale . '/sveltekit.php')));
+
+            $this->assertSame([], array_values(array_diff(array_keys($english), array_keys($texts))), $locale);
+
+            foreach ($english as $key => $text) {
+                $this->assertSame($this->placeholders($text), $this->placeholders($texts[$key]), $locale . ': ' . $key);
+            }
+        }
+    }
+
     public function test_every_status_page_text_exists_in_every_public_language(): void
     {
         $english = array_merge(...array_values(require lang_path('en/sveltekit.php')));

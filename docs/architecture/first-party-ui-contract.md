@@ -65,11 +65,12 @@ The catalog files are grouped by UI domain (`common`, `navigation`,
 `monitorings`, `incidents`, `status_pages`, `admin`, `profile`, `teams`,
 `maintenance`, and `dynamic`). Dynamic messages use named placeholders such as
 `:value` and `:count`; SvelteKit performs interpolation after receiving the
-catalog. The management interface is available in English and German. French and
-Spanish cover public status pages and emails only, so their catalogs contain just
-the status page texts and every other key is returned in English
-(`App\Enums\PublicLanguage`). Unsupported locales fall back to English, and an unavailable catalog
-falls back to the original English source text in the browser.
+catalog. The management interface is available in English, German, French, and
+Spanish (`App\Enums\SupportedLanguage`). Public status pages and emails use
+`App\Enums\PublicLanguage`, which may contain a new language before the interface
+does; keys without a translation are then returned in English. Unsupported
+locales fall back to English, and an unavailable catalog falls back to the
+original English source text in the browser.
 
 ## Account bootstrap and settings
 

@@ -97,7 +97,7 @@
     }
 
     function updateStatusLabel(status: string): string {
-        return text(status.charAt(0).toUpperCase() + status.slice(1));
+        return text(status === "resolved" ? "Resolved" : `Incident status: ${status}`);
     }
 
     function monitoringTypeLabel(type: string): string {

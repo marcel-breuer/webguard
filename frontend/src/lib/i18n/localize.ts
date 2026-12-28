@@ -204,7 +204,7 @@ function translateDynamic(value: string, messages: TranslationMessages): string 
 }
 
 export function translate(value: string, locale: string, messages: TranslationMessages = {}): string {
-    if (locale === "en") return value;
+    if (locale === "en") return messages[value] ?? value;
 
     const leading = value.match(/^\s*/)?.[0] ?? "";
     const trailing = value.match(/\s*$/)?.[0] ?? "";

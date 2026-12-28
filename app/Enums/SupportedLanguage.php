@@ -8,6 +8,8 @@ enum SupportedLanguage: string
 {
     case EN = 'en';
     case DE = 'de';
+    case FR = 'fr';
+    case ES = 'es';
 
     /**
      * @return list<string>
@@ -58,6 +60,8 @@ enum SupportedLanguage: string
         return match ($this) {
             self::EN => 'English',
             self::DE => 'Deutsch',
+            self::FR => 'Français',
+            self::ES => 'Español',
         };
     }
 }

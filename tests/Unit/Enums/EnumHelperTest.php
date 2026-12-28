@@ -35,15 +35,17 @@ class EnumHelperTest extends TestCase
 
     public function test_supported_language_helpers_expose_labels_and_cookie_contract(): void
     {
-        $this->assertSame(['en', 'de'], SupportedLanguage::values());
+        $this->assertSame(['en', 'de', 'fr', 'es'], SupportedLanguage::values());
         $this->assertSame(SupportedLanguage::EN, SupportedLanguage::default());
         $this->assertSame([
             'en' => 'English',
             'de' => 'Deutsch',
+            'fr' => 'Français',
+            'es' => 'Español',
         ], SupportedLanguage::toArray());
         $this->assertTrue(SupportedLanguage::isSupported('en'));
         $this->assertFalse(SupportedLanguage::isSupported(null));
-        $this->assertFalse(SupportedLanguage::isSupported('fr'));
+        $this->assertFalse(SupportedLanguage::isSupported('it'));
         $this->assertSame('webguard_locale', SupportedLanguage::cookieName());
         $this->assertSame(525600, SupportedLanguage::cookieDurationMinutes());
     }

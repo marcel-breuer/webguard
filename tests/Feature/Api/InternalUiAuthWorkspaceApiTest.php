@@ -76,7 +76,7 @@ final class InternalUiAuthWorkspaceApiTest extends TestCase
 
         $model = User::query()->where('email', 'new-member@example.test')->firstOrFail();
         $this->assertAuthenticatedAs($model);
-        $this->assertSame(['en', 'fr'], [$model->refresh()->locale, $model->mailLocale()]);
+        $this->assertSame(['fr', 'fr'], [$model->refresh()->locale, $model->mailLocale()]);
         Notification::assertSentTo($model, VerifyEmail::class);
     }
 

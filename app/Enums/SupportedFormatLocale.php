@@ -9,6 +9,8 @@ enum SupportedFormatLocale: string
     case DE_DE = 'de-DE';
     case EN_GB = 'en-GB';
     case EN_US = 'en-US';
+    case FR_FR = 'fr-FR';
+    case ES_ES = 'es-ES';
 
     /**
      * @return array<int, string>

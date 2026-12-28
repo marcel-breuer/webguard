@@ -7,7 +7,7 @@ namespace App\Enums;
 use Illuminate\Http\Request;
 
 /**
- * Languages of public status pages and emails. The management interface supports only SupportedLanguage.
+ * Languages of public status pages and emails. A new language can start here before SupportedLanguage adds it to the interface.
  */
 enum PublicLanguage: string
 {
