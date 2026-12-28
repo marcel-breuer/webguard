@@ -79,7 +79,7 @@ standard `422` JSON error shape, and authorization failures use the existing
 | `POST /api/session/logout` | Authenticated | Invalidates the browser session and returns `data.authenticated: false`; it does not redirect. |
 | `PATCH /api/appearance` | Authenticated member or admin | Persists a validated `light`, `dark`, or `system` preference and returns the persisted user ID and theme in the same response. Demo users remain read-only. |
 | `GET /sanctum/csrf-cookie` | Browser session | Laravel Sanctum CSRF bootstrap. SvelteKit calls it before its first unsafe same-origin request and sends Laravel's standard CSRF header/cookie pair. |
-| `GET /api/translations?locale=en|de` | Public read | Allowlisted SvelteKit translations from Laravel language files; unsupported locales fall back to English. |
+| `GET /api/translations?locale=en|de|fr|es` | Public read | Allowlisted SvelteKit translations from Laravel language files; unsupported locales fall back to English. |
 
 Verified workspace routes remain behind `verified`; the session and appearance
 contracts deliberately do not, matching the existing profile behavior. Every

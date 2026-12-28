@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Enums\PublicLanguage;
 use App\Mail\PublicStatusPageSubscriptionConfirmationMail;
 use App\Models\Monitoring;
 use App\Models\StatusPage;
@@ -16,17 +17,17 @@ class PublicStatusSubscriptionService
 {
     public function __construct(private readonly PublicStatusResourceResolver $publicStatusResourceResolver) {}
 
-    public function subscribe(string $identifier, string $email): void
+    public function subscribe(string $identifier, string $email, ?PublicLanguage $publicLanguage = null): void
     {
         $resource = $this->publicStatusResourceResolver->resolve($identifier);
 
         if ($resource instanceof StatusPage) {
-            $this->subscribeToStatusPage($resource, $email);
+            $this->subscribeToStatusPage($resource, $email, $publicLanguage);
 
             return;
         }
 
-        $this->subscribeToMonitoring($resource, $email);
+        $this->subscribeToMonitoring($resource, $email, $publicLanguage);
     }
 
     public function unsubscribe(string $identifier, string $email, string $token): bool
@@ -79,7 +80,7 @@ class PublicStatusSubscriptionService
         return true;
     }
 
-    private function subscribeToStatusPage(StatusPage $statusPage, string $email): void
+    private function subscribeToStatusPage(StatusPage $statusPage, string $email, ?PublicLanguage $publicLanguage): void
     {
         abort_unless($statusPage->is_public, 404);
         $statusPageSubscription = StatusPageSubscription::query()->firstOrNew([
@@ -96,12 +97,13 @@ class PublicStatusSubscriptionService
             'confirmation_token_hash' => StatusPageSubscription::hashToken($confirmationToken),
             'unsubscribe_token' => Str::random(48),
             'verified_at' => null,
+            'locale' => $publicLanguage?->value,
         ])->save();
 
-        Mail::to($statusPageSubscription->email)->send(new PublicStatusPageSubscriptionConfirmationMail($statusPageSubscription, $confirmationToken));
+        Mail::to($statusPageSubscription)->send(new PublicStatusPageSubscriptionConfirmationMail($statusPageSubscription, $confirmationToken));
     }
 
-    private function subscribeToMonitoring(Monitoring $monitoring, string $email): void
+    private function subscribeToMonitoring(Monitoring $monitoring, string $email, ?PublicLanguage $publicLanguage): void
     {
         abort_unless($monitoring->public_label_enabled, 404);
         $statusPageSubscription = StatusPageSubscription::query()->firstOrNew([
@@ -118,8 +120,9 @@ class PublicStatusSubscriptionService
             'confirmation_token_hash' => StatusPageSubscription::hashToken($confirmationToken),
             'unsubscribe_token' => Str::random(48),
             'verified_at' => null,
+            'locale' => $publicLanguage?->value,
         ])->save();
 
-        Mail::to($statusPageSubscription->email)->send(new PublicStatusPageSubscriptionConfirmationMail($statusPageSubscription, $confirmationToken));
+        Mail::to($statusPageSubscription)->send(new PublicStatusPageSubscriptionConfirmationMail($statusPageSubscription, $confirmationToken));
     }
 }

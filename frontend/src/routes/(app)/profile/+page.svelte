@@ -9,6 +9,7 @@
     import { Badge } from "#lib/components/ui/badge/index.ts";
     import { untrack } from "svelte";
     import { page } from "$app/state";
+    import { publicLocales } from "#lib/i18n/locales.ts";
     import { translate } from "#lib/i18n/localize.ts";
     import Button from "#lib/components/Button.svelte";
     import SettingsSection from "#lib/components/SettingsSection.svelte";
@@ -29,6 +30,7 @@
 
     let { data }: Props = $props();
     let preferredLocale = $state(untrack(() => data.session.user.locale));
+    let preferredMailLocale = $state(untrack(() => data.session.user.mail_locale ?? ""));
     let preferredFormatLocale = $state(untrack(() => data.session.user.format_locale ?? ""));
     let apiKeys = $state<ApiKeySummary[]>([]);
     let createOpen = $state(false);
@@ -84,6 +86,12 @@
                     <Select name="locale" bind:value={preferredLocale} required>
                         <option value="en">English</option>
                         <option value="de">Deutsch</option>
+                    </Select>
+                </Field>
+                <Field label="Email language" hint="Choose the language of alert, digest, and reminder emails.">
+                    <Select name="mail_locale" bind:value={preferredMailLocale}>
+                        <option value="">Same as interface</option>
+                        {#each publicLocales as locale (locale.value)}<option value={locale.value}>{locale.label}</option>{/each}
                     </Select>
                 </Field>
                 <Field label="Number, date and time format" hint="Choose how numbers, currencies, dates and times are displayed. This can differ from the interface language.">

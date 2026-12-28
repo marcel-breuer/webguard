@@ -26,6 +26,7 @@ final class ProfileController extends Controller
                 'data' => [
                     'locale' => $user->locale,
                     'format_locale' => $user->format_locale,
+                    'mail_locale' => $user->mail_locale,
                 ],
             ])
             ->withCookie(cookie(

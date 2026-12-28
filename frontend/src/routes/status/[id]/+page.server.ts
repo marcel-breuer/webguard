@@ -1,5 +1,6 @@
 import { error, fail, redirect } from "@sveltejs/kit";
 import type { PublicStatusPayload } from "#lib/api/public-status.ts";
+import { resolveLocale } from "#lib/i18n/locales.ts";
 import type { TranslationMessages } from "#lib/i18n/localize.ts";
 import type { Actions } from "./$types";
 
@@ -47,7 +48,7 @@ export async function load({ fetch, params, parent, url }) {
 }
 
 export const actions = {
-    default: async ({ fetch, params, request }) => {
+    default: async ({ cookies, fetch, params, request, route }) => {
         const formData = await request.formData();
         const email = String(formData.get("email") ?? "");
         const statusResponse = await fetch(`/api/public/status/${encodeURIComponent(params.id)}`, {
@@ -62,6 +63,7 @@ export const actions = {
             }
         }
 
+        formData.set("locale", resolveLocale(route.id, cookies.get("webguard_locale"), request.headers.get("accept-language")));
         const response = await fetch(`/api/public/status/${encodeURIComponent(params.id)}/subscribers`, {
             body: formData,
             headers: { Accept: "application/json" },

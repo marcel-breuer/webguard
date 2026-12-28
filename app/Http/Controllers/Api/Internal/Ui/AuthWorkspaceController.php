@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Internal\Ui;
 
+use App\Enums\PublicLanguage;
 use App\Enums\SupportedLanguage;
 use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
@@ -55,11 +56,15 @@ final class AuthWorkspaceController extends Controller
             'captcha.captcha' => __('auth.register.captcha_invalid'),
         ]);
 
+        $publicLanguage = PublicLanguage::fromRequest($request);
+
         $model = User::query()->create([
             'name' => $validated['name'],
             'email' => $validated['email'],
             'password' => Hash::make($validated['password']),
             'role' => UserRole::REGULAR,
+            // The interface has no version in these languages, so only emails can follow the visitor.
+            'mail_locale' => SupportedLanguage::isSupported($publicLanguage->value) ? null : $publicLanguage->value,
             'terms_accepted_at' => now(),
             'privacy_accepted_at' => now(),
         ]);

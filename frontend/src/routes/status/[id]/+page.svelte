@@ -10,6 +10,7 @@
     import { enhance } from "$app/forms";
     import { formatDateTime, formatNumber, formatPercentage } from "#lib/i18n/format.ts";
     import { translate, type TranslationMessages } from "#lib/i18n/localize.ts";
+    import { publicLocales } from "#lib/i18n/locales.ts";
     import Button from "#lib/components/Button.svelte";
     import Input from "#lib/components/Input.svelte";
     import AppearanceSelector from "#lib/components/AppearanceSelector.svelte";
@@ -269,7 +270,7 @@
                 </a>
                 <div class="flex shrink-0 gap-2" aria-label={text("Page preferences")}>
                     <AppearanceSelector endpoint={null} bind:open={appearanceOpen} onOpen={() => (localeOpen = false)} menuAlign="right" menuPlacement="below" variant="surface" />
-                    <LocaleSelector initialLocale={data.locale} endpoint={null} bind:open={localeOpen} onOpen={() => (appearanceOpen = false)} menuAlign="right" menuPlacement="below" variant="surface" />
+                    <LocaleSelector initialLocale={data.locale} options={publicLocales} endpoint={null} bind:open={localeOpen} onOpen={() => (appearanceOpen = false)} menuAlign="right" menuPlacement="below" variant="surface" />
                 </div>
             </div>
             <h1 class="mt-8 text-3xl leading-tight font-semibold">{text(data.name)}</h1>
@@ -446,7 +447,7 @@
                 <div class="mt-4 grid gap-4 sm:grid-cols-3">
                     {#each [7, 30, 90] as days}
                         <Card.Root class="wg-panel p-5">
-                            <p class="font-semibold">{text("Last")} {formatNumber(days)} {text("days")}</p>
+                            <p class="font-semibold">{localized("Last :value days", { value: formatNumber(days) })}</p>
                             <p class="mt-3 text-3xl font-semibold text-wg-text">{percentage(data.monitoring.uptime[String(days)]?.uptime.percentage ?? null)}</p>
                             <p class="mt-2 text-sm text-wg-text-muted">{formatNumber(data.monitoring.uptime[String(days)]?.downtime.incidents_count ?? 0)} {text("incidents")}</p>
                         </Card.Root>

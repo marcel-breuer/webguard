@@ -53,7 +53,7 @@ class SendWeeklyMonitoringDigestCommand extends Command
                     try {
                         Mail::to($user->email)->send(
                             (new WeeklyMonitoringDigestMail($digest, $user))
-                                ->locale($user->locale ?? config('app.locale'))
+                                ->locale($user->mailLocale())
                         );
                     } catch (Throwable $throwable) {
                         Log::error('Failed to send weekly monitoring digest.', [

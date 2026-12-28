@@ -5563,6 +5563,12 @@
                                     },
                                     "locale": {
                                         "type": "string"
+                                    },
+                                    "mail_locale": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
                                     }
                                 },
                                 "required": [

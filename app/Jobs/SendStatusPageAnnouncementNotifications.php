@@ -48,7 +48,7 @@ class SendStatusPageAnnouncementNotifications implements ShouldBeUnique, ShouldQ
             ->verified()
             ->orderBy('id')
             ->each(function (StatusPageSubscription $statusPageSubscription) use ($announcement): void {
-                Mail::to($statusPageSubscription->email)->send(new PublicStatusPageAnnouncementMail($statusPageSubscription, $announcement));
+                Mail::to($statusPageSubscription)->send(new PublicStatusPageAnnouncementMail($statusPageSubscription, $announcement));
             });
 
         $announcement->forceFill(['notified_at' => Date::now()])->save();

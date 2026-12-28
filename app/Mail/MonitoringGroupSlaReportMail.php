@@ -27,7 +27,7 @@ class MonitoringGroupSlaReportMail extends Mailable
         return new Envelope(
             subject: __('mail.monitoring_group_sla_report.subject', [
                 'group' => $this->monitoringGroup->name,
-                'period' => $this->report['period_start']->format('F Y'),
+                'period' => $this->report['period_start']->locale(app()->getLocale())->translatedFormat('F Y'),
             ]),
         );
     }

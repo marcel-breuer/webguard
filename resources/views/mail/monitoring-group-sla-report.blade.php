@@ -4,7 +4,7 @@
 @section('eyebrow', __('mail.general.notification_eyebrow'))
 
 @section('content')
-    <p>{{ __('mail.monitoring_group_sla_report.summary', ['period' => $report['period_start']->format('F Y')]) }}</p>
+    <p>{{ __('mail.monitoring_group_sla_report.summary', ['period' => $report['period_start']->locale(app()->getLocale())->translatedFormat('F Y')]) }}</p>
 
     <table class="digest-table" width="100%" cellpadding="0" cellspacing="0" role="presentation">
         <tbody>

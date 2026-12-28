@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Jobs;
 
 use App\Mail\PublicStatusPageIncidentUpdateMail;
-use App\Jobs\DeliverStatusPageWebhook;
 use App\Models\IncidentUpdate;
 use App\Models\StatusPage;
 use App\Models\StatusPageSubscription;
@@ -57,7 +56,7 @@ class SendStatusPageIncidentUpdateNotifications implements ShouldBeUnique, Shoul
 
         $statusPage->subscriptions()->verified()->orderBy('id')->each(
             function (StatusPageSubscription $statusPageSubscription) use ($statusPage, $incidentUpdate): void {
-                Mail::to($statusPageSubscription->email)->send(
+                Mail::to($statusPageSubscription)->send(
                     new PublicStatusPageIncidentUpdateMail($statusPageSubscription, $statusPage, $incidentUpdate, $this->status),
                 );
             },

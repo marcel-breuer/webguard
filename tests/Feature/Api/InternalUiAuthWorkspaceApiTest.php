@@ -7,9 +7,9 @@ namespace Tests\Feature\Api;
 use App\Enums\UserRole;
 use App\Models\Package;
 use App\Models\User;
+use Illuminate\Auth\Events\Registered;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Auth\Notifications\VerifyEmail;
-use Illuminate\Auth\Events\Registered;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Hash;
@@ -65,7 +65,7 @@ final class InternalUiAuthWorkspaceApiTest extends TestCase
         $this->assertAuthenticatedAs($member);
         auth()->logout();
 
-        $this->postJson(route('auth.register'), [
+        $this->withHeader('Accept-Language', 'fr-FR,fr;q=0.9')->postJson(route('auth.register'), [
             'name' => 'New member',
             'email' => 'new-member@example.test',
             'password' => 'new-password-123',
@@ -76,6 +76,7 @@ final class InternalUiAuthWorkspaceApiTest extends TestCase
 
         $model = User::query()->where('email', 'new-member@example.test')->firstOrFail();
         $this->assertAuthenticatedAs($model);
+        $this->assertSame(['en', 'fr'], [$model->refresh()->locale, $model->mailLocale()]);
         Notification::assertSentTo($model, VerifyEmail::class);
     }
 

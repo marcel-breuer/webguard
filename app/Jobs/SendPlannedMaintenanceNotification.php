@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Jobs;
 
 use App\Mail\PublicStatusPageMaintenanceScheduledMail;
-use App\Jobs\DeliverStatusPageWebhook;
 use App\Models\Monitoring;
 use App\Models\StatusPageMaintenanceDelivery;
 use App\Services\PublicStatusPayloadService;
@@ -62,7 +61,7 @@ class SendPlannedMaintenanceNotification implements ShouldQueue
         $payload = $statusPageMaintenanceDelivery->payload;
 
         try {
-            Mail::to($subscription->email)->send(new PublicStatusPageMaintenanceScheduledMail(
+            Mail::to($subscription)->send(new PublicStatusPageMaintenanceScheduledMail(
                 $subscription,
                 collect($payload['monitorings'])->map(fn (array $monitoring): Monitoring => new Monitoring($monitoring)),
                 Date::parse($payload['starts_at']),

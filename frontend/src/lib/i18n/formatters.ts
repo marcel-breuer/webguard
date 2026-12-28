@@ -1,5 +1,6 @@
 export type DateTimeFormatOptions = Intl.DateTimeFormatOptions;
 
+const languageFormatLocales: Record<string, string> = { de: "de-DE", fr: "fr-FR", es: "es-ES" };
 const supportedFormatLocales = new Set(["de-DE", "en-GB", "en-US"]);
 
 export function resolveFormatLocale(preference: string | null | undefined, language: string): string {
@@ -7,7 +8,7 @@ export function resolveFormatLocale(preference: string | null | undefined, langu
         return preference;
     }
 
-    return language === "de" ? "de-DE" : "en-US";
+    return languageFormatLocales[language] ?? "en-US";
 }
 
 export function formatNumberForLocale(locale: string, value: number, options: Intl.NumberFormatOptions = {}): string {

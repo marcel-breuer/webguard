@@ -40,7 +40,7 @@ class EmailChannelDriver implements NotificationChannelDriver
         throw_unless($user instanceof User, RuntimeException::class, 'Email notification requires a verified account email address.');
 
         Mail::to($user->email)
-            ->locale($user->locale ?? config('app.locale'))
+            ->locale($user->mailLocale())
             ->queue(new MonitoringAlertMail($user, $notificationPayload->toArray()));
     }
 

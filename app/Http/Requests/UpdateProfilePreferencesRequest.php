@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests;
 
+use App\Enums\PublicLanguage;
 use App\Enums\SupportedFormatLocale;
 use App\Enums\SupportedLanguage;
 use App\Models\User;
@@ -25,6 +26,7 @@ final class UpdateProfilePreferencesRequest extends FormRequest
         return [
             'locale' => ['required', 'string', Rule::in(SupportedLanguage::values())],
             'format_locale' => ['present', 'nullable', 'string', Rule::in(SupportedFormatLocale::values())],
+            'mail_locale' => ['sometimes', 'nullable', 'string', Rule::in(PublicLanguage::values())],
         ];
     }
 }

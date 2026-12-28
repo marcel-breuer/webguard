@@ -86,6 +86,42 @@ final class InternalUiProfileApiTest extends TestCase
         ]);
     }
 
+    public function test_email_language_can_differ_from_the_interface_language(): void
+    {
+        Package::factory()->create();
+        $user = User::factory()->create(['locale' => 'en']);
+        $this->assertSame('en', $user->mailLocale());
+
+        $this->actingAs($user)
+            ->patchJson(route('app.profile.preferences.update'), [
+                'locale' => 'de',
+                'format_locale' => null,
+                'mail_locale' => 'fr',
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.locale', 'de')
+            ->assertJsonPath('data.mail_locale', 'fr');
+        $this->assertSame('fr', $user->refresh()->mailLocale());
+
+        $this->patchJson(route('app.profile.preferences.update'), [
+            'locale' => 'de',
+            'format_locale' => null,
+        ])->assertOk()->assertJsonPath('data.mail_locale', 'fr');
+
+        $this->patchJson(route('app.profile.preferences.update'), [
+            'locale' => 'de',
+            'format_locale' => null,
+            'mail_locale' => null,
+        ])->assertOk();
+        $this->assertSame('de', $user->refresh()->mailLocale());
+
+        $this->patchJson(route('app.profile.preferences.update'), [
+            'locale' => 'de',
+            'format_locale' => null,
+            'mail_locale' => 'it',
+        ])->assertUnprocessable()->assertJsonValidationErrors(['mail_locale']);
+    }
+
     public function test_profile_preferences_validate_supported_values_and_reject_demo_users(): void
     {
         Package::factory()->create();

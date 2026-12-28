@@ -6,7 +6,10 @@ import {
     formatMonthYearForLocale,
     formatNumberForLocale,
     formatPercentageForLocale,
+    resolveFormatLocale,
 } from "../../src/lib/i18n/formatters.ts";
+import { resolveLocale } from "../../src/lib/i18n/locales.ts";
+import { translate } from "../../src/lib/i18n/localize.ts";
 import { monitoringTypeName } from "../../src/lib/monitoring-type.ts";
 
 describe("availabilityState", () => {
@@ -50,7 +53,41 @@ describe("monitoringTypeName", () => {
     });
 });
 
+describe("resolveLocale", () => {
+    it.each([
+        ["/status/[id]", undefined, "fr-CA,fr;q=0.9,en;q=0.8", "fr"],
+        ["/status/[id]", "es", "de-DE", "es"],
+        ["/status/[id]/subscribers/unsubscribe/[token]", undefined, "it,es;q=0.5", "es"],
+        ["/status/[id]", undefined, "it-IT", "en"],
+        ["/status/[id]", "xx", null, "en"],
+        ["/login", "fr", "fr-FR,de;q=0.5", "de"],
+        ["/login", "fr", "fr-FR", "en"],
+        [null, "de", null, "de"],
+    ])("resolves %s with cookie %s and header %s to %s", (routeId, cookie, header, expected) => {
+        expect(resolveLocale(routeId, cookie, header)).toBe(expected);
+    });
+});
+
+describe("translate", () => {
+    it("translates every language except the English source", () => {
+        expect(translate(" Today ", "fr", { Today: "Aujourd’hui" })).toBe(" Aujourd’hui ");
+        expect(translate("Today", "en", { Today: "Aujourd’hui" })).toBe("Today");
+    });
+
+    it("keeps the German title suffix out of other languages", () => {
+        expect(translate("Acme | Status pages | WebGuard", "de")).toBe("Acme | Statusseiten | WebGuard");
+        expect(translate("Acme | Status pages | WebGuard", "fr")).toBe("Acme | Status pages | WebGuard");
+    });
+});
+
 describe("locale formatting", () => {
+    it("derives the regional format from the language", () => {
+        expect(resolveFormatLocale(null, "fr")).toBe("fr-FR");
+        expect(resolveFormatLocale(null, "es")).toBe("es-ES");
+        expect(resolveFormatLocale("en-GB", "fr")).toBe("en-GB");
+        expect(resolveFormatLocale(null, "en")).toBe("en-US");
+    });
+
     it("formats numbers in German and English", () => {
         expect(formatNumberForLocale("de-DE", 1234.5)).toBe("1.234,5");
         expect(formatNumberForLocale("en-US", 1234.5)).toBe("1,234.5");

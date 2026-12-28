@@ -56,7 +56,7 @@ class SendUnreadNotificationsReminderCommand extends Command
             try {
                 Mail::to($user->email)->send(
                     (new UnreadNotificationsReminderMail($unreadNotificationsCount, $user))
-                        ->locale($user->locale ?? config('app.locale'))
+                        ->locale($user->mailLocale())
                 );
             } catch (Throwable $throwable) {
                 Log::error('Failed to send unread notifications reminder.', [

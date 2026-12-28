@@ -102,7 +102,7 @@ class SendServerInstanceHealthAlertsCommand extends Command
             try {
                 Mail::to($admin->email)->send(
                     (new ServerInstanceHealthAlertMail($serverInstance, $healthStatus, $admin))
-                        ->locale($admin->locale ?? config('app.locale'))
+                        ->locale($admin->mailLocale())
                 );
             } catch (Throwable $throwable) {
                 Log::error('Failed to send server instance health alert.', [

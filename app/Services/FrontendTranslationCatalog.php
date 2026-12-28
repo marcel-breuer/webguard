@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services;
 
-use App\Enums\SupportedLanguage;
+use App\Enums\PublicLanguage;
 
 final class FrontendTranslationCatalog
 {
@@ -13,13 +13,12 @@ final class FrontendTranslationCatalog
      */
     public function payload(?string $locale): array
     {
-        $language = SupportedLanguage::tryFrom((string) $locale) ?? SupportedLanguage::default();
-        $supportedLanguage = SupportedLanguage::default();
-        $fallback = $this->load($supportedLanguage);
+        $language = PublicLanguage::tryFrom((string) $locale) ?? PublicLanguage::EN;
+        $fallback = $this->load(PublicLanguage::EN);
 
         return [
             'locale' => $language->value,
-            'fallback_locale' => $supportedLanguage->value,
+            'fallback_locale' => PublicLanguage::EN->value,
             'messages' => array_replace($fallback, $this->load($language)),
         ];
     }
@@ -27,10 +26,10 @@ final class FrontendTranslationCatalog
     /**
      * @return array<string, string>
      */
-    private function load(SupportedLanguage $supportedLanguage): array
+    private function load(PublicLanguage $publicLanguage): array
     {
         /** @var mixed $messages */
-        $messages = require lang_path($supportedLanguage->value . '/sveltekit.php');
+        $messages = require lang_path($publicLanguage->value . '/sveltekit.php');
 
         if (! is_array($messages)) {
             return [];
