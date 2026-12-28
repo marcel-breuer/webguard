@@ -1105,6 +1105,7 @@ return [
         'All groups' => 'Todos los grupos',
         ':count members' => ':count miembros',
         ':count monitorings' => ':count monitores',
+        ':name | Status pages | WebGuard' => ':name | Páginas de estado | WebGuard',
         'Group actions' => 'Acciones del grupo',
         'Status page actions' => 'Acciones de la página de estado',
         'Team actions' => 'Acciones del equipo',

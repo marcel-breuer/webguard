@@ -6,7 +6,7 @@
     import { Button as ActionLink } from "#lib/components/ui/button/index.ts";
     import * as Table from "#lib/components/ui/table/index.ts";
     import { appRoutes } from "#lib/routes.ts";
-    import { translate } from "#lib/i18n/localize.ts";
+    import { localized, translate } from "#lib/i18n/localize.ts";
     import { formatDateTime, formatNumber } from "#lib/i18n/format.ts";
     import Button from "#lib/components/Button.svelte";
     import DataTable from "#lib/components/DataTable.svelte";
@@ -111,6 +111,6 @@
             <Table.Header><Table.Row><Table.Head aria-sort={filters.sort === "created_at" ? filters.direction === "asc" ? "ascending" : "descending" : "none"}><a class="font-bold text-wg-text-muted no-underline hover:text-wg-text" href={sortHref("created_at")}>{t("Time")}{sortLabel("created_at")}</a></Table.Head><Table.Head aria-sort={filters.sort === "user_email" ? filters.direction === "asc" ? "ascending" : "descending" : "none"}><a class="font-bold text-wg-text-muted no-underline hover:text-wg-text" href={sortHref("user_email")}>{t("User")}{sortLabel("user_email")}</a></Table.Head><Table.Head aria-sort={filters.sort === "route" ? filters.direction === "asc" ? "ascending" : "descending" : "none"}><a class="font-bold text-wg-text-muted no-underline hover:text-wg-text" href={sortHref("route")}>{t("Endpoint")}{sortLabel("route")}</a></Table.Head></Table.Row></Table.Header>
             <Table.Body>{#each logs.items as log (log.id)}<Table.Row><Table.Cell class="whitespace-nowrap">{date(log.created_at)}</Table.Cell><Table.Cell>{log.user_email ?? "Deleted user"}</Table.Cell><Table.Cell class="max-w-150 truncate" title={log.route ?? ""}>{log.route ?? "—"}</Table.Cell></Table.Row>{/each}</Table.Body>
         </DataTable>
-        <div class="mt-4 flex flex-col gap-3 text-sm text-wg-text-muted sm:flex-row sm:items-center sm:justify-between"><p>Showing {formatNumber(logs.items.length)} of {formatNumber(logs.pagination.total)} entries</p><Pagination page={logs.pagination.current_page} pages={logs.pagination.last_page} href={paginationHref} /></div>
+        <div class="mt-4 flex flex-col gap-3 text-sm text-wg-text-muted sm:flex-row sm:items-center sm:justify-between"><p>{localized("Showing :count of :total entries", { count: formatNumber(logs.items.length), total: formatNumber(logs.pagination.total) }, page.data.locale, page.data.messages)}</p><Pagination page={logs.pagination.current_page} pages={logs.pagination.last_page} href={paginationHref} /></div>
     {/if}
 </PageContainer>
