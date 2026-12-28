@@ -18,6 +18,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Lang;
 use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
@@ -66,7 +67,7 @@ class PublicLanguageTest extends TestCase
 
         $this->assertGreaterThan(40, count($used));
 
-        foreach (['fr', 'es'] as $locale) {
+        foreach (['fr', 'es', 'it', 'pt'] as $locale) {
             $texts = (require lang_path($locale . '/sveltekit.php'))['status_page'];
 
             $this->assertSame([], array_values(array_diff($used, array_keys($texts))), $locale);
@@ -89,7 +90,8 @@ class PublicLanguageTest extends TestCase
         $request->cookies->set(SupportedLanguage::cookieName(), 'xx');
         $this->assertSame(PublicLanguage::FR, PublicLanguage::fromRequest($request));
 
-        $this->assertSame(PublicLanguage::EN, PublicLanguage::fromRequest(Request::create('/', server: ['HTTP_ACCEPT_LANGUAGE' => 'it'])));
+        $this->assertSame(PublicLanguage::PT, PublicLanguage::fromRequest(Request::create('/', server: ['HTTP_ACCEPT_LANGUAGE' => 'pt-BR,pt;q=0.9,en;q=0.8'])));
+        $this->assertSame(PublicLanguage::EN, PublicLanguage::fromRequest(Request::create('/', server: ['HTTP_ACCEPT_LANGUAGE' => 'nl'])));
     }
 
     public function test_subscriber_receives_every_email_in_the_language_of_the_subscription(): void
@@ -99,7 +101,7 @@ class PublicLanguageTest extends TestCase
 
         $this->postJson(route('public.status.subscribers.store', $statusPage), ['email' => 'client@example.test', 'locale' => 'fr'])
             ->assertAccepted();
-        $this->postJson(route('public.status.subscribers.store', $statusPage), ['email' => 'other@example.test', 'locale' => 'it'])
+        $this->postJson(route('public.status.subscribers.store', $statusPage), ['email' => 'other@example.test', 'locale' => 'nl'])
             ->assertUnprocessable()
             ->assertJsonValidationErrors(['locale']);
 
@@ -149,6 +151,26 @@ class PublicLanguageTest extends TestCase
         $this->assertStringContainsString('Tu monitor', $html);
         $this->assertStringContainsString('está caído.', $html);
         $this->assertStringContainsString('Crítica', $html);
+    }
+
+    public function test_italian_and_portuguese_cover_emails_but_not_the_interface(): void
+    {
+        foreach (['it' => 'non è raggiungibile.', 'pt' => 'está fora do ar.'] as $locale => $headline) {
+            $user = User::factory()->make(['locale' => 'en', 'mail_locale' => $locale]);
+            $html = (new MonitoringAlertMail($user, [
+                'event_type' => 'incident',
+                'severity' => 'critical',
+                'monitoring' => ['name' => 'Shop'],
+            ]))->locale($user->mailLocale())->render();
+
+            $this->assertStringContainsString('<html lang="' . $locale . '">', $html);
+            $this->assertStringContainsString($headline, $html);
+            $this->assertFalse(SupportedLanguage::isSupported($locale));
+
+            foreach (['notifications.alert_messages', 'notifications.regional_consensus', 'notifications.performance_messages', 'admin.server_instances.health', 'app.legal.privacy_policy', 'incident_acknowledgement.confirm', 'team.mail.invitation.action'] as $key) {
+                $this->assertTrue(Lang::hasForLocale($key, $locale), $locale . ': ' . $key);
+            }
+        }
     }
 
     private function statusPage(): StatusPage
