@@ -26,6 +26,7 @@ use App\Observers\MonitoringStatsCacheObserver;
 use App\Observers\OperationsOverviewCacheObserver;
 use App\Observers\UserObserver;
 use App\Services\OperationalMetricsService;
+use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Cache\Events\CacheHit;
 use Illuminate\Cache\Events\CacheMissed;
@@ -34,6 +35,7 @@ use Illuminate\Console\Events\ScheduledTaskFinished;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Queue\Events\JobExceptionOccurred;
 use Illuminate\Queue\Events\JobFailed;
 use Illuminate\Queue\Events\JobProcessed;
@@ -85,6 +87,32 @@ class AppServiceProvider extends ServiceProvider
 
             return url($temporarySignedPath);
         });
+
+        VerifyEmail::toMailUsing(static fn (User $notifiable, string $url): MailMessage => (new MailMessage)
+            ->subject(__('mail.account_email.verification.subject'))
+            ->view('mail.account-email-action', [
+                'title' => __('mail.account_email.verification.title'),
+                'intro' => __('mail.account_email.verification.intro'),
+                'action' => __('mail.account_email.verification.action'),
+                'url' => $url,
+                'outro' => __('mail.account_email.verification.outro'),
+            ]));
+
+        ResetPassword::toMailUsing(static fn (User $notifiable, string $token): MailMessage => (new MailMessage)
+            ->subject(__('mail.account_email.password_reset.subject'))
+            ->view('mail.account-email-action', [
+                'title' => __('mail.account_email.password_reset.title'),
+                'intro' => __('mail.account_email.password_reset.intro'),
+                'action' => __('mail.account_email.password_reset.action'),
+                'url' => route('password.reset', [
+                    'token' => $token,
+                    'email' => $notifiable->getEmailForPasswordReset(),
+                ]),
+                'expiry' => __('mail.account_email.password_reset.expiry', [
+                    'count' => config('auth.passwords.' . config('auth.defaults.passwords') . '.expire'),
+                ]),
+                'outro' => __('mail.account_email.password_reset.outro'),
+            ]));
 
         Model::preventLazyLoading(! app()->isProduction());
 

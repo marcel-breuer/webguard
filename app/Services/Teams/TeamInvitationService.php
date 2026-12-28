@@ -46,9 +46,11 @@ class TeamInvitationService
 
         $invitation->load('team');
 
+        $recipient = User::query()->where('email', $normalizedEmail)->first();
+
         Mail::to($normalizedEmail)->send(
             (new TeamInvitationMail($invitation, $token))
-                ->locale(User::query()->where('email', $normalizedEmail)->value('locale') ?? app()->getLocale())
+                ->locale($recipient?->mailLocale() ?? $user->mailLocale())
         );
 
         return $invitation;

@@ -3,6 +3,23 @@
 declare(strict_types=1);
 
 return [
+    'account_email' => [
+        'verification' => [
+            'subject' => 'Verify your email address',
+            'title' => 'Verify your email address',
+            'intro' => 'Please confirm your email address by clicking the button below.',
+            'action' => 'Verify email address',
+            'outro' => 'If you did not create an account, you can ignore this email.',
+        ],
+        'password_reset' => [
+            'subject' => 'Reset your password',
+            'title' => 'Reset your password',
+            'intro' => 'You are receiving this email because we received a password reset request for your account.',
+            'action' => 'Reset password',
+            'expiry' => 'This link will expire in :count minutes.',
+            'outro' => 'If you did not request a password reset, you can ignore this email.',
+        ],
+    ],
     'ssl_expiry_warning' => [
         'subject' => 'SSL Certificate Expiry Warning for :monitoringName',
         'greeting' => 'Hello!',

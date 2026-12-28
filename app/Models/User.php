@@ -7,6 +7,8 @@ namespace App\Models;
 use App\Enums\TeamRole;
 use App\Enums\UserRole;
 use Database\Factories\UserFactory;
+use Illuminate\Auth\Notifications\ResetPassword;
+use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -22,6 +24,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
 use Laravel\Sanctum\HasApiTokens;
+use SensitiveParameter;
 use Spatie\Activitylog\Models\Concerns\LogsActivity;
 use Spatie\Activitylog\Support\LogOptions;
 
@@ -115,6 +118,16 @@ class User extends Authenticatable implements MustVerifyEmail
     public function mailLocale(): string
     {
         return $this->mail_locale ?? $this->locale ?? (string) config('app.locale');
+    }
+
+    public function sendEmailVerificationNotification()
+    {
+        $this->notify((new VerifyEmail)->locale($this->mailLocale()));
+    }
+
+    public function sendPasswordResetNotification(#[SensitiveParameter] $token)
+    {
+        $this->notify((new ResetPassword($token))->locale($this->mailLocale()));
     }
 
     /**
