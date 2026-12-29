@@ -37,7 +37,7 @@
         "chart.js": "^4.6.4",
         "cn": "^0.5.2",
         "svelte-sonner": "^1.2.3",
-        "tailwind-variants": "^4.2.0",
+        "tailwind-variants": "^4.2.1",
         "tw-animate-css": "^1.5.0"
     }
 }
