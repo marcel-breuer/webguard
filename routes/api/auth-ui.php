@@ -18,7 +18,7 @@ Route::middleware(MeasureInternalUiRequest::class)->group(function (): void {
         Route::post('/reset-password', [AuthWorkspaceController::class, 'resetPassword'])->name('password.reset');
     });
 
-    Route::middleware('auth')->group(function (): void {
+    Route::middleware(['auth', 'not-suspended'])->group(function (): void {
         Route::post('/email/verification-notification', [AuthWorkspaceController::class, 'resendVerification'])
             ->middleware('throttle:6,1')
             ->name('verification.send');

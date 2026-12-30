@@ -1087,6 +1087,11 @@ return [
         'Review incident history.' => 'Review incident history.',
         'Regular user' => 'Regular user',
         'Demo account' => 'Demo account',
+        'Suspend' => 'Suspend',
+        'Reactivate' => 'Reactivate',
+        'Suspended' => 'Suspended',
+        'Suspend user?' => 'Suspend user?',
+        ':name will be signed out and cannot sign in until an administrator reactivates the account. Monitorings and alerts keep running.' => ':name will be signed out and cannot sign in until an administrator reactivates the account. Monitorings and alerts keep running.',
     ],
     'profile' => [
         'Account' => 'Account',

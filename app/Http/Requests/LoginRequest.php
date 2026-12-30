@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests;
 
+use App\Models\User;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -42,7 +43,21 @@ class LoginRequest extends FormRequest
     {
         $this->ensureIsNotRateLimited();
 
-        if (! Auth::attempt($this->only('email', 'password'), $this->boolean('remember'))) {
+        $suspended = false;
+        // The callback runs only after the password matched, so a wrong password never discloses the suspension.
+        $isActive = static function (User $user) use (&$suspended): bool {
+            $suspended = $user->isSuspended();
+
+            return ! $suspended;
+        };
+
+        if (! Auth::attemptWhen($this->only('email', 'password'), $isActive, $this->boolean('remember'))) {
+            if ($suspended) {
+                throw ValidationException::withMessages([
+                    'email' => trans('auth.suspended'),
+                ]);
+            }
+
             RateLimiter::hit($this->throttleKey());
 
             throw ValidationException::withMessages([

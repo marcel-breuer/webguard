@@ -1087,6 +1087,11 @@ return [
         'Review incident history.' => 'Vorfallverlauf ansehen.',
         'Regular user' => 'Regulärer Benutzer',
         'Demo account' => 'Demokonto',
+        'Suspend' => 'Sperren',
+        'Reactivate' => 'Reaktivieren',
+        'Suspended' => 'Gesperrt',
+        'Suspend user?' => 'Benutzer sperren?',
+        ':name will be signed out and cannot sign in until an administrator reactivates the account. Monitorings and alerts keep running.' => ':name wird abgemeldet und kann sich erst wieder anmelden, wenn ein Administrator das Konto reaktiviert. Überwachungen und Alarme laufen weiter.',
     ],
     'profile' => [
         'Account' => 'Konto',

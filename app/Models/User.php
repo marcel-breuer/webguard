@@ -37,6 +37,7 @@ use Spatie\Activitylog\Support\LogOptions;
  * @property string $name
  * @property string $email
  * @property Carbon|null $email_verified_at
+ * @property Carbon|null $suspended_at
  * @property string $password
  * @property string|null $remember_token
  * @property UserRole $role
@@ -261,6 +262,14 @@ class User extends Authenticatable implements MustVerifyEmail
     }
 
     /**
+     * Determine if an administrator has suspended the user.
+     */
+    public function isSuspended(): bool
+    {
+        return $this->suspended_at !== null;
+    }
+
+    /**
      * Get all of the notifications for the user.
      *
      * @return HasManyThrough<MonitoringNotification, Monitoring, $this>
@@ -332,6 +341,7 @@ class User extends Authenticatable implements MustVerifyEmail
     {
         return [
             'email_verified_at' => 'datetime',
+            'suspended_at' => 'datetime',
             'terms_accepted_at' => 'datetime',
             'privacy_accepted_at' => 'datetime',
             'password' => 'hashed',

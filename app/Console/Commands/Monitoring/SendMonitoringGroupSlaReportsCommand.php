@@ -40,7 +40,8 @@ class SendMonitoringGroupSlaReportsCommand extends Command
             ->whereHas('user', fn ($query) => $query
                 ->whereNotNull('email')
                 ->where('email', '!=', '')
-                ->whereNotNull('email_verified_at'))
+                ->whereNotNull('email_verified_at')
+                ->whereNull('suspended_at'))
             ->with('user', 'monitorings', 'maintenanceWindows')
             ->orderBy('id')
             ->chunkById(100, function ($groups) use ($asOf): void {

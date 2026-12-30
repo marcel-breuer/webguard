@@ -40,6 +40,7 @@ class SendServerInstanceHealthAlertsCommandTest extends TestCase
         $admin = User::factory()->create(['role' => UserRole::ADMIN]);
         $unverifiedAdmin = User::factory()->unverified()->create(['role' => UserRole::ADMIN]);
         $member = User::factory()->create(['role' => UserRole::REGULAR]);
+        $suspendedAdmin = User::factory()->suspended()->create(['role' => UserRole::ADMIN]);
         $serverInstance = ServerInstance::query()->create([
             'code' => 'scanner-de-1',
             'ip_address' => '192.0.2.40',
@@ -50,6 +51,7 @@ class SendServerInstanceHealthAlertsCommandTest extends TestCase
 
         Artisan::call('notifications:send-server-instance-health-alerts');
 
+        Mail::assertNotSent(ServerInstanceHealthAlertMail::class, fn (ServerInstanceHealthAlertMail $serverInstanceHealthAlertMail): bool => $serverInstanceHealthAlertMail->hasTo($suspendedAdmin->email));
         Mail::assertSent(ServerInstanceHealthAlertMail::class, function (ServerInstanceHealthAlertMail $serverInstanceHealthAlertMail) use ($admin, $serverInstance): bool {
             return $serverInstanceHealthAlertMail->hasTo($admin->email)
                 && $serverInstanceHealthAlertMail->serverInstance->is($serverInstance)

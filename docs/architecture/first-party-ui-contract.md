@@ -49,6 +49,10 @@ Inbound signed verification, invitation, password-reset, OAuth callback, and
 other token URLs remain Laravel web routes. They preserve their existing URL
 and signature semantics before returning users to a SvelteKit page.
 
+An administrator can suspend an account. Sign-in then answers `422` with an
+error on `email`, but only when the password is correct. Every authenticated
+endpoint in this contract answers `401`, and an existing session ends.
+
 ## Translation catalog
 
 The SvelteKit browser loads its language catalog from Laravel instead of keeping
@@ -132,7 +136,7 @@ is never reachable solely because the browser renders an Administration link.
 | Methods and paths | Purpose |
 | --- | --- |
 | `GET /admin/dashboard` | Administrative counts and operational summary |
-| `GET`, `POST /admin/users`; `PATCH`, `DELETE /admin/users/{user}`; `POST /admin/users/{user}/verify` | User administration and verified-state management |
+| `GET`, `POST /admin/users`; `PATCH`, `DELETE /admin/users/{user}`; `POST /admin/users/{user}/verify`; `POST /admin/users/{user}/suspend`; `POST /admin/users/{user}/unsuspend` | User administration, verified-state management, and account suspension. Users carry `suspended_at`; suspending the own account or a demo account answers `422` |
 | `GET`, `POST /admin/packages`; `PATCH`, `DELETE /admin/packages/{package}` | Package administration |
 | `GET`, `POST /admin/server-instances`; `PATCH`, `DELETE /admin/server-instances/{serverInstance}` | Scanner-instance administration |
 | `GET /admin/api-logs`; `GET /admin/activity-logs` | Auditable API-use and activity projections |

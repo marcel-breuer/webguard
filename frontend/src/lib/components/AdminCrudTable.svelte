@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { requestConfirmation } from "#lib/confirmation.ts";
+    import { requestConfirmation, type ConfirmationRequest } from "#lib/confirmation.ts";
     import { Field as FilterField, FieldLabel } from "#lib/components/ui/field/index.ts";
     import * as Alert from "#lib/components/ui/alert/index.ts";
     import { Button as ActionLink } from "#lib/components/ui/button/index.ts";
@@ -44,7 +44,7 @@
         tableFilters?: TableFilter[];
         createDefaults?: Item;
         itemLabel?: (item: Item) => string;
-        extraActions?: (item: Item) => Array<{ label: string; endpoint: string }>;
+        extraActions?: (item: Item) => Array<{ label: string; endpoint: string; confirm?: ConfirmationRequest }>;
     }
 
     const filterId = $props.id();
@@ -73,13 +73,14 @@
         if (["healthy", "active", "enabled", "available", "selectable"].includes(status)) return "healthy";
         if (["stale", "degraded", "warning"].includes(status)) return "degraded";
         if (["inactive", "never_seen", "unavailable", "disabled"].includes(status)) return "neutral";
+        if (status === "suspended") return "danger";
         return "neutral";
     }
 
     function tone(column: Column, item: Item): StatusTone { return column.statusTone?.(item[column.key], item) ?? statusTone(item[column.key]); }
 
     function isStatus(value: unknown): boolean {
-        return typeof value === "boolean" || (typeof value === "string" && ["yes", "no", "true", "false", "active", "inactive", "healthy", "stale", "never_seen", "available", "unavailable", "enabled", "disabled"].includes(value.toLowerCase()));
+        return typeof value === "boolean" || (typeof value === "string" && ["yes", "no", "true", "false", "active", "inactive", "healthy", "stale", "never_seen", "available", "unavailable", "enabled", "disabled", "suspended"].includes(value.toLowerCase()));
     }
 
     function searchPlaceholder(): string {
@@ -132,7 +133,8 @@
         try { await requestFirstPartyApi(`${endpoint}/${item.id}`, { method: "DELETE" }); await invalidateAll(); }
         catch (exception) { error = exception instanceof FirstPartyApiError ? t(exception.message) : t("The item could not be deleted."); }
     }
-    async function action(item: Item, mutation: { label: string; endpoint: string }): Promise<void> {
+    async function action(item: Item, mutation: { label: string; endpoint: string; confirm?: ConfirmationRequest }): Promise<void> {
+        if (mutation.confirm && !(await requestConfirmation(mutation.confirm))) return;
         error = "";
         try { await requestFirstPartyApi(mutation.endpoint, { method: "POST" }); await invalidateAll(); }
         catch (exception) { error = exception instanceof FirstPartyApiError ? t(exception.message) : t("The item could not be updated."); }

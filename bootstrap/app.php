@@ -6,6 +6,7 @@ use App\Enums\SupportedLanguage;
 use App\Http\Middleware\AuthenticateInstance;
 use App\Http\Middleware\CheckUserRole;
 use App\Http\Middleware\DenyScopedApiKeys;
+use App\Http\Middleware\EnsureUserIsNotSuspended;
 use App\Http\Middleware\MeasureApiRequestMetrics;
 use App\Http\Middleware\PreventCrawling;
 use App\Http\Middleware\PreventRequestForgeryExceptBearer;
@@ -54,6 +55,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'mcp.read' => RequireMcpReadAbility::class,
             'api-key.manage' => RequireApiKeyManagement::class,
             'api-key.deny' => DenyScopedApiKeys::class,
+            'not-suspended' => EnsureUserIsNotSuspended::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

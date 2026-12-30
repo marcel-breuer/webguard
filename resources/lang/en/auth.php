@@ -6,6 +6,9 @@ return [
     'failed' => 'These credentials do not match our records.',
     'password' => 'The provided password is incorrect.',
     'throttle' => 'Too many login attempts. Please try again in :seconds seconds.',
+    'suspended' => 'Your account has been suspended. Please contact support.',
+    'suspend_self' => 'You cannot suspend your own account.',
+    'suspend_demo' => 'Demo accounts cannot be suspended.',
     'register' => [
         'title' => 'Register',
         'description' => 'Create a new account to start monitoring your services.',

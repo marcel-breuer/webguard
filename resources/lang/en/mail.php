@@ -20,6 +20,14 @@ return [
             'outro' => 'If you did not request a password reset, you can ignore this email.',
         ],
     ],
+    'account_suspended' => [
+        'subject' => 'Your account has been suspended',
+        'greeting' => 'Hello :userName,',
+        'intro' => 'An administrator has suspended your WebGuard account.',
+        'login' => 'You cannot sign in until an administrator reactivates your account.',
+        'monitoring' => 'Your monitorings keep running and you will still receive alerts.',
+        'support' => 'If you have any questions, please contact support.',
+    ],
     'ssl_expiry_warning' => [
         'subject' => 'SSL Certificate Expiry Warning for :monitoringName',
         'greeting' => 'Hello!',

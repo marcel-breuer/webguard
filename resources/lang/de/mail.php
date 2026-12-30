@@ -20,6 +20,14 @@ return [
             'outro' => 'Falls Sie keine Passwortzurücksetzung angefordert haben, können Sie diese E-Mail ignorieren.',
         ],
     ],
+    'account_suspended' => [
+        'subject' => 'Ihr Konto wurde gesperrt',
+        'greeting' => 'Hallo :userName,',
+        'intro' => 'Ihr WebGuard-Konto wurde von einem Administrator gesperrt.',
+        'login' => 'Sie können sich erst wieder anmelden, wenn ein Administrator Ihr Konto reaktiviert.',
+        'monitoring' => 'Ihre Überwachungen laufen weiter und Sie erhalten weiterhin Benachrichtigungen bei Störungen.',
+        'support' => 'Bei Fragen wenden Sie sich bitte an den Support.',
+    ],
     'ssl_expiry_warning' => [
         'subject' => 'SSL-Zertifikat-Ablaufwarnung für :monitoringName',
         'greeting' => 'Hallo!',

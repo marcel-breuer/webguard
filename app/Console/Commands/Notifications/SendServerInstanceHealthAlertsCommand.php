@@ -61,6 +61,7 @@ class SendServerInstanceHealthAlertsCommand extends Command
         return User::query()
             ->where('role', UserRole::ADMIN)
             ->whereNotNull('email_verified_at')
+            ->whereNull('suspended_at')
             ->whereNotNull('email')
             ->orderBy('email')
             ->get();

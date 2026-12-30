@@ -20,6 +20,14 @@ return [
             'outro' => 'Se você não solicitou a redefinição da senha, pode ignorar este e-mail.',
         ],
     ],
+    'account_suspended' => [
+        'subject' => 'Sua conta foi suspensa',
+        'greeting' => 'Olá, :userName,',
+        'intro' => 'Um administrador suspendeu sua conta do WebGuard.',
+        'login' => 'Você só poderá entrar novamente quando um administrador reativar sua conta.',
+        'monitoring' => 'Seus monitores continuam funcionando e você ainda receberá alertas.',
+        'support' => 'Se tiver dúvidas, entre em contato com o suporte.',
+    ],
     'ssl_expiry_warning' => [
         'subject' => 'Certificado SSL prestes a expirar em :monitoringName',
         'greeting' => 'Olá!',
