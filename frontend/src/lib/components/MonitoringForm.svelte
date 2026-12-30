@@ -19,7 +19,7 @@
     import Input from "#lib/components/Input.svelte";
     import Select, { type SelectOption } from "#lib/components/Select.svelte";
     import Textarea from "#lib/components/Textarea.svelte";
-    import { translate } from "#lib/i18n/localize.ts";
+    import { localized, translate } from "#lib/i18n/localize.ts";
 
     interface Props {
         options: MonitoringFormOptions;
@@ -36,11 +36,11 @@
     const initial = initialState();
     const monitoring = initial.monitoring;
     const templateDefaults = $derived(template === "heartbeat"
-        ? { type: "heartbeat" as MonitoringType, name: "Cron job heartbeat", target: "", keyword: "" }
+        ? { type: "heartbeat" as MonitoringType, name: text("Cron job heartbeat"), target: "", keyword: "" }
         : template === "api-keyword"
             ? { type: "keyword" as MonitoringType, name: "API health check", target: "https://api.example.com/health", keyword: "ok" }
             : template === "website"
-                ? { type: "http" as MonitoringType, name: "Website availability", target: "https://example.com", keyword: "" }
+                ? { type: "http" as MonitoringType, name: text("Website availability"), target: "https://example.com", keyword: "" }
                 : null);
     let type = $state<MonitoringType>(templateDefaults?.type ?? initial.type);
     let checkIntervalMinutes = $state(String(monitoring?.check_interval_minutes ?? 15));
@@ -206,9 +206,9 @@
 
 {#snippet ownershipFields()}
     {#if monitoring}
-        <Field label="Ownership"><Input value={monitoring.ownership.type === "team" ? `Team: ${monitoring.ownership.team_name ?? "Unknown"}` : "Private"} readonly /></Field>
+        <Field label="Ownership"><Input value={monitoring.ownership.type === "team" ? localized("Team: :name", { name: monitoring.ownership.team_name ?? text("Unknown") }, page.data.locale, page.data.messages) : "Private"} readonly /></Field>
     {:else if options.teams.length > 0}
-        <Field label="Owner"><Select name="team_id" bind:value={selectedTeamId}><option value="">Private monitoring</option>{#each options.teams as team}<option value={team.id}>Team: {team.name}</option>{/each}</Select></Field>
+        <Field label="Owner"><Select name="team_id" bind:value={selectedTeamId}><option value="">Private monitoring</option>{#each options.teams as team}<option value={team.id}>{localized("Team: :name", { name: team.name }, page.data.locale, page.data.messages)}</option>{/each}</Select></Field>
     {/if}
     <Field label="Monitoring locations" error={errorFor("preferred_locations")}><Select options={locationOptions} name="preferred_locations[]" multiple searchable placeholder="Select monitoring locations" searchPlaceholder="Search monitoring locations" bind:value={selectedLocations} /></Field>
     {#if !monitoring || monitoring.can_assign_groups}

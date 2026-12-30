@@ -1,4 +1,6 @@
 <script lang="ts">
+    import { localized } from "#lib/i18n/localize.ts";
+    import { page } from "$app/state";
     import { EmptyDescription } from "#lib/components/ui/empty/index.ts";
     import { FieldLabel, FieldLegend, FieldSet } from "#lib/components/ui/field/index.ts";
     import { Alert } from "#lib/components/ui/alert/index.ts";
@@ -79,7 +81,7 @@
                     <Select name="team_id">
                         <option value="" selected={monitoring.ownership.type === "private"}>Private monitoring</option>
                         {#each options.teams as team (team.id)}
-                            <option value={team.id} selected={monitoring.ownership.team_id === team.id}>Team: {team.name}</option>
+                            <option value={team.id} selected={monitoring.ownership.team_id === team.id}>{localized("Team: :name", { name: team.name }, page.data.locale, page.data.messages)}</option>
                         {/each}
                     </Select>
                 </Field>

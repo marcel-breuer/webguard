@@ -69,25 +69,26 @@
             font-size: 11px;
             font-weight: 700;
         }
-        .mail-button {
+        /* Must outrank ".mail-content a" without !important, which some mail clients drop. */
+        .mail-content .mail-button {
             display: inline-block;
             padding: 12px 20px;
             border: 1px solid #7e22ce;
             border-radius: 24px;
             background-color: #7e22ce;
-            color: #ffffff !important;
+            color: #ffffff;
             font-size: 14px;
             font-weight: 700;
             line-height: 20px;
             text-decoration: none;
         }
-        .mail-secondary-button {
+        .mail-content .mail-secondary-button {
             display: inline-block;
             padding: 11px 18px;
             border: 1px solid #c5c3d6;
             border-radius: 24px;
             background-color: #ffffff;
-            color: #393d56 !important;
+            color: #393d56;
             font-size: 14px;
             font-weight: 700;
             line-height: 20px;

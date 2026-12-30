@@ -141,7 +141,7 @@
 
 <section>
     <PageHeader title={title} {description}>
-        {#snippet actions()}<Button class="min-h-9" onclick={openCreate}>Create {singular}</Button>{/snippet}
+        {#snippet actions()}<Button class="min-h-9" onclick={openCreate}>{t(`Create ${singular}`)}</Button>{/snippet}
     </PageHeader>
     {#if error}<Alert.Root variant="destructive" class="mb-5 font-bold" role="alert"><Alert.Description>{error}</Alert.Description></Alert.Root>{/if}
 

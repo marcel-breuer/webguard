@@ -99,7 +99,7 @@
     }
 
     function emptyLayer(): ScheduleLayerInput {
-        return { name: "Primary", rotation_type: "weekly", rotation_days: null, handoff_time: "09:00", start_date: new Date().toISOString().slice(0, 10), weekdays: [], starts_at: "", ends_at: "", participants: [] };
+        return { name: text("Primary"), rotation_type: "weekly", rotation_days: null, handoff_time: "09:00", start_date: new Date().toISOString().slice(0, 10), weekdays: [], starts_at: "", ends_at: "", participants: [] };
     }
 
     function emptyEscalationStep(): EscalationStepInput {
@@ -412,7 +412,7 @@
      <div class="grid gap-2">{#each policies as policy (policy.id)}
       <article class={`wg-inset p-3 ${policy.id === previewPolicyId ? "border-wg-accent bg-wg-surface-selected" : ""}`}>
        <div class="flex items-start justify-between gap-3"><div class="min-w-0"><h3 class="truncate font-bold">{policy.name}</h3><p class="mt-1 text-xs text-wg-text-muted">{formatNumber(policy.steps.length)} {text("steps")} · {text("repeats :count times").replace(":count", formatNumber(policy.repeat_count))}</p></div>{#if data.data.can_manage}<Button variant="quiet" class="min-h-9 px-2" type="button" onclick={() => openPolicyEditor(policy)}>Edit</Button>{/if}</div>
-       <ol class="mt-3 grid gap-1 pl-5 text-sm text-wg-text-muted">{#each policy.steps as step, index (`${step.id ?? policy.id}-${index}`)}<li>{formatNumber(index + 1)}. {formatNumber(step.delay_minutes)} min · {step.target_type === "user" ? step.target_user?.name ?? text("Team member") : step.target_type === "on_call" ? step.target_schedule?.name ?? text("On-call schedule") : step.target_type === "team_admins" ? text("Team administrators") : `${text("Team channel")}: ${step.channel ?? ""}`}</li>{/each}</ol>
+       <ol class="mt-3 grid gap-1 pl-5 text-sm text-wg-text-muted">{#each policy.steps as step, index (`${step.id ?? policy.id}-${index}`)}<li>{formatNumber(index + 1)}. {localized(":minutes min", { minutes: formatNumber(step.delay_minutes) }, page.data.locale, page.data.messages)} · {step.target_type === "user" ? step.target_user?.name ?? text("Team member") : step.target_type === "on_call" ? step.target_schedule?.name ?? text("On-call schedule") : step.target_type === "team_admins" ? text("Team administrators") : `${text("Team channel")}: ${step.channel ?? ""}`}</li>{/each}</ol>
       </article>
      {/each}</div>
     </Card>
@@ -424,7 +424,7 @@
      </form>
      {#if policyPreviewError}<p class="mt-4 text-sm text-wg-danger" role="alert">{policyPreviewError}</p>{/if}
      {#if preview}
-      {#if preview.pages.length === 0}<p class="mt-4 text-sm text-wg-text-muted">No one would be paged by minute {formatNumber(preview.minute)}.</p>
+      {#if preview.pages.length === 0}<p class="mt-4 text-sm text-wg-text-muted">{localized("No one would be paged by minute :minute.", { minute: formatNumber(preview.minute) }, page.data.locale, page.data.messages)}</p>
       {:else}<ol class="mt-4 grid gap-2 p-0">{#each preview.pages as pageResult (`${pageResult.step}-${pageResult.minute}`)}<li class="wg-inset p-3"><p class="font-semibold">{text("Minute :minute · Step :step").replace(":minute", formatNumber(pageResult.minute)).replace(":step", formatNumber(pageResult.step))} · {pageResult.target_type === "on_call" ? text("On-call schedule") : pageResult.target_type === "user" ? text("Team member") : pageResult.target_type === "team_admins" ? text("Team administrators") : text("Team channel")}</p>{#if pageResult.channel}<p class="mt-1 text-sm text-wg-text-muted">{text("Channel")}: {pageResult.channel}</p>{/if}{#if pageResult.users.length > 0}<p class="mt-1 text-sm text-wg-text-muted">{pageResult.users.map((user) => user.name).join(", ")}</p>{:else}<p class="mt-1 text-sm text-wg-text-muted">No recipients resolved.</p>{/if}{#if pageResult.fallback}<p class="mt-1 text-sm font-medium text-wg-danger">Team administrator fallback would be used.</p>{/if}</li>{/each}</ol>{/if}
      {/if}
     </Card>
@@ -449,7 +449,7 @@
     <Field label={text("Participants")} hint={text("Participants rotate in the selected order.")} required><Select options={data.data.members.map((member) => ({ value: member.user_id, label: member.name }))} multiple searchable bind:value={layer.participants} placeholder={text("Select team members")} searchPlaceholder={text("Search team members")} noOptionsLabel={text("No team members available.")} noResultsLabel={text("No matching members found.")} /></Field>
    </fieldset>
   {/each}
-  <Button variant="secondary" type="button" onclick={() => scheduleLayers = [...scheduleLayers, { ...emptyLayer(), name: `Layer ${scheduleLayers.length + 1}` }]}>{text("Add layer")}</Button>
+  <Button variant="secondary" type="button" onclick={() => scheduleLayers = [...scheduleLayers, { ...emptyLayer(), name: localized("Layer :number", { number: scheduleLayers.length + 1 }, page.data.locale, page.data.messages) }]}>{text("Add layer")}</Button>
   {#if scheduleError}<p class="text-sm text-wg-danger" role="alert">{scheduleError}</p>{/if}
   <div class="flex justify-end gap-3"><Button variant="secondary" type="button" onclick={() => scheduleEditorOpen = false}>{text("Cancel")}</Button><Button type="submit" loading={savingSchedule}>{text(editingScheduleId ? "Save schedule" : "Create schedule")}</Button></div>
  </form>
