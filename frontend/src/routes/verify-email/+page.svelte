@@ -1,4 +1,6 @@
 <script lang="ts">
+    import { localized } from "#lib/i18n/localize.ts";
+    import { page } from "$app/state";
     import { requestFirstPartyApi } from "#lib/api/client.ts";
     import Button from "#lib/components/Button.svelte";
     import GuestAuthLayout from "#lib/components/GuestAuthLayout.svelte";
@@ -15,7 +17,7 @@
 </script>
 
 <svelte:head><title>Verify your email | WebGuard</title></svelte:head>
-<GuestAuthLayout title="Verify your email" description={`We sent a verification link to ${data.session.user.email}. Open it to activate your workspace.`}>
+<GuestAuthLayout title="Verify your email" description={localized("We sent a verification link to :email. Open it to activate your workspace.", { email: data.session.user.email }, page.data.locale, page.data.messages)}>
     <MutationForm action="/api/auth/email/verification-notification" submitLabel="Resend verification link" successMessage="A new verification link has been sent." />
     <div class="mt-4"><Button variant="quiet" onclick={signOut}>Sign out</Button></div>
 </GuestAuthLayout>

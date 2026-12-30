@@ -243,7 +243,7 @@
 
 <svelte:head>
     <title>{text(data.name)} | WebGuard Status</title>
-    <meta name="description" content={text(data.description ?? `Current status for ${data.name}.`)} />
+    <meta name="description" content={data.description ?? localized("Current status for :name.", { name: data.name })} />
     <meta name="robots" content={data.kind === "status_page" ? "index, follow" : "noindex, nofollow"} />
 </svelte:head>
 

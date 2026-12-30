@@ -7,6 +7,7 @@ namespace Tests\Feature\Auth;
 use App\Models\Package;
 use App\Models\User;
 use Illuminate\Auth\Notifications\ResetPassword;
+use Illuminate\Auth\Notifications\VerifyEmail;
 use Tests\TestCase;
 
 class AuthMailDesignTest extends TestCase
@@ -29,5 +30,17 @@ class AuthMailDesignTest extends TestCase
         $this->assertStringContainsString('border: 1px solid #7e22ce', $html);
         $this->assertStringNotContainsString('monitoring-locations', $html);
         $this->assertStringContainsString('http://localhost:4321/terms-of-use', $html);
+    }
+
+    public function test_mail_button_label_color_outranks_the_link_color_without_important(): void
+    {
+        Package::factory()->create();
+
+        $user = User::factory()->create();
+
+        $html = (string) (new VerifyEmail)->toMail($user)->render();
+
+        $this->assertMatchesRegularExpression('/\.mail-content \.mail-button \{[^}]*\scolor: #ffffff;/', $html);
+        $this->assertStringContainsString(e(__('mail.account_email.verification.action')), $html);
     }
 }

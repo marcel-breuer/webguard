@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { localized } from "#lib/i18n/localize.ts";
     import PageContainer from "#lib/components/PageContainer.svelte";
     import PageHeader from "#lib/components/PageHeader.svelte";
     import { Label } from "#lib/components/ui/label/index.ts";
@@ -43,7 +44,7 @@
 
         try {
             const result = await requestFirstPartyApi<TestResult>(`/api/profile/notification-settings/${channel}/test`, { method: "POST" });
-            testMessage = `${notificationChannelLabel(result.data.channel)} test notification sent.`;
+            testMessage = localized(":channel test notification sent.", { channel: notificationChannelLabel(result.data.channel) }, page.data.locale, page.data.messages);
             await invalidateAll();
         } catch (error) {
             testError = error instanceof FirstPartyApiError ? error.message : "The test notification could not be sent.";

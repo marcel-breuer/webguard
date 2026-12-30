@@ -292,7 +292,7 @@
                     </span>
                     <span class={compact ? "sr-only" : ""}>{item.label}</span>
                     {#if notifications && unreadNotificationCount > 0 && !compact}<Badge variant="neutral" class="ml-auto h-5 min-w-5 justify-center rounded px-1 font-mono text-[0.6875rem] font-medium tabular-nums" aria-hidden="true">{unreadNotificationCount > 99 ? `${formatNumber(99)}+` : formatNumber(unreadNotificationCount)}</Badge>{/if}
-                    {#if notifications && unreadNotificationCount > 0}<span class="sr-only">, {formatNumber(unreadNotificationCount)} unread</span>{/if}
+                    {#if notifications && unreadNotificationCount > 0}<span class="sr-only">{localized(", :count unread", { count: formatNumber(unreadNotificationCount) }, page.data.locale, page.data.messages)}</span>{/if}
                 </a>
             {/snippet}
         </Sidebar.MenuButton>

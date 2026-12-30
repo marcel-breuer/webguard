@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Api;
 
+use App\Services\FrontendTranslationCatalog;
+use Illuminate\Support\Facades\File;
 use Tests\TestCase;
 
 class FrontendTranslationApiTest extends TestCase
@@ -25,6 +27,50 @@ class FrontendTranslationApiTest extends TestCase
                 $this->assertIsString($value);
                 $this->assertIsString($german[$cluster][$key]);
             }
+        }
+    }
+
+    public function test_every_static_interface_text_is_in_the_translation_catalog(): void
+    {
+        $catalog = array_merge(...array_values(require lang_path('en/sveltekit.php')));
+        $untranslated = ['WebGuard', 'Better Stack', 'UptimeRobot', '&lt; 90%', 'Ashburn', 'London', 'Amsterdam', 'CPU', 'Europe/Berlin'];
+        $missing = [];
+
+        foreach (File::allFiles(base_path('frontend/src')) as $file) {
+            $path = $file->getRelativePathname();
+
+            if ($file->getExtension() !== 'svelte' || str_contains($path, 'components/ui/') || str_starts_with($path, 'routes/_ui/')) {
+                continue;
+            }
+
+            $source = $file->getContents();
+            $markup = (string) preg_replace('/<(script|style)\b.*?<\/\1>/s', '', $source);
+            preg_match_all('/>([^<>{}]*[A-Za-z]{2}[^<>{}]*)</', $markup, $nodes);
+            preg_match_all('/\s(?:title|description|label|submitLabel|successMessage|confirmLabel|aria-label|placeholder)="([A-Z][^"{]*)"/', $markup, $attributes);
+            preg_match_all('/\b(?:t|text|localized)\("([^"]+)"/', $source, $calls);
+
+            foreach ([...$nodes[1], ...$attributes[1], ...$calls[1]] as $text) {
+                $text = mb_trim((string) preg_replace('/\s+/', ' ', $text));
+
+                if (! isset($catalog[$text]) && ! in_array($text, $untranslated, true)) {
+                    $missing[] = $path . ': ' . $text;
+                }
+            }
+        }
+
+        $this->assertSame([], $missing);
+    }
+
+    public function test_email_verification_page_is_translated(): void
+    {
+        foreach (['de', 'es', 'fr', 'it', 'pt'] as $locale) {
+            $messages = app(FrontendTranslationCatalog::class)->payload($locale)['messages'];
+
+            foreach (['We sent a verification link to :email. Open it to activate your workspace.', 'Resend verification link', 'A new verification link has been sent.'] as $text) {
+                $this->assertNotSame($text, $messages[$text], $locale . ': ' . $text);
+            }
+
+            $this->assertStringContainsString(':email', $messages['We sent a verification link to :email. Open it to activate your workspace.']);
         }
     }
 
