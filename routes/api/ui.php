@@ -107,6 +107,8 @@ Route::middleware(MeasureInternalUiRequest::class)->group(function (): void {
             Route::post('/users', [AdminWorkspaceController::class, 'storeUser'])->name('users.store');
             Route::patch('/users/{user}', [AdminWorkspaceController::class, 'updateUser'])->name('users.update');
             Route::post('/users/{user}/verify', [AdminWorkspaceController::class, 'verifyUser'])->name('users.verify');
+            Route::post('/users/{user}/suspend', [AdminWorkspaceController::class, 'suspendUser'])->name('users.suspend');
+            Route::post('/users/{user}/unsuspend', [AdminWorkspaceController::class, 'unsuspendUser'])->name('users.unsuspend');
             Route::delete('/users/{user}', [AdminWorkspaceController::class, 'destroyUser'])->name('users.destroy');
             Route::get('/packages', [AdminWorkspaceController::class, 'packages'])->name('packages.index');
             Route::post('/packages', [AdminWorkspaceController::class, 'storePackage'])->name('packages.store');

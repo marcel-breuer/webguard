@@ -6,6 +6,9 @@ return [
     'failed' => 'Diese Anmeldeinformationen stimmen nicht mit unseren Aufzeichnungen überein.',
     'password' => 'Das angegebene Passwort ist falsch.',
     'throttle' => 'Zu viele Anmeldeversuche. Bitte versuchen Sie es in :seconds Sekunden erneut.',
+    'suspended' => 'Ihr Konto wurde gesperrt. Bitte wenden Sie sich an den Support.',
+    'suspend_self' => 'Sie können Ihr eigenes Konto nicht sperren.',
+    'suspend_demo' => 'Demo-Konten können nicht gesperrt werden.',
     'register' => [
         'title' => 'Registrieren',
         'description' => 'Erstellen Sie ein neues Konto, um Ihre Dienste zu überwachen.',

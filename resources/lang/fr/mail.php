@@ -20,6 +20,14 @@ return [
             'outro' => 'Si vous n’avez pas demandé la réinitialisation de votre mot de passe, vous pouvez ignorer cet e-mail.',
         ],
     ],
+    'account_suspended' => [
+        'subject' => 'Votre compte a été suspendu',
+        'greeting' => 'Bonjour :userName,',
+        'intro' => 'Un administrateur a suspendu votre compte WebGuard.',
+        'login' => 'Vous ne pourrez pas vous connecter tant qu’un administrateur n’aura pas réactivé votre compte.',
+        'monitoring' => 'Vos moniteurs restent actifs et vous continuerez à recevoir des alertes.',
+        'support' => 'Pour toute question, veuillez contacter le support.',
+    ],
     'ssl_expiry_warning' => [
         'subject' => 'Expiration prochaine du certificat SSL de :monitoringName',
         'greeting' => 'Bonjour,',

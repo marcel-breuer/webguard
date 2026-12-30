@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Api\Internal\Ui;
 use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Jobs\DeleteUser;
+use App\Mail\AccountSuspendedMail;
 use App\Models\ApiLog;
 use App\Models\Monitoring;
 use App\Models\Package;
@@ -20,9 +21,12 @@ use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Spatie\Activitylog\Models\Activity;
+use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
 class AdminWorkspaceController extends Controller
 {
@@ -126,6 +130,38 @@ class AdminWorkspaceController extends Controller
         return response()->json(['data' => $this->user($user->load('package'))]);
     }
 
+    public function suspendUser(Request $request, User $user): JsonResponse
+    {
+        if ($request->user()?->is($user)) {
+            throw ValidationException::withMessages(['user' => [__('auth.suspend_self')]]);
+        }
+        if ($user->isDemo()) {
+            throw ValidationException::withMessages(['user' => [__('auth.suspend_demo')]]);
+        }
+
+        if (! $user->isSuspended()) {
+            $user->forceFill(['suspended_at' => Date::now()])->save();
+            // A valid remember cookie would sign the user in again on the login page. The query keeps the token out of the activity log.
+            User::query()->whereKey($user->id)->update(['remember_token' => Str::random(60)]);
+
+            try {
+                Mail::to($user->email)->send((new AccountSuspendedMail($user))->locale($user->mailLocale()));
+            } catch (TransportExceptionInterface $transportException) {
+                // The suspension stands even if the email cannot be delivered.
+                report($transportException);
+            }
+        }
+
+        return response()->json(['data' => $this->user($user->load('package'))]);
+    }
+
+    public function unsuspendUser(User $user): JsonResponse
+    {
+        $user->forceFill(['suspended_at' => null])->save();
+
+        return response()->json(['data' => $this->user($user->load('package'))]);
+    }
+
     public function destroyUser(Request $request, User $user, UserDeletionPreparationService $userDeletionPreparationService): JsonResponse
     {
         if ($request->user()?->is($user)) {
@@ -156,6 +192,7 @@ class AdminWorkspaceController extends Controller
             ->orderBy($sort, $direction)
             ->orderBy('id')
             ->paginate((int) ($validated['per_page'] ?? 20));
+
         return response()->json(['data' => $this->paginated($lengthAwarePaginator, fn (Package $package): array => $this->package($package))]);
     }
 
@@ -293,7 +330,7 @@ class AdminWorkspaceController extends Controller
     /** @return array<string, mixed> */
     private function user(User $user): array
     {
-        return ['id' => $user->id, 'name' => $user->name, 'email' => $user->email, 'role' => $user->role->value, 'package_id' => $user->package_id, 'package_limit' => $user->package?->monitoring_limit, 'email_verified_at' => $user->email_verified_at?->toIso8601String(), 'created_at' => $user->created_at?->toIso8601String()];
+        return ['id' => $user->id, 'name' => $user->name, 'email' => $user->email, 'role' => $user->role->value, 'package_id' => $user->package_id, 'package_limit' => $user->package?->monitoring_limit, 'email_verified_at' => $user->email_verified_at?->toIso8601String(), 'suspended_at' => $user->suspended_at?->toIso8601String(), 'created_at' => $user->created_at?->toIso8601String()];
     }
 
     /** @return array<string, mixed> */

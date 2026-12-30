@@ -7,6 +7,9 @@ return [
     'failed' => 'Ces identifiants ne correspondent à aucun compte.',
     'password' => 'Le mot de passe est incorrect.',
     'throttle' => 'Trop de tentatives de connexion. Réessayez dans :seconds secondes.',
+    'suspended' => 'Votre compte a été suspendu. Veuillez contacter le support.',
+    'suspend_self' => 'Vous ne pouvez pas suspendre votre propre compte.',
+    'suspend_demo' => 'Les comptes de démonstration ne peuvent pas être suspendus.',
     'register' => [
         'captcha_required' => 'Remplissez le contrôle de sécurité.',
         'captcha_invalid' => 'Le contrôle de sécurité est incorrect. Réessayez.',

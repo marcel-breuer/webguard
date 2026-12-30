@@ -60,7 +60,7 @@ final class OAuthTokenController extends Controller
             // The code is burned by any exchange attempt that reaches this point.
             $stored->forceFill(['used_at' => now()])->save();
 
-            $challenge = rtrim(strtr(base64_encode(hash('sha256', $verifier, true)), '+/', '-_'), '=');
+            $challenge = mb_rtrim(strtr(base64_encode(hash('sha256', $verifier, true)), '+/', '-_'), '=');
             if ($stored->expires_at->isPast()
                 || ! hash_equals($stored->redirect_uri, (string) $request->input('redirect_uri'))
                 || ! hash_equals($stored->code_challenge, $challenge)) {
@@ -68,7 +68,7 @@ final class OAuthTokenController extends Controller
             }
 
             $user = User::query()->find($stored->user_id);
-            if (! $user instanceof User) {
+            if (! $user instanceof User || $user->isSuspended()) {
                 return $this->error('invalid_grant');
             }
 
@@ -104,7 +104,7 @@ final class OAuthTokenController extends Controller
             }
 
             $user = User::query()->find($grant->user_id);
-            if ($grant->refresh_expires_at === null || $grant->refresh_expires_at->isPast() || ! $user instanceof User) {
+            if ($grant->refresh_expires_at === null || $grant->refresh_expires_at->isPast() || ! $user instanceof User || $user->isSuspended()) {
                 return $this->error('invalid_grant');
             }
 
@@ -117,7 +117,7 @@ final class OAuthTokenController extends Controller
     private function issue(OAuthGrant $grant, User $user, OAuthClient $client): JsonResponse
     {
         $accessToken = $user->createToken(
-            ApiKeyService::OAUTH_TOKEN_NAME_PREFIX.mb_substr($client->name, 0, 120),
+            ApiKeyService::OAUTH_TOKEN_NAME_PREFIX . mb_substr($client->name, 0, 120),
             $grant->scopes,
             now()->addSeconds(self::ACCESS_TOKEN_TTL_SECONDS),
         );

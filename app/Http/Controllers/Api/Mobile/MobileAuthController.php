@@ -11,6 +11,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 class MobileAuthController extends Controller
 {
@@ -22,6 +23,10 @@ class MobileAuthController extends Controller
 
         if (! $user instanceof User || ! Hash::check($mobileLoginRequest->string('password')->toString(), $user->password)) {
             throw $mobileLoginRequest->failedLogin();
+        }
+
+        if ($user->isSuspended()) {
+            throw ValidationException::withMessages(['email' => trans('auth.suspended')]);
         }
 
         $token = $user->createToken('ios-app:' . $mobileLoginRequest->deviceName())->plainTextToken;

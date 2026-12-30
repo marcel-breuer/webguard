@@ -985,6 +985,11 @@ return [
         'Review incident history.' => 'Revisar el historial de incidentes.',
         'Regular user' => 'Usuario normal',
         'Demo account' => 'Cuenta de demostración',
+        'Suspend' => 'Suspender',
+        'Reactivate' => 'Reactivar',
+        'Suspended' => 'Suspendido',
+        'Suspend user?' => '¿Suspender usuario?',
+        ':name will be signed out and cannot sign in until an administrator reactivates the account. Monitorings and alerts keep running.' => 'Se cerrará la sesión de :name y no podrá volver a iniciarla hasta que un administrador reactive la cuenta. Los monitores y las alertas siguen funcionando.',
     ],
     'profile' => [
         'Account' => 'Cuenta',

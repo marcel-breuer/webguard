@@ -20,6 +20,14 @@ return [
             'outro' => 'Se non hai richiesto la reimpostazione della password, puoi ignorare questa e-mail.',
         ],
     ],
+    'account_suspended' => [
+        'subject' => 'Il tuo account è stato sospeso',
+        'greeting' => 'Ciao :userName,',
+        'intro' => 'Un amministratore ha sospeso il tuo account WebGuard.',
+        'login' => 'Non potrai accedere finché un amministratore non riattiverà il tuo account.',
+        'monitoring' => 'I tuoi monitor restano attivi e continuerai a ricevere gli avvisi.',
+        'support' => 'Per qualsiasi domanda, contatta l’assistenza.',
+    ],
     'ssl_expiry_warning' => [
         'subject' => 'Certificato SSL in scadenza per :monitoringName',
         'greeting' => 'Ciao!',

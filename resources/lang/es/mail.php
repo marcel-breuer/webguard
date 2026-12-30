@@ -20,6 +20,14 @@ return [
             'outro' => 'Si no has solicitado restablecer la contraseña, puedes ignorar este correo.',
         ],
     ],
+    'account_suspended' => [
+        'subject' => 'Tu cuenta ha sido suspendida',
+        'greeting' => 'Hola, :userName:',
+        'intro' => 'Un administrador ha suspendido tu cuenta de WebGuard.',
+        'login' => 'No podrás iniciar sesión hasta que un administrador reactive tu cuenta.',
+        'monitoring' => 'Tus monitores siguen funcionando y seguirás recibiendo alertas.',
+        'support' => 'Si tienes alguna pregunta, ponte en contacto con el servicio de asistencia.',
+    ],
     'ssl_expiry_warning' => [
         'subject' => 'El certificado SSL de :monitoringName caduca pronto',
         'greeting' => 'Hola:',

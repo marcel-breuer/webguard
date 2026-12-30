@@ -7,6 +7,9 @@ return [
     'failed' => 'Queste credenziali non corrispondono ad alcun account.',
     'password' => 'La password non è corretta.',
     'throttle' => 'Troppi tentativi di accesso. Riprova tra :seconds secondi.',
+    'suspended' => 'Il tuo account è stato sospeso. Contatta l’assistenza.',
+    'suspend_self' => 'Non puoi sospendere il tuo account.',
+    'suspend_demo' => 'Gli account demo non possono essere sospesi.',
     'register' => [
         'captcha_required' => 'Compila il controllo di sicurezza.',
         'captcha_invalid' => 'Il controllo di sicurezza non è corretto. Riprova.',

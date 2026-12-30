@@ -46,4 +46,14 @@ class UserFactory extends Factory
             'email_verified_at' => null,
         ]);
     }
+
+    /**
+     * Indicate that an administrator has suspended the user.
+     */
+    public function suspended(): static
+    {
+        return $this->state(fn (array $attributes): array => [
+            'suspended_at' => now(),
+        ]);
+    }
 }

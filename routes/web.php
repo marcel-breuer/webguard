@@ -32,6 +32,7 @@ Route::get('/sitemap.xml', [PublicCrawlerPolicyController::class, 'sitemap'])->n
 Route::match(['get', 'post'], '/heartbeat/{token}', HeartbeatPingController::class)->name('monitorings.heartbeat.ping');
 Route::permanentRedirect('/api/docs', '/api/reference')->name('api.docs.redirect');
 Route::get('/team-invitations/{token}/accept', TeamInvitationAcceptController::class)
+    ->middleware('not-suspended')
     ->name('team-invitations.accept');
 
 Route::get('/api/on-call-calendar/{team}/{user}', OnCallCalendarController::class)
@@ -138,7 +139,7 @@ Route::group(
 );
 
 Route::group(
-    ['prefix' => 'api', 'as' => 'app.', 'middleware' => ['auth:sanctum', TrackApiUsage::class, RequireExternalApiAbility::class, App\Http\Middleware\BlockDemoWrites::class]],
+    ['prefix' => 'api', 'as' => 'app.', 'middleware' => ['auth:sanctum', 'not-suspended', TrackApiUsage::class, RequireExternalApiAbility::class, App\Http\Middleware\BlockDemoWrites::class]],
     function (): void {
         require __DIR__ . '/api/ui.php';
         require __DIR__ . '/api/internal.php';
