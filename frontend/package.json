@@ -33,11 +33,11 @@
     },
     "dependencies": {
         "@lucide/svelte": "^1.96.0",
-        "bits-ui": "^2.24.3",
+        "bits-ui": "^2.24.4",
         "chart.js": "^4.6.4",
         "cn": "^0.5.2",
         "svelte-sonner": "^1.2.3",
-        "tailwind-variants": "^4.2.1",
+        "tailwind-variants": "^4.2.2",
         "tw-animate-css": "^1.5.0"
     }
 }
