@@ -5641,16 +5641,16 @@
         },
         {
             "name": "symfony/http-foundation",
-            "version": "v8.2.2",
+            "version": "v8.2.3",
             "source": {
                 "type": "git",
                 "url": "https://github.com/symfony/http-foundation.git",
-                "reference": "1508356a5d5a6c23f99137da09ade1b4221eacc4"
+                "reference": "05abdb74eecea2528f001bcd8fb710f6de8483b5"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/symfony/http-foundation/zipball/1508356a5d5a6c23f99137da09ade1b4221eacc4",
-                "reference": "1508356a5d5a6c23f99137da09ade1b4221eacc4",
+                "url": "https://api.github.com/repos/symfony/http-foundation/zipball/05abdb74eecea2528f001bcd8fb710f6de8483b5",
+                "reference": "05abdb74eecea2528f001bcd8fb710f6de8483b5",
                 "shasum": ""
             },
             "require": {
@@ -5664,7 +5664,7 @@
             },
             "require-dev": {
                 "doctrine/dbal": "^4.3",
-                "predis/predis": "^1.1|^2.0",
+                "predis/predis": "^1.1|^2.0|^3.0",
                 "symfony/cache": "^7.4|^8.0",
                 "symfony/clock": "^7.4|^8.0",
                 "symfony/dependency-injection": "^7.4|^8.0",
@@ -5699,7 +5699,7 @@
             "description": "Defines an object-oriented layer for the HTTP specification",
             "homepage": "https://symfony.com",
             "support": {
-                "source": "https://github.com/symfony/http-foundation/tree/v8.2.2"
+                "source": "https://github.com/symfony/http-foundation/tree/v8.2.3"
             },
             "funding": [
                 {
@@ -5719,7 +5719,7 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-12-16T07:35:04+00:00"
+            "time": "2026-12-29T20:30:40+00:00"
         },
         {
             "name": "symfony/http-kernel",
@@ -7098,16 +7098,16 @@
         },
         {
             "name": "symfony/psr-http-message-bridge",
-            "version": "v8.2.2",
+            "version": "v8.2.3",
             "source": {
                 "type": "git",
                 "url": "https://github.com/symfony/psr-http-message-bridge.git",
-                "reference": "dc389b90bf40d300bfea0298e36cb851f38ee5e5"
+                "reference": "0a04f0dfbd2a78eabf2afbc001a43831b733d3eb"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/symfony/psr-http-message-bridge/zipball/dc389b90bf40d300bfea0298e36cb851f38ee5e5",
-                "reference": "dc389b90bf40d300bfea0298e36cb851f38ee5e5",
+                "url": "https://api.github.com/repos/symfony/psr-http-message-bridge/zipball/0a04f0dfbd2a78eabf2afbc001a43831b733d3eb",
+                "reference": "0a04f0dfbd2a78eabf2afbc001a43831b733d3eb",
                 "shasum": ""
             },
             "require": {
@@ -7161,7 +7161,7 @@
                 "psr-7"
             ],
             "support": {
-                "source": "https://github.com/symfony/psr-http-message-bridge/tree/v8.2.2"
+                "source": "https://github.com/symfony/psr-http-message-bridge/tree/v8.2.3"
             },
             "funding": [
                 {
@@ -7181,7 +7181,7 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-12-15T18:49:40+00:00"
+            "time": "2026-12-28T20:21:39+00:00"
         },
         {
             "name": "symfony/routing",
